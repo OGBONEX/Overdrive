@@ -37,8 +37,7 @@ public final class OverdriveClient implements ClientModInitializer {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.currentScreen instanceof TitleScreen
-                    && !(client.currentScreen instanceof OverdriveTitleScreen)) {
+            if (client.currentScreen instanceof TitleScreen) {
                 client.setScreen(new OverdriveTitleScreen());
             }
 
