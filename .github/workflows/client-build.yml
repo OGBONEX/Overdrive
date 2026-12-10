@@ -38,5 +38,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: overdrive-client-minecraft-1.20.1
-          path: client/build/libs/*[!dev].jar
+          path: client/build/libs/overdrive-client-0.1.0-alpha.jar
           if-no-files-found: error

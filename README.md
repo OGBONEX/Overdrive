@@ -34,8 +34,8 @@ The remapped mod JAR is produced in `client/build/libs/`.
 
 ```text
 client/       Fabric client
-launcher/     Launcher project notes and, later, launcher source
-shared/       Shared contracts when required
+launcher/     Independent launcher project
+shared/       Shared contracts, added only when genuinely shared
  docs/        Architecture and compatibility notes
 .github/      Continuous integration
 ```
