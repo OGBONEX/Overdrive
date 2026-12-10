@@ -1,5 +1,7 @@
 package com.overdrive.client.module;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -10,6 +12,7 @@ public abstract class ClientModule {
     private final String name;
     private final String description;
     private final ModuleCategory category;
+    private final List<BooleanSetting> settings = new ArrayList<>();
     private boolean enabled;
 
     protected ClientModule(String id, String name, String description, ModuleCategory category) {
@@ -46,6 +49,17 @@ public abstract class ClientModule {
         setEnabled(!enabled);
     }
 
+    protected final BooleanSetting addSetting(BooleanSetting setting) {
+        Objects.requireNonNull(setting, "setting");
+        for (BooleanSetting existing : settings) {
+            if (existing.getId().equals(setting.getId())) {
+                throw new IllegalArgumentException("Duplicate setting id: " + setting.getId());
+            }
+        }
+        settings.add(setting);
+        return setting;
+    }
+
     protected void onEnable() {
     }
 
@@ -66,6 +80,10 @@ public abstract class ClientModule {
 
     public final ModuleCategory getCategory() {
         return category;
+    }
+
+    public final List<BooleanSetting> getSettings() {
+        return List.copyOf(settings);
     }
 
     public final boolean isEnabled() {

@@ -1,7 +1,12 @@
 package com.overdrive.client;
 
+import com.overdrive.client.config.ClientConfig;
 import com.overdrive.client.gui.ClickGuiScreen;
+import com.overdrive.client.module.BooleanSetting;
+import com.overdrive.client.module.ClientModule;
 import com.overdrive.client.module.ModuleManager;
+import com.overdrive.client.module.impl.CoordinatesModule;
+import com.overdrive.client.module.impl.FpsModule;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -11,10 +16,17 @@ import org.lwjgl.glfw.GLFW;
 
 public final class OverdriveClient implements ClientModInitializer {
     private static final ModuleManager MODULES = new ModuleManager();
+    private static final ClientConfig CONFIG = new ClientConfig();
     private static KeyBinding openClickGui;
 
     @Override
     public void onInitializeClient() {
+        CONFIG.load();
+
+        MODULES.register(new CoordinatesModule());
+        MODULES.register(new FpsModule());
+        restoreModuleState();
+
         openClickGui = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.overdrive.open_click_gui",
                 InputUtil.Type.KEYSYM,
@@ -29,6 +41,45 @@ public final class OverdriveClient implements ClientModInitializer {
                 }
             }
         });
+    }
+
+    private static void restoreModuleState() {
+        for (ClientModule module : MODULES.getAll()) {
+            for (BooleanSetting setting : module.getSettings()) {
+                setting.setValue(CONFIG.getBooleanSetting(
+                        module.getId(), setting.getId(), setting.getValue()
+                ));
+            }
+            module.setEnabled(CONFIG.isModuleEnabled(module.getId()));
+        }
+    }
+
+    public static void saveModuleState(ClientModule module) {
+        CONFIG.setModuleEnabled(module.getId(), module.isEnabled());
+    }
+
+    public static void saveSetting(ClientModule module, BooleanSetting setting) {
+        CONFIG.setBooleanSetting(module.getId(), setting.getId(), setting.getValue());
+    }
+
+    public static int getAccentColor() {
+        return CONFIG.getAccentColor();
+    }
+
+    public static void setAccentColor(int color) {
+        CONFIG.setAccentColor(color);
+    }
+
+    public static int getGuiX() {
+        return CONFIG.getGuiX();
+    }
+
+    public static int getGuiY() {
+        return CONFIG.getGuiY();
+    }
+
+    public static void saveGuiPosition(int x, int y) {
+        CONFIG.setGuiPosition(x, y);
     }
 
     public static ModuleManager getModules() {
