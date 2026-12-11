@@ -68,6 +68,7 @@ public final class OverdriveLauncher {
         frame.add(footer, BorderLayout.SOUTH);
         openPage("Discover");
         frame.setVisible(true);
+        if (!PREFS.getBoolean("onboardingComplete", false)) FirstRunWizard.show(frame, () -> { PREFS.putBoolean("onboardingComplete", true); });
     }
 
     private JPanel sidebar() {
@@ -84,6 +85,7 @@ public final class OverdriveLauncher {
         side.add(sub);
         addNavGroup(side, "BROWSE", List.of("Discover", "Modpacks", "Mods", "Resource Packs", "Shaders"));
         addNavGroup(side, "LIBRARY", List.of("My Library", "Instances"));
+        addNavGroup(side, "ACCOUNT", List.of("Accounts"));
         addNavGroup(side, "PREFERENCES", List.of("Settings"));
         side.add(Box.createVerticalGlue());
         JLabel account = label("  Local profile  •  Not signed in", 11, MUTED);
@@ -135,6 +137,7 @@ public final class OverdriveLauncher {
             case "Instances" -> buildInstances(body);
             case "My Library" -> buildLibrary(body);
             case "Settings" -> buildSettings(body);
+            case "Accounts" -> body.add(new AccountManagerPanel(), BorderLayout.CENTER);
             default -> buildDiscover(body, "Discover");
         }
         content.add(body, BorderLayout.CENTER);
@@ -350,16 +353,18 @@ public final class OverdriveLauncher {
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JPanel panel=new JPanel(new GridLayout(0,1,8,8));panel.setBackground(BG);
         JButton mods=actionButton("Open mods folder"), packs=actionButton("Open resource packs folder"), shaders=actionButton("Open shader packs folder");
-        JButton importFile=actionButton("Import local content…"), delete=actionButton("Delete instance");
+        JButton importFile=actionButton("Import local content…"), installFabric=actionButton("Install Fabric"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
         mods.addActionListener(e->openPath(folder.resolve("mods")));
         packs.addActionListener(e->openPath(folder.resolve("resourcepacks")));
         shaders.addActionListener(e->openPath(folder.resolve("shaderpacks")));
         importFile.addActionListener(e->importIntoInstance(instance));
+        installFabric.addActionListener(e->installFabric(instance));
+        launch.addActionListener(e->error("Minecraft launching requires an authenticated Minecraft account. Local profiles are launcher profiles only; Microsoft sign-in is not included in this build."));
         delete.addActionListener(e->{if(instance.equals("Default")){error("The Default instance cannot be deleted.");return;}
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
             }});
-        for(JButton b:List.of(mods,packs,shaders,importFile,delete))panel.add(b);
+        for(JButton b:List.of(mods,packs,shaders,importFile,installFabric,launch,delete))panel.add(b);
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
     private void importIntoInstance(String instance){
@@ -370,6 +375,42 @@ public final class OverdriveLauncher {
         try{Path dest=ROOT.resolve("instances").resolve(safeName(instance)).resolve(target);Files.createDirectories(dest);Files.copy(source,dest.resolve(source.getFileName()),StandardCopyOption.REPLACE_EXISTING);status.setText("  Imported "+source.getFileName());}
         catch(IOException ex){error("Import failed: "+ex.getMessage());}
     }
+    private void installFabric(String instance) {
+        String mcVersion = JOptionPane.showInputDialog(frame, "Minecraft version:", PREFS.get("defaultVersion", "1.20.1"));
+        if (mcVersion == null || !mcVersion.matches("\\d+\\.\\d+(\\.\\d+)?")) return;
+        String loaderVersion = JOptionPane.showInputDialog(frame, "Fabric Loader version (blank = latest):", "");
+        if (loaderVersion == null) return;
+        Path gameDir = ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft");
+        status.setText("  Installing Fabric for " + instance + "…");
+        CompletableFuture.runAsync(() -> {
+            try {
+                HttpRequest metaRequest = HttpRequest.newBuilder(URI.create("https://meta.fabricmc.net/v2/versions/installer")).timeout(Duration.ofSeconds(20)).GET().build();
+                HttpResponse<String> metaResponse = HTTP.send(metaRequest, HttpResponse.BodyHandlers.ofString());
+                if (metaResponse.statusCode() != 200) throw new IOException("Could not retrieve Fabric installer metadata.");
+                JsonArray installers = JsonParser.parseString(metaResponse.body()).getAsJsonArray();
+                if (installers.isEmpty()) throw new IOException("No Fabric installer release is available.");
+                String installerVersion = value(installers.get(0).getAsJsonObject(), "version", "");
+                if (installerVersion.isBlank()) throw new IOException("Fabric installer metadata was incomplete.");
+                String installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/" + installerVersion + "/fabric-installer-" + installerVersion + ".jar";
+                Path installer = ROOT.resolve("cache").resolve("fabric-installer-" + installerVersion + ".jar");
+                Files.createDirectories(installer.getParent());
+                HttpRequest download = HttpRequest.newBuilder(URI.create(installerUrl)).timeout(Duration.ofMinutes(2)).GET().build();
+                HttpResponse<Path> downloaded = HTTP.send(download, HttpResponse.BodyHandlers.ofFile(installer));
+                if (downloaded.statusCode() != 200) throw new IOException("Fabric installer download failed.");
+                Files.createDirectories(gameDir);
+                String java = PREFS.get("javaPath", "").isBlank() ? "java" : PREFS.get("javaPath", "");
+                List<String> command = new ArrayList<>(List.of(java, "-jar", installer.toString(), "client", "-dir", gameDir.toString(), "-mcversion", mcVersion, "-noprofile"));
+                if (!loaderVersion.isBlank()) { command.add("-loader"); command.add(loaderVersion.trim()); }
+                Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+                String output;
+                try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(process.getInputStream()))) { output = reader.lines().limit(100).collect(java.util.stream.Collectors.joining("\\n")); }
+                int exit = process.waitFor();
+                if (exit != 0) throw new IOException("Fabric installer exited with code " + exit + ": " + output);
+                SwingUtilities.invokeLater(() -> status.setText("  Fabric installed for " + instance + " (" + mcVersion + ")"));
+            } catch (Exception ex) { SwingUtilities.invokeLater(() -> error("Fabric installation failed: " + ex.getMessage())); }
+        });
+    }
+
     private void openPath(Path path){try{Files.createDirectories(path);if(Desktop.isDesktopSupported())Desktop.getDesktop().open(path.toFile());}catch(Exception ex){error("Could not open folder: "+ex.getMessage());}}
     private void deleteTree(Path root)throws IOException{if(!Files.exists(root))return;try(var walk=Files.walk(root)){for(Path p:walk.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
 
