@@ -83,10 +83,10 @@ def login(data:Login):
 @app.get("/v1/me")
 def me(p:sqlite3.Row=Depends(auth)): return {"player":profile(p)}
 @app.delete("/v1/sessions/current",status_code=204)
-def logout(p:sqlite3.Row=Depends(auth),authorization:str|None=Header(default=None)):
+def logout(p:sqlite3.Row=Depends(auth),authorization:str|None=Header(default=None)) -> None:
     with db() as c: c.execute("DELETE FROM sessions WHERE token_hash=? AND player_id=?",(digest(authorization[7:].strip()),p["id"]))
 @app.post("/v1/me/{kind}",status_code=204)
-def upload(kind:str,file:UploadFile=File(...),p:sqlite3.Row=Depends(auth)):
+def upload(kind:str,file:UploadFile=File(...),p:sqlite3.Row=Depends(auth)) -> None:
     if kind not in ("skin","cape"): raise HTTPException(404,"Unknown image type.")
     if file.content_type not in ("image/png","application/octet-stream"): raise HTTPException(415,"PNG files only.")
     raw=file.file.read(MAX_BYTES+1)
@@ -105,7 +105,7 @@ def upload(kind:str,file:UploadFile=File(...),p:sqlite3.Row=Depends(auth)):
     finally:
         if os.path.exists(tmp): os.unlink(tmp)
 @app.delete("/v1/me/{kind}",status_code=204)
-def remove(kind:str,p:sqlite3.Row=Depends(auth)):
+def remove(kind:str,p:sqlite3.Row=Depends(auth)) -> None:
     if kind not in ("skin","cape"): raise HTTPException(404,"Unknown image type.")
     (FILES/p["id"]/f"{kind}.png").unlink(missing_ok=True)
 @app.get("/v1/players/{player_id}")
