@@ -1,6 +1,7 @@
 package com.overdrive.launcher;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 
 import javax.swing.*;
@@ -220,7 +221,7 @@ public final class OverdriveLauncher {
                 String version=String.valueOf(gameVersionFilter.getSelectedItem()), loader=String.valueOf(loaderFilter.getSelectedItem());
                 if(!version.equals("All versions")) facets.add("versions:"+version);
                 if(!loader.equals("Any loader") && type.equals("mod")) facets.add("categories:"+loader.toLowerCase(Locale.ROOT));
-                String facetJson = "[[\\\"" + String.join("\\\",\\\"", facets) + "\\\"]]";
+                JsonArray facetGroups = new JsonArray(); JsonArray facetGroup = new JsonArray(); facets.forEach(facetGroup::add); facetGroups.add(facetGroup); String facetJson = facetGroups.toString();
                 String sort=switch(String.valueOf(sortFilter.getSelectedItem())) { case "Downloads"->"downloads"; case "Recently updated"->"updated"; case "Newest"->"newest"; default->"relevance"; };
                 String url="https://api.modrinth.com/v2/search?query="+encoded+"&facets="+java.net.URLEncoder.encode(facetJson,java.nio.charset.StandardCharsets.UTF_8)+"&index="+sort+"&offset="+searchOffset+"&limit=20";
                 HttpRequest request = HttpRequest.newBuilder(URI.create(url))
