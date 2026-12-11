@@ -8,11 +8,11 @@ A standalone Minecraft Java launcher with a Modrinth-inspired workflow and visua
 - **Modpacks, Mods, Resource Packs, Shaders** — browse by project type.
 - **My Library** — reserved for saved projects.
 - **Instances** — create and organise isolated local profiles with separate mods, resource packs, and config folders.
-- **Settings** — launcher and account preferences.
+- **Accounts** — create local launcher profiles; Microsoft sign-in is listed as coming later.\n- **Settings** — launcher and account preferences.\n- **First-run tour** — a short Next-driven introduction shown once.\n- **Fabric setup** — install the official Fabric client profile into an instance.
 
 ## Run
 
-Requires JDK 21 and Gradle:
+Requires JDK 25 and Gradle:
 
 ```bash
 gradle :launcher:run
