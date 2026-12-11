@@ -18,7 +18,7 @@ public final class OverdriveTitleScreen extends Screen {
     private static final int MUTED = 0xFF9AA6B5;
 
     public OverdriveTitleScreen() {
-        super(Text.literal("OVERDRIVE"));
+        super(Text.literal("OverDrive"));
     }
 
     @Override
@@ -72,7 +72,7 @@ public final class OverdriveTitleScreen extends Screen {
         String version = "Minecraft " + MinecraftClient.getInstance().getGameVersion();
         context.drawText(textRenderer, Text.literal(version),
                 left + 22, top + panelHeight - 22, MUTED, false);
-        context.drawText(textRenderer, Text.literal("OVERDRIVE  /  CLIENT"),
+        context.drawText(textRenderer, Text.literal("OverDrive  /  CLIENT"),
                 left + panelWidth - textRenderer.getWidth("OVERDRIVE  /  CLIENT") - 22,
                 top + panelHeight - 22, MUTED, false);
     }

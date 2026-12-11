@@ -33,7 +33,7 @@ public final class OverdriveLauncher {
     private static final Path ROOT = Path.of(System.getProperty("user.home"), ".overdrive");
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-    private final JFrame frame = new JFrame("OVERDRIVE");
+    private final JFrame frame = new JFrame("OverDrive");
     private final JPanel content = new JPanel(new BorderLayout(0, 18));
     private JPanel sidebarPanel;
     private JComboBox<String> gameVersionFilter, loaderFilter, sortFilter;
@@ -66,7 +66,7 @@ public final class OverdriveLauncher {
         footer.setBorder(new EmptyBorder(9, 18, 9, 18));
         status.setForeground(MUTED);
         footer.add(status, BorderLayout.WEST);
-        JLabel footerRight = label("OVERDRIVE  •  MODRINTH-INSPIRED", 11, MUTED);
+        JLabel footerRight = label("OverDrive  •  MODRINTH-INSPIRED", 11, MUTED);
         footer.add(footerRight, BorderLayout.EAST);
         frame.add(footer, BorderLayout.SOUTH);
         openPage("Discover");
@@ -80,7 +80,7 @@ public final class OverdriveLauncher {
         side.setPreferredSize(new Dimension(220, 0));
         side.setBorder(new MatteBorder(0, 0, 0, 1, BORDER));
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        JLabel brand = label("  ◈  OVERDRIVE", 21, TEXT);
+        JLabel brand = label("  ◈  OverDrive", 21, TEXT);
         brand.setBorder(new EmptyBorder(24, 10, 5, 8));
         side.add(brand);
         JLabel sub = label("      MODDED MINECRAFT", 10, MUTED);
@@ -88,7 +88,7 @@ public final class OverdriveLauncher {
         side.add(sub);
         addNavGroup(side, "BROWSE", List.of("Discover", "Modpacks", "Mods", "Resource Packs", "Shaders"));
         addNavGroup(side, "LIBRARY", List.of("My Library", "Instances"));
-        addNavGroup(side, "ACCOUNT", List.of("Accounts"));
+        addNavGroup(side, "ACCOUNT", List.of("Accounts", "Player"));
         addNavGroup(side, "PREFERENCES", List.of("Settings"));
         side.add(Box.createVerticalGlue());
         JLabel account = label("  Local profile  •  Not signed in", 11, MUTED);
@@ -141,6 +141,7 @@ public final class OverdriveLauncher {
             case "My Library" -> buildLibrary(body);
             case "Settings" -> buildSettings(body);
             case "Accounts" -> body.add(new AccountManagerPanel(), BorderLayout.CENTER);
+            case "Player" -> body.add(new PlayerPanel(), BorderLayout.CENTER);
             default -> buildDiscover(body, "Discover");
         }
         content.add(body, BorderLayout.CENTER);
@@ -155,6 +156,7 @@ public final class OverdriveLauncher {
             case "Instances" -> "Separate game installations, versions, and mod collections.";
             case "My Library" -> "Your saved projects and recently viewed content.";
             case "Settings" -> "Configure game paths, memory, and launcher preferences.";
+            case "Player" -> "Manage your player profile and local skin and cape files.";
             default -> "Find, organise, and manage " + name.toLowerCase(Locale.ROOT) + " for your game.";
         };
     }
@@ -581,6 +583,6 @@ public final class OverdriveLauncher {
     }
 
     private void error(String message) {
-        JOptionPane.showMessageDialog(frame, message, "OVERDRIVE", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(frame, message, "OverDrive", JOptionPane.ERROR_MESSAGE);
     }
 }

@@ -1,6 +1,6 @@
-# OVERDRIVE
+# OverDrive
 
-**OVERDRIVE** is a Minecraft: Java Edition client and standalone launcher.
+**OverDrive** is a Minecraft: Java Edition client and standalone launcher.
 
 ## Products
 

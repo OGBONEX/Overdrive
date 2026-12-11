@@ -1,4 +1,4 @@
-# OVERDRIVE Launcher
+# OverDrive Launcher
 
 A standalone Minecraft Java launcher with a Modrinth-inspired workflow and visual language. It is an independent desktop app, not an in-game ClickGUI.
 
