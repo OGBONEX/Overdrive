@@ -31,7 +31,11 @@ public final class OverdriveLauncher {
 
     private final JFrame frame = new JFrame("OVERDRIVE");
     private final JPanel content = new JPanel(new BorderLayout(0, 18));
-    private final JPanel nav = new JPanel();
+    private JPanel sidebarPanel;
+    private JComboBox<String> gameVersionFilter, loaderFilter, sortFilter;
+    private int searchOffset = 0;
+    private String currentSection = "Discover";
+    private static final java.util.prefs.Preferences PREFS = java.util.prefs.Preferences.userRoot().node("com/overdrive/launcher");
     private final JLabel status = new JLabel("  Ready");
     private String page = "Discover";
     private String projectType = "mod";
@@ -50,7 +54,8 @@ public final class OverdriveLauncher {
         frame.setLocationRelativeTo(null);
         frame.getContentPane().setBackground(BG);
         frame.setLayout(new BorderLayout());
-        frame.add(sidebar(), BorderLayout.WEST);
+        sidebarPanel = sidebar();
+        frame.add(sidebarPanel, BorderLayout.WEST);
         frame.add(content, BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout());
         footer.setBackground(SIDEBAR);
@@ -107,6 +112,7 @@ public final class OverdriveLauncher {
 
     private void openPage(String name) {
         page = name;
+        if (sidebarPanel != null) { frame.remove(sidebarPanel); sidebarPanel = sidebar(); frame.add(sidebarPanel, BorderLayout.WEST); }
         content.removeAll();
         JPanel top = new JPanel(new BorderLayout(12, 10));
         top.setOpaque(false);
@@ -165,11 +171,16 @@ public final class OverdriveLauncher {
 
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         tools.setOpaque(false);
-        JComboBox<String> gameVersion = new JComboBox<>(new String[]{"All versions", "1.21.1", "1.21", "1.20.1", "1.20"});
-        JComboBox<String> loader = new JComboBox<>(new String[]{"Any loader", "Fabric", "Forge", "NeoForge", "Quilt"});
-        styleCombo(gameVersion); styleCombo(loader);
-        tools.add(label("Minecraft", 12, MUTED)); tools.add(gameVersion);
-        tools.add(label("Loader", 12, MUTED)); tools.add(loader);
+        gameVersionFilter = new JComboBox<>(new String[]{"All versions","1.21.11","1.21.10","1.21.1","1.21","1.20.1","1.20"});
+        loaderFilter = new JComboBox<>(new String[]{"Any loader","Fabric","Forge","NeoForge","Quilt"});
+        sortFilter = new JComboBox<>(new String[]{"Relevance","Downloads","Recently updated","Newest"});
+        styleCombo(gameVersionFilter); styleCombo(loaderFilter); styleCombo(sortFilter);
+        tools.add(label("Minecraft",12,MUTED)); tools.add(gameVersionFilter);
+        tools.add(label("Loader",12,MUTED)); tools.add(loaderFilter);
+        tools.add(label("Sort",12,MUTED)); tools.add(sortFilter);
+        gameVersionFilter.addActionListener(e->{searchOffset=0;runSearch(currentSection);});
+        loaderFilter.addActionListener(e->{searchOffset=0;runSearch(currentSection);});
+        sortFilter.addActionListener(e->{searchOffset=0;runSearch(currentSection);});
         JButton featured = actionButton("Featured projects");
         featured.addActionListener(e -> { search.setText(""); runSearch(section); });
         tools.add(featured);
@@ -193,6 +204,7 @@ public final class OverdriveLauncher {
         results.setLayout(new BorderLayout());
         results.add(label("  Searching Modrinth…", 13, MUTED), BorderLayout.NORTH);
         results.revalidate(); results.repaint();
+        currentSection = section;
         String query = search == null ? "" : search.getText().trim();
         String type = switch (section) {
             case "Mods" -> "mod";
@@ -204,9 +216,13 @@ public final class OverdriveLauncher {
         CompletableFuture.runAsync(() -> {
             try {
                 String encoded = java.net.URLEncoder.encode(query, java.nio.charset.StandardCharsets.UTF_8);
-                String url = "https://api.modrinth.com/v2/search?query=" + encoded
-                        + "&facets=" + java.net.URLEncoder.encode("[[\"project_type:" + type + "\"]]", java.nio.charset.StandardCharsets.UTF_8)
-                        + "&limit=20";
+                List<String> facets = new ArrayList<>(); facets.add("project_type:"+type);
+                String version=String.valueOf(gameVersionFilter.getSelectedItem()), loader=String.valueOf(loaderFilter.getSelectedItem());
+                if(!version.equals("All versions")) facets.add("versions:"+version);
+                if(!loader.equals("Any loader") && type.equals("mod")) facets.add("categories:"+loader.toLowerCase(Locale.ROOT));
+                String facetJson="[[\\""+String.join("\\",\\"",facets)+"\\"]]";
+                String sort=switch(String.valueOf(sortFilter.getSelectedItem())) { case "Downloads"->"downloads"; case "Recently updated"->"updated"; case "Newest"->"newest"; default->"relevance"; };
+                String url="https://api.modrinth.com/v2/search?query="+encoded+"&facets="+java.net.URLEncoder.encode(facetJson,java.nio.charset.StandardCharsets.UTF_8)+"&index="+sort+"&offset="+searchOffset+"&limit=20";
                 HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(15))
                         .header("User-Agent", "OGBONEX/Overdrive/0.1.0 (launcher)")
@@ -224,7 +240,7 @@ public final class OverdriveLauncher {
                         String slug = value(p, "slug", "");
                         String author = value(p, "author", "Community");
                         String downloads = value(p, "downloads", "0");
-                        results.add(projectCard(title, description, author, downloads, slug, type));
+                        results.add(projectCard(title, description, author, downloads, slug, type, value(p,"project_id","")));
                     }
                     if (hits.isEmpty()) results.add(label("No projects found. Try another search.", 13, MUTED));
                     results.revalidate(); results.repaint();
@@ -242,7 +258,7 @@ public final class OverdriveLauncher {
         });
     }
 
-    private JPanel projectCard(String title, String description, String author, String downloads, String slug, String type) {
+    private JPanel projectCard(String title, String description, String author, String downloads, String slug, String type, String projectId) {
         JPanel card = new JPanel(new BorderLayout(8, 10));
         card.setBackground(PANEL);
         card.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(14, 14, 14, 14)));
@@ -253,12 +269,12 @@ public final class OverdriveLauncher {
         desc.setOpaque(false); desc.setForeground(MUTED); desc.setFont(new Font("Dialog", Font.PLAIN, 11));
         JPanel heading = new JPanel(new BorderLayout()); heading.setOpaque(false);
         heading.add(name, BorderLayout.NORTH); heading.add(meta, BorderLayout.SOUTH);
-        JButton open = actionButton("View project");
-        open.addActionListener(e -> {
-            try { Desktop.getDesktop().browse(URI.create("https://modrinth.com/" + type + "/" + slug)); }
-            catch (Exception ex) { status.setText("  Unable to open project page"); }
-        });
-        card.add(heading, BorderLayout.NORTH); card.add(desc, BorderLayout.CENTER); card.add(open, BorderLayout.SOUTH);
+        JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0)); actions.setOpaque(false);
+        JButton save=actionButton(isSaved(projectId)?"★ Saved":"☆ Save");
+        save.addActionListener(e->{toggleSaved(projectId,title,slug,type);save.setText(isSaved(projectId)?"★ Saved":"☆ Save");});
+        JButton open=actionButton("View project"); open.addActionListener(e->browse("https://modrinth.com/"+type+"/"+slug));
+        actions.add(save); actions.add(open);
+        card.add(heading,BorderLayout.NORTH); card.add(desc,BorderLayout.CENTER); card.add(actions,BorderLayout.SOUTH);
         return card;
     }
 
@@ -313,6 +329,16 @@ public final class OverdriveLauncher {
         JPanel card = simpleCard("Your library is ready", "Projects you save from Discover will appear here.\nYou can manage installed content inside each instance.");
         body.add(card, BorderLayout.NORTH);
     }
+
+
+    private JsonObject savedProjects(){try{return JsonParser.parseString(PREFS.get("savedProjects","{}")).getAsJsonObject();}catch(Exception e){return new JsonObject();}}
+    private boolean isSaved(String id){return !id.isBlank()&&savedProjects().has(id);}
+    private void toggleSaved(String id,String title,String slug,String type){
+        if(id.isBlank())return; JsonObject all=savedProjects();
+        if(all.has(id))all.remove(id);else{JsonObject p=new JsonObject();p.addProperty("title",title);p.addProperty("slug",slug);p.addProperty("type",type);all.add(id,p);}
+        PREFS.put("savedProjects",all.toString());status.setText(all.has(id)?"  Saved "+title+" to library":"  Removed "+title+" from library");
+    }
+    private void browse(String url){try{Desktop.getDesktop().browse(URI.create(url));}catch(Exception e){status.setText("  Could not open link");}}
 
     private void buildSettings(JPanel body) {
         body.add(new LauncherSettingsPanel(), BorderLayout.CENTER);
