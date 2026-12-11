@@ -40,7 +40,7 @@ final class PlayerPanel extends JPanel {
         JLabel title = new JLabel("OverDrive players");
         title.setForeground(TEXT);
         title.setFont(new Font("Dialog", Font.BOLD, 16));
-        JLabel note = new JLabel("<html>Player discovery and shared in-game cosmetics require the OverDrive online profile service. "
+        JLabel note = new JLabel("<html>Player discovery and shared in-game skins and capes require the OverDrive online profile service. "
                 + "It is not connected yet, so this page will not show invented or local-only players as online.</html>");
         note.setForeground(MUTED);
         note.setFont(new Font("Dialog", Font.PLAIN, 12));
