@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.nio.file.*;
 
 final class PlayerPanel extends JPanel {
-    private static final Path COSMETICS = Path.of(System.getProperty("user.home"), ".overdrive", "cosmetics");
+    private static final Path SKINS_AND_CAPES = Path.of(System.getProperty("user.home"), ".overdrive", "skins-and-capes");
     private static final java.util.prefs.Preferences PREFS =
             java.util.prefs.Preferences.userRoot().node("com/overdrive/launcher");
     private static final Color PANEL = new Color(30, 34, 38);
@@ -37,10 +37,10 @@ final class PlayerPanel extends JPanel {
         directory.setLayout(new BoxLayout(directory, BoxLayout.Y_AXIS));
         directory.setBackground(PANEL);
         directory.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(18, 18, 18, 18)));
-        JLabel title = new JLabel("OVERDRIVE players");
+        JLabel title = new JLabel("OverDrive players");
         title.setForeground(TEXT);
         title.setFont(new Font("Dialog", Font.BOLD, 16));
-        JLabel note = new JLabel("<html>Player discovery and shared in-game cosmetics require the OVERDRIVE online profile service. "
+        JLabel note = new JLabel("<html>Player discovery and shared in-game cosmetics require the OverDrive online profile service. "
                 + "It is not connected yet, so this page will not show invented or local-only players as online.</html>");
         note.setForeground(MUTED);
         note.setFont(new Font("Dialog", Font.PLAIN, 12));
@@ -63,7 +63,7 @@ final class PlayerPanel extends JPanel {
         JLabel name = new JLabel(username);
         name.setForeground(GREEN);
         name.setFont(new Font("Dialog", Font.BOLD, 14));
-        JLabel help = new JLabel("<html>PNG cosmetics are saved to this computer. They are not yet published to other players "
+        JLabel help = new JLabel("<html>PNG skins and capes are saved to this computer. They are not yet published to other players "
                 + "or applied by the in-game renderer.</html>");
         help.setForeground(MUTED);
         help.setFont(new Font("Dialog", Font.PLAIN, 12));
@@ -74,13 +74,13 @@ final class PlayerPanel extends JPanel {
         card.add(help);
 
         JButton uploadSkin = actionButton("Upload skin PNG");
-        uploadSkin.addActionListener(e -> chooseCosmetic("skin"));
+        uploadSkin.addActionListener(e -> chooseSkinOrCape("skin"));
         JButton removeSkin = actionButton("Remove skin");
-        removeSkin.addActionListener(e -> removeCosmetic("skin"));
+        removeSkin.addActionListener(e -> removeSkinOrCape("skin"));
         JButton uploadCape = actionButton("Upload cape PNG");
-        uploadCape.addActionListener(e -> chooseCosmetic("cape"));
+        uploadCape.addActionListener(e -> chooseSkinOrCape("cape"));
         JButton removeCape = actionButton("Remove cape");
-        removeCape.addActionListener(e -> removeCosmetic("cape"));
+        removeCape.addActionListener(e -> removeSkinOrCape("cape"));
         JPanel skinActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
         skinActions.setOpaque(false);
         skinActions.add(uploadSkin);
@@ -100,7 +100,7 @@ final class PlayerPanel extends JPanel {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBackground(PANEL);
         card.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(14, 14, 14, 14)));
-        JLabel title = new JLabel("Cosmetics preview");
+        JLabel title = new JLabel("Skins & Capes preview");
         title.setForeground(TEXT);
         title.setFont(new Font("Dialog", Font.BOLD, 14));
         skinPreview.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -119,7 +119,7 @@ final class PlayerPanel extends JPanel {
         return card;
     }
 
-    private void chooseCosmetic(String type) {
+    private void chooseSkinOrCape(String type) {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Choose " + type + " PNG");
         chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("PNG images", "png"));
@@ -135,8 +135,8 @@ final class PlayerPanel extends JPanel {
                         ? "Skin must be 64×64 (modern) or 64×32 (legacy)."
                         : "Cape must be 64×32 pixels.");
             }
-            Files.createDirectories(COSMETICS);
-            Path destination = COSMETICS.resolve(type + ".png");
+            Files.createDirectories(SKINS_AND_CAPES);
+            Path destination = SKINS_AND_CAPES.resolve(type + ".png");
             Files.copy(chooser.getSelectedFile().toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
             refreshPreviews();
             JOptionPane.showMessageDialog(this,
@@ -148,9 +148,9 @@ final class PlayerPanel extends JPanel {
         }
     }
 
-    private void removeCosmetic(String type) {
+    private void removeSkinOrCape(String type) {
         try {
-            Files.deleteIfExists(COSMETICS.resolve(type + ".png"));
+            Files.deleteIfExists(SKINS_AND_CAPES.resolve(type + ".png"));
             refreshPreviews();
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "Could not remove " + type + ": " + ex.getMessage(),
@@ -164,11 +164,11 @@ final class PlayerPanel extends JPanel {
     }
 
     private void loadPreview(String type, JLabel target, JLabel state, int width, int height) {
-        Path file = COSMETICS.resolve(type + ".png");
+        Path file = SKINS_AND_CAPES.resolve(type + ".png");
         try {
             if (Files.isRegularFile(file)) {
                 BufferedImage image = ImageIO.read(file.toFile());
-                target.setIcon(new ImageIcon(image.getScaledInstance(width, height, Image.SCALE_NEAREST)));
+                target.setIcon(new ImageIcon(image.getScaledInstance(width, height, Image.SCALE_REPLICATE)));
                 target.setText("");
                 state.setText(type.equals("skin") ? "Skin saved" : "Cape saved");
             } else {
