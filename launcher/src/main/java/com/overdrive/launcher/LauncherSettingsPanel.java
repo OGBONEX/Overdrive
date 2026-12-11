@@ -31,7 +31,7 @@ final class LauncherSettingsPanel extends JPanel {
     private final JCheckBox rememberInstance = check("Remember the last selected instance");
     private final JLabel message = label("Changes are stored on this computer.", 11, MUTED);
 
-    LauncherSettingsPanel() {
+    private final Runnable themeChanged;\n\n    LauncherSettingsPanel(Runnable themeChanged) {\n        this.themeChanged = themeChanged;
         super(new BorderLayout(0, 12));
         setOpaque(false);
         JTabbedPane tabs = new JTabbedPane();
@@ -120,14 +120,14 @@ final class LauncherSettingsPanel extends JPanel {
         PREFS.putBoolean("prerelease", prerelease.isSelected());
         PREFS.putBoolean("telemetry", telemetry.isSelected());
         PREFS.putBoolean("rememberInstance", rememberInstance.isSelected());
-        try { PREFS.flush(); message.setText("Saved. Your preferences will be available next time."); }
+        try { PREFS.flush(); message.setText("Saved. Your preferences will be available next time."); themeChanged.run(); }
         catch (Exception ex) { message.setText("Could not save settings: " + ex.getMessage()); }
     }
 
     private void resetValues() {
         try { PREFS.clear(); } catch (Exception ignored) { }
         load();
-        message.setText("Default settings restored.");
+        message.setText("Default settings restored."); themeChanged.run();
     }
 
     private JPanel form(Component... components) {

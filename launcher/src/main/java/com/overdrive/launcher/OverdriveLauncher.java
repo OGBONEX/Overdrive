@@ -12,6 +12,9 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.http.*;
 import java.nio.file.*;
+import java.security.MessageDigest;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.time.Duration;
 import java.util.*;
 import java.util.List;
@@ -68,6 +71,7 @@ public final class OverdriveLauncher {
         frame.add(footer, BorderLayout.SOUTH);
         openPage("Discover");
         frame.setVisible(true);
+        applyTheme();
     }
 
     private JPanel sidebar() {
@@ -350,16 +354,17 @@ public final class OverdriveLauncher {
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JPanel panel=new JPanel(new GridLayout(0,1,8,8));panel.setBackground(BG);
         JButton mods=actionButton("Open mods folder"), packs=actionButton("Open resource packs folder"), shaders=actionButton("Open shader packs folder");
-        JButton importFile=actionButton("Import local content…"), delete=actionButton("Delete instance");
+        JButton importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), delete=actionButton("Delete instance");
         mods.addActionListener(e->openPath(folder.resolve("mods")));
         packs.addActionListener(e->openPath(folder.resolve("resourcepacks")));
         shaders.addActionListener(e->openPath(folder.resolve("shaderpacks")));
         importFile.addActionListener(e->importIntoInstance(instance));
+        importPack.addActionListener(e->importMrpack(instance));
         delete.addActionListener(e->{if(instance.equals("Default")){error("The Default instance cannot be deleted.");return;}
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
             }});
-        for(JButton b:List.of(mods,packs,shaders,importFile,delete))panel.add(b);
+        for(JButton b:List.of(mods,packs,shaders,importFile,importPack,delete))panel.add(b);
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
     private void importIntoInstance(String instance){
@@ -370,6 +375,68 @@ public final class OverdriveLauncher {
         try{Path dest=ROOT.resolve("instances").resolve(safeName(instance)).resolve(target);Files.createDirectories(dest);Files.copy(source,dest.resolve(source.getFileName()),StandardCopyOption.REPLACE_EXISTING);status.setText("  Imported "+source.getFileName());}
         catch(IOException ex){error("Import failed: "+ex.getMessage());}
     }
+    private void importMrpack(String instance) {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Modrinth modpack (*.mrpack)", "mrpack"));
+        if (chooser.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+        Path archive = chooser.getSelectedFile().toPath();
+        Path instanceRoot = ROOT.resolve("instances").resolve(safeName(instance)).toAbsolutePath().normalize();
+        CompletableFuture.runAsync(() -> {
+            try (ZipFile zip = new ZipFile(archive.toFile())) {
+                ZipEntry manifestEntry = zip.getEntry("modrinth.index.json");
+                if (manifestEntry == null || manifestEntry.getSize() > 2_000_000) throw new IOException("This is not a valid Modrinth .mrpack manifest.");
+                JsonObject manifest;
+                try (var in = zip.getInputStream(manifestEntry)) {
+                    manifest = JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                }
+                if (!"1".equals(value(manifest, "formatVersion", ""))) throw new IOException("Unsupported modpack format version.");
+                JsonArray files = manifest.getAsJsonArray("files");
+                if (files == null || files.size() > 5000) throw new IOException("The modpack contains an unsupported number of files.");
+                int installed = 0;
+                for (var item : files) {
+                    JsonObject file = item.getAsJsonObject();
+                    if (file.has("env") && "unsupported".equals(value(file.getAsJsonObject("env"), "client", ""))) continue;
+                    String relative = value(file, "path", "");
+                    Path target = instanceRoot.resolve(relative).normalize();
+                    if (!target.startsWith(instanceRoot) || relative.isBlank() || relative.startsWith("/") || relative.contains("\\\\")) throw new IOException("Unsafe path in modpack manifest.");
+                    JsonArray downloads = file.getAsJsonArray("downloads");
+                    if (downloads == null || downloads.isEmpty()) continue;
+                    URI uri = URI.create(downloads.get(0).getAsString());
+                    if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || !(uri.getHost().equals("modrinth.com") || uri.getHost().endsWith(".modrinth.com"))) throw new IOException("Blocked non-Modrinth download URL.");
+                    Files.createDirectories(target.getParent());
+                    HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(3)).header("User-Agent", "OGBONEX/Overdrive/0.1.0").GET().build();
+                    HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
+                    if (response.statusCode() != 200) throw new IOException("A modpack file download failed (HTTP " + response.statusCode() + ").");
+                    if (file.has("hashes") && file.getAsJsonObject("hashes").has("sha1")) {
+                        byte[] digest = MessageDigest.getInstance("SHA-1").digest(response.body());
+                        StringBuilder hex = new StringBuilder();
+                        for (byte value : digest) hex.append(String.format("%02x", value));
+                        if (!hex.toString().equalsIgnoreCase(file.getAsJsonObject("hashes").get("sha1").getAsString())) throw new IOException("A downloaded file failed its SHA-1 integrity check.");
+                    }
+                    Files.write(target, response.body());
+                    installed++;
+                }
+                int overrides = 0;
+                var entries = zip.entries();
+                while (entries.hasMoreElements()) {
+                    ZipEntry entry = entries.nextElement();
+                    if (entry.isDirectory() || !entry.getName().startsWith("overrides/")) continue;
+                    String relative = entry.getName().substring("overrides/".length());
+                    Path target = instanceRoot.resolve(relative).normalize();
+                    if (!target.startsWith(instanceRoot) || relative.isBlank()) throw new IOException("Unsafe override path in modpack.");
+                    if (entry.getSize() > 100_000_000) throw new IOException("An override file is too large.");
+                    Files.createDirectories(target.getParent());
+                    try (var in = zip.getInputStream(entry)) { Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING); }
+                    overrides++;
+                }
+                final int count = installed, overrideCount = overrides;
+                SwingUtilities.invokeLater(() -> status.setText("  Imported modpack: " + count + " downloads, " + overrideCount + " overrides"));
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> error("Modpack import failed: " + ex.getMessage()));
+            }
+        });
+    }
+
     private void openPath(Path path){try{Files.createDirectories(path);if(Desktop.isDesktopSupported())Desktop.getDesktop().open(path.toFile());}catch(Exception ex){error("Could not open folder: "+ex.getMessage());}}
     private void deleteTree(Path root)throws IOException{if(!Files.exists(root))return;try(var walk=Files.walk(root)){for(Path p:walk.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
 
@@ -449,8 +516,34 @@ public final class OverdriveLauncher {
         JScrollPane pane=new JScrollPane(list);pane.setBorder(null);pane.getViewport().setBackground(BG);body.add(pane,BorderLayout.CENTER);
     }
 
+    private void applyTheme() {
+        boolean light = "Light".equals(PREFS.get("theme", "Dark"));
+        Color background = light ? new Color(242, 244, 243) : BG;
+        Color panelColor = light ? Color.WHITE : PANEL;
+        Color foreground = light ? new Color(30, 36, 33) : TEXT;
+        Color muted = light ? new Color(92, 103, 97) : MUTED;
+        frame.getContentPane().setBackground(background);
+        recolor(frame.getContentPane(), background, panelColor, foreground, muted);
+        if (sidebarPanel != null) recolor(sidebarPanel, light ? new Color(232, 236, 233) : SIDEBAR, panelColor, foreground, muted);
+        frame.repaint();
+    }
+
+    private void recolor(Component component, Color background, Color panelColor, Color foreground, Color muted) {
+        if (component instanceof JPanel panel) {
+            Color existing = panel.getBackground();
+            panel.setBackground(existing.equals(SIDEBAR) ? background : panelColor);
+        } else if (component instanceof JLabel label) {
+            if (label.getForeground().equals(MUTED)) label.setForeground(muted); else label.setForeground(foreground);
+        } else if (component instanceof JTextField || component instanceof JTextArea || component instanceof JList<?>) {
+            component.setBackground(panelColor); component.setForeground(foreground);
+        } else if (component instanceof JButton button) {
+            button.setBackground(panelColor); button.setForeground(foreground);
+        }
+        if (component instanceof Container container) for (Component child : container.getComponents()) recolor(child, background, panelColor, foreground, muted);
+    }
+
     private void buildSettings(JPanel body) {
-        body.add(new LauncherSettingsPanel(), BorderLayout.CENTER);
+        body.add(new LauncherSettingsPanel(this::applyTheme), BorderLayout.CENTER);
     }
 
     private JPanel simpleCard(String title, String description) {
