@@ -220,7 +220,7 @@ public final class OverdriveLauncher {
                 String version=String.valueOf(gameVersionFilter.getSelectedItem()), loader=String.valueOf(loaderFilter.getSelectedItem());
                 if(!version.equals("All versions")) facets.add("versions:"+version);
                 if(!loader.equals("Any loader") && type.equals("mod")) facets.add("categories:"+loader.toLowerCase(Locale.ROOT));
-                String facetJson="[[\\""+String.join("\\",\\"",facets)+"\\"]]";
+                String facetJson = "[[\\\"" + String.join("\\\",\\\"", facets) + "\\\"]]";
                 String sort=switch(String.valueOf(sortFilter.getSelectedItem())) { case "Downloads"->"downloads"; case "Recently updated"->"updated"; case "Newest"->"newest"; default->"relevance"; };
                 String url="https://api.modrinth.com/v2/search?query="+encoded+"&facets="+java.net.URLEncoder.encode(facetJson,java.nio.charset.StandardCharsets.UTF_8)+"&index="+sort+"&offset="+searchOffset+"&limit=20";
                 HttpRequest request = HttpRequest.newBuilder(URI.create(url))
@@ -326,19 +326,21 @@ public final class OverdriveLauncher {
     }
 
     private void buildLibrary(JPanel body) {
-        JPanel card = simpleCard("Your library is ready", "Projects you save from Discover will appear here.\nYou can manage installed content inside each instance.");
-        body.add(card, BorderLayout.NORTH);
+        JPanel list=new JPanel(); list.setOpaque(false); list.setLayout(new BoxLayout(list,BoxLayout.Y_AXIS));
+        JsonObject saved=savedProjects();
+        for(String id:saved.keySet()){
+            JsonObject p=saved.getAsJsonObject(id);
+            JPanel row=new JPanel(new BorderLayout(10,0)); row.setBackground(PANEL);
+            row.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(12,14,12,14)));
+            row.add(label(value(p,"title","Saved project"),14,TEXT),BorderLayout.CENTER);
+            JButton open=actionButton("Open"); open.addActionListener(e->browse("https://modrinth.com/"+value(p,"type","mod")+"/"+value(p,"slug","")));
+            JButton remove=actionButton("Remove"); remove.addActionListener(e->{saved.remove(id);PREFS.put("savedProjects",saved.toString());openPage("My Library");});
+            JPanel buttons=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0));buttons.setOpaque(false);buttons.add(open);buttons.add(remove);row.add(buttons,BorderLayout.EAST);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE,60));list.add(row);list.add(Box.createVerticalStrut(8));
+        }
+        if(saved.size()==0)list.add(simpleCard("Your library is empty","Save projects from Discover to keep them here."));
+        JScrollPane pane=new JScrollPane(list);pane.setBorder(null);pane.getViewport().setBackground(BG);body.add(pane,BorderLayout.CENTER);
     }
-
-
-    private JsonObject savedProjects(){try{return JsonParser.parseString(PREFS.get("savedProjects","{}")).getAsJsonObject();}catch(Exception e){return new JsonObject();}}
-    private boolean isSaved(String id){return !id.isBlank()&&savedProjects().has(id);}
-    private void toggleSaved(String id,String title,String slug,String type){
-        if(id.isBlank())return; JsonObject all=savedProjects();
-        if(all.has(id))all.remove(id);else{JsonObject p=new JsonObject();p.addProperty("title",title);p.addProperty("slug",slug);p.addProperty("type",type);all.add(id,p);}
-        PREFS.put("savedProjects",all.toString());status.setText(all.has(id)?"  Saved "+title+" to library":"  Removed "+title+" from library");
-    }
-    private void browse(String url){try{Desktop.getDesktop().browse(URI.create(url));}catch(Exception e){status.setText("  Could not open link");}}
 
     private void buildSettings(JPanel body) {
         body.add(new LauncherSettingsPanel(), BorderLayout.CENTER);
