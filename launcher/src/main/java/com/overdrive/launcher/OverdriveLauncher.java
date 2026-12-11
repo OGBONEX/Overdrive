@@ -244,6 +244,13 @@ public final class OverdriveLauncher {
                         results.add(projectCard(title, description, author, downloads, slug, type, value(p,"project_id","")));
                     }
                     if (hits.isEmpty()) results.add(label("No projects found. Try another search.", 13, MUTED));
+                    JPanel paging = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4)); paging.setOpaque(false);
+                    JButton previous = actionButton("Previous"); previous.setEnabled(searchOffset > 0);
+                    previous.addActionListener(e -> { searchOffset=Math.max(0,searchOffset-20); runSearch(currentSection); });
+                    JButton next = actionButton("Next"); next.setEnabled(hits.size()==20);
+                    next.addActionListener(e -> { searchOffset+=20; runSearch(currentSection); });
+                    paging.add(previous); paging.add(label("Page "+(searchOffset/20+1),11,MUTED)); paging.add(next);
+                    results.add(paging);
                     results.revalidate(); results.repaint();
                     status.setText("  Loaded " + hits.size() + " projects from Modrinth");
                 });
