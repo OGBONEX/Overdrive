@@ -280,11 +280,98 @@ public final class OverdriveLauncher {
         JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0)); actions.setOpaque(false);
         JButton save=actionButton(isSaved(projectId)?"★ Saved":"☆ Save");
         save.addActionListener(e->{toggleSaved(projectId,title,slug,type);save.setText(isSaved(projectId)?"★ Saved":"☆ Save");});
-        JButton open=actionButton("View project"); open.addActionListener(e->browse("https://modrinth.com/"+type+"/"+slug));
+        JButton open=actionButton("Details"); open.addActionListener(e->showProjectDetails(title,description,author,downloads,slug,type,projectId));
         actions.add(save); actions.add(open);
         card.add(heading,BorderLayout.NORTH); card.add(desc,BorderLayout.CENTER); card.add(actions,BorderLayout.SOUTH);
         return card;
     }
+
+
+    private void showProjectDetails(String title,String description,String author,String downloads,String slug,String type,String projectId) {
+        JTextArea info=new JTextArea(title+"\\nBy "+author+"  •  "+downloads+" downloads\\n\\n"+description);
+        info.setWrapStyleWord(true);info.setLineWrap(true);info.setEditable(false);info.setBackground(PANEL);info.setForeground(TEXT);
+        DefaultListModel<String> model=new DefaultListModel<>();
+        JList<String> versions=new JList<>(model);versions.setBackground(PANEL2);versions.setForeground(TEXT);
+        JButton load=actionButton("Load versions");
+        JButton install=actionButton("Install selected version");
+        JPanel panel=new JPanel(new BorderLayout(8,8));panel.setBackground(BG);
+        panel.add(new JScrollPane(info),BorderLayout.NORTH);panel.add(new JScrollPane(versions),BorderLayout.CENTER);
+        JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT));actions.setOpaque(false);actions.add(load);actions.add(install);panel.add(actions,BorderLayout.SOUTH);
+        panel.setPreferredSize(new Dimension(540,390));
+        final java.util.List<JsonObject> versionData=new java.util.ArrayList<>();
+        load.addActionListener(e->{
+            load.setEnabled(false);load.setText("Loading…");
+            CompletableFuture.runAsync(()->{
+                try {
+                    String api="https://api.modrinth.com/v2/project/"+projectId+"/version";
+                    HttpRequest req=HttpRequest.newBuilder(URI.create(api)).timeout(Duration.ofSeconds(20)).header("User-Agent","OGBONEX/Overdrive/0.1.0").GET().build();
+                    HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
+                    if(res.statusCode()!=200)throw new IOException("Modrinth HTTP "+res.statusCode());
+                    var arr=JsonParser.parseString(res.body()).getAsJsonArray();
+                    SwingUtilities.invokeLater(()->{
+                        model.clear();versionData.clear();
+                        for(var item:arr){JsonObject v=item.getAsJsonObject();String ver=value(v,"version_number","unknown");
+                            String mc=v.has("game_versions")?v.get("game_versions").toString():"";
+                            String loaders=v.has("loaders")?v.get("loaders").toString():"";
+                            versionData.add(v);model.addElement(ver+"   •   "+mc+"   •   "+loaders);}
+                        load.setText("Reload versions");load.setEnabled(true);
+                        if(arr.isEmpty())model.addElement("No published versions found.");
+                    });
+                }catch(Exception ex){SwingUtilities.invokeLater(()->{load.setText("Retry versions");load.setEnabled(true);error("Could not load versions: "+ex.getMessage());});}
+            });
+        });
+        install.addActionListener(e->{
+            int idx=versions.getSelectedIndex();if(idx<0||idx>=versionData.size()){error("Select a version first.");return;}
+            JsonObject v=versionData.get(idx);JsonArray files=v.getAsJsonArray("files");
+            if(files==null||files.isEmpty()){error("This version has no downloadable file.");return;}
+            JsonObject chosen=null;for(var item:files){JsonObject file=item.getAsJsonObject();if(file.has("primary")&&file.get("primary").getAsBoolean()){chosen=file;break;}}
+            if(chosen==null)chosen=files.get(0).getAsJsonObject();
+            String download=value(chosen,"url",""),filename=value(chosen,"filename","content.jar");
+            if(download.isBlank()){error("Modrinth did not provide a download URL.");return;}
+            install.setEnabled(false);install.setText("Installing…");JsonObject finalChosen=chosen;
+            CompletableFuture.runAsync(()->{
+                try{
+                    String folder=switch(type){case "resourcepack"->"resourcepacks";case "shader"->"shaderpacks";default->"mods";};
+                    Path destination=ROOT.resolve("instances").resolve(safeName(selectedInstance)).resolve(folder);
+                    Files.createDirectories(destination);
+                    if(!Path.of(filename).getFileName().toString().equals(filename))throw new IOException("Unsafe file name from project metadata.");
+                    HttpRequest req=HttpRequest.newBuilder(URI.create(download)).timeout(Duration.ofMinutes(2)).header("User-Agent","OGBONEX/Overdrive/0.1.0").GET().build();
+                    HttpResponse<Path> res=HTTP.send(req,HttpResponse.BodyHandlers.ofFile(destination.resolve(filename)));
+                    if(res.statusCode()!=200)throw new IOException("Download failed with HTTP "+res.statusCode());
+                    SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");status.setText("  Installed "+filename+" into "+selectedInstance);});
+                }catch(Exception ex){SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");error("Install failed: "+ex.getMessage());});}
+            });
+        });
+        load.doClick();
+        JOptionPane.showMessageDialog(frame,panel,"Project details — "+title,JOptionPane.PLAIN_MESSAGE);
+    }
+
+    private void manageInstance(String instance) {
+        Path folder=ROOT.resolve("instances").resolve(safeName(instance));
+        JPanel panel=new JPanel(new GridLayout(0,1,8,8));panel.setBackground(BG);
+        JButton mods=actionButton("Open mods folder"), packs=actionButton("Open resource packs folder"), shaders=actionButton("Open shader packs folder");
+        JButton importFile=actionButton("Import local content…"), delete=actionButton("Delete instance");
+        mods.addActionListener(e->openPath(folder.resolve("mods")));
+        packs.addActionListener(e->openPath(folder.resolve("resourcepacks")));
+        shaders.addActionListener(e->openPath(folder.resolve("shaderpacks")));
+        importFile.addActionListener(e->importIntoInstance(instance));
+        delete.addActionListener(e->{if(instance.equals("Default")){error("The Default instance cannot be deleted.");return;}
+            if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
+                try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
+            }});
+        for(JButton b:List.of(mods,packs,shaders,importFile,delete))panel.add(b);
+        JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
+    }
+    private void importIntoInstance(String instance){
+        JFileChooser chooser=new JFileChooser();if(chooser.showOpenDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
+        Path source=chooser.getSelectedFile().toPath();String name=source.getFileName().toString().toLowerCase(Locale.ROOT);
+        String target=name.endsWith(".zip")?"resourcepacks":name.endsWith(".jar")?"mods":null;
+        if(target==null){error("Choose a .jar mod or .zip resource pack. Shader packs can be placed in the shaderpacks folder.");return;}
+        try{Path dest=ROOT.resolve("instances").resolve(safeName(instance)).resolve(target);Files.createDirectories(dest);Files.copy(source,dest.resolve(source.getFileName()),StandardCopyOption.REPLACE_EXISTING);status.setText("  Imported "+source.getFileName());}
+        catch(IOException ex){error("Import failed: "+ex.getMessage());}
+    }
+    private void openPath(Path path){try{Files.createDirectories(path);if(Desktop.isDesktopSupported())Desktop.getDesktop().open(path.toFile());}catch(Exception ex){error("Could not open folder: "+ex.getMessage());}}
+    private void deleteTree(Path root)throws IOException{if(!Files.exists(root))return;try(var walk=Files.walk(root)){for(Path p:walk.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
 
     private void buildInstances(JPanel body) {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); bar.setOpaque(false);
@@ -299,7 +386,9 @@ public final class OverdriveLauncher {
             row.add(label("▣   " + instance, 15, TEXT), BorderLayout.CENTER);
             JButton select = actionButton(instance.equals(selectedInstance) ? "Selected" : "Select");
             select.addActionListener(e -> { selectedInstance = instance; status.setText("  Active instance: " + instance); openPage("Instances"); });
-            row.add(select, BorderLayout.EAST);
+            JButton manage=actionButton("Manage"); manage.addActionListener(e->manageInstance(instance));
+            JPanel controls=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0));controls.setOpaque(false);controls.add(select);controls.add(manage);
+            row.add(controls,BorderLayout.EAST);
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 62));
             list.add(row); list.add(Box.createVerticalStrut(8));
         }
