@@ -1,13 +1,27 @@
 # OVERDRIVE Launcher
 
-The launcher will live in this repository as an independent application. Its implementation is intentionally scheduled after the client foundation so its runtime, packaging, and update model can be selected deliberately rather than introducing an unnecessary UI framework now.
+A standalone Minecraft Java launcher with a Modrinth-inspired workflow and visual language. It is an independent desktop app, not an in-game ClickGUI.
 
-Planned responsibilities:
+## UI sections
 
-- Manage Minecraft Java installations and game profiles.
-- Install and update Fabric Loader for supported game versions.
-- Manage client mods and resource packs per profile.
-- Launch the selected profile with user-controlled memory and JVM settings.
-- Discover and update OVERDRIVE Client releases.
+- **Discover** — searchable Modrinth project catalogue.
+- **Modpacks, Mods, Resource Packs, Shaders** — browse by project type.
+- **My Library** — reserved for saved projects.
+- **Instances** — create and organise isolated local profiles with separate mods, resource packs, and config folders.
+- **Settings** — launcher and account preferences.
 
-The launcher must use the official Minecraft account flow and must never store account passwords or session tokens in project configuration files.
+## Run
+
+Requires JDK 21 and Gradle:
+
+```bash
+gradle :launcher:run
+```
+
+## Current implementation status
+
+Implemented: desktop UI, Modrinth search API integration, project cards that open the canonical Modrinth page, local instance creation, and per-instance folder structure.
+
+Not implemented yet: Microsoft authentication, downloading/installing project files, Fabric installation, game launching, automatic updates, and saved-library persistence. Those features must be completed and tested before this is described as a full replacement launcher.
+
+Authentication must use Microsoft's official sign-in flow. Never store account passwords or access tokens in plain-text configuration files. The launcher does not bundle or redistribute Minecraft game files.

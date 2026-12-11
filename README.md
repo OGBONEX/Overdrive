@@ -1,43 +1,28 @@
 # OVERDRIVE
 
-**OVERDRIVE** is a Minecraft: Java Edition client and launcher project.
-
-The client and launcher live in this repository as separate products with independent build configurations.
+**OVERDRIVE** is a Minecraft: Java Edition client and standalone launcher.
 
 ## Products
 
-- **OVERDRIVE Client** — a Fabric client focused on a polished, restrained interface and useful client-side features.
-- **OVERDRIVE Launcher** — a separate desktop application for managing Minecraft Java installations, Fabric profiles, mods, and resource packs. Launcher implementation follows the client foundation.
+- **OVERDRIVE Client** — a Fabric client with a custom title screen. It has no in-game module menu and no Right Shift GUI binding.
+- **OVERDRIVE Launcher** — a separate desktop app inspired by Modrinth's clean content-discovery and instance-management experience.
 
-## Client development
+## Launcher
 
-- Initial build target: Minecraft **1.20.1**.
-- Product compatibility goal: Minecraft **1.20 through the latest release**.
-- Mod loader: Fabric.
-- Language: Java.
-- Default ClickGUI key: **Right Shift**.
-- Visual direction: premium desktop software, with restrained electric-blue accents.
+The launcher is built independently from the Fabric client:
 
-The full version range will be delivered as tested, version-specific builds. A Minecraft version is not advertised as supported until its artifact builds and passes an in-game smoke test.
+```bash
+gradle :launcher:run
+```
 
-## Build
+It currently includes Modrinth catalogue search and local instance creation. Microsoft authentication, content installation, Fabric setup, and game launching remain planned work and are not yet advertised as complete.
 
-Install a JDK and Gradle, then run:
+## Client
+
+Initial build target: Minecraft 1.20.1, Java 17, Fabric.
 
 ```bash
 gradle :client:build
 ```
 
-The remapped mod JAR is produced in `client/build/libs/`.
-
-## Repository layout
-
-```text
-client/       Fabric client
-launcher/     Independent launcher project
-shared/       Shared contracts, added only when genuinely shared
- docs/        Architecture and compatibility notes
-.github/      Continuous integration
-```
-
-See [the architecture notes](docs/architecture.md) and [version support policy](docs/version-support.md).
+A version is supported only after its artifact builds and passes an in-game smoke test.

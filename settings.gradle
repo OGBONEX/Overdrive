@@ -8,3 +8,4 @@ pluginManagement {
 
 rootProject.name = 'overdrive'
 include 'client'
+include 'launcher'

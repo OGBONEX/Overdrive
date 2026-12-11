@@ -1,0 +1,363 @@
+package com.overdrive.launcher;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import javax.swing.*;
+import javax.swing.border.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.file.*;
+import java.time.Duration;
+import java.util.*;
+import java.util.List;
+import java.util.concurrent.*;
+import java.util.regex.Pattern;
+
+public final class OverdriveLauncher {
+    private static final Color BG = new Color(19, 21, 24);
+    private static final Color SIDEBAR = new Color(24, 27, 30);
+    private static final Color PANEL = new Color(30, 34, 38);
+    private static final Color PANEL2 = new Color(37, 42, 46);
+    private static final Color BORDER = new Color(54, 61, 65);
+    private static final Color TEXT = new Color(235, 239, 237);
+    private static final Color MUTED = new Color(151, 162, 157);
+    private static final Color GREEN = new Color(30, 190, 115);
+    private static final Path ROOT = Path.of(System.getProperty("user.home"), ".overdrive");
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+
+    private final JFrame frame = new JFrame("OVERDRIVE");
+    private final JPanel content = new JPanel(new BorderLayout(0, 18));
+    private final JPanel nav = new JPanel();
+    private final JLabel status = new JLabel("  Ready");
+    private String page = "Discover";
+    private String projectType = "mod";
+    private String selectedInstance = "Default";
+    private JTextField search;
+    private JPanel results;
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new OverdriveLauncher().show());
+    }
+
+    private void show() {
+        frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        frame.setMinimumSize(new Dimension(1050, 680));
+        frame.setSize(1240, 800);
+        frame.setLocationRelativeTo(null);
+        frame.getContentPane().setBackground(BG);
+        frame.setLayout(new BorderLayout());
+        frame.add(sidebar(), BorderLayout.WEST);
+        frame.add(content, BorderLayout.CENTER);
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setBackground(SIDEBAR);
+        footer.setBorder(new EmptyBorder(9, 18, 9, 18));
+        status.setForeground(MUTED);
+        footer.add(status, BorderLayout.WEST);
+        JLabel footerRight = label("OVERDRIVE  •  MODRINTH-INSPIRED", 11, MUTED);
+        footer.add(footerRight, BorderLayout.EAST);
+        frame.add(footer, BorderLayout.SOUTH);
+        openPage("Discover");
+        frame.setVisible(true);
+    }
+
+    private JPanel sidebar() {
+        JPanel side = new JPanel();
+        side.setBackground(SIDEBAR);
+        side.setPreferredSize(new Dimension(220, 0));
+        side.setBorder(new MatteBorder(0, 0, 0, 1, BORDER));
+        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        JLabel brand = label("  ◈  OVERDRIVE", 21, TEXT);
+        brand.setBorder(new EmptyBorder(24, 10, 5, 8));
+        side.add(brand);
+        JLabel sub = label("      MODDED MINECRAFT", 10, MUTED);
+        sub.setBorder(new EmptyBorder(0, 10, 26, 8));
+        side.add(sub);
+        addNavGroup(side, "BROWSE", List.of("Discover", "Modpacks", "Mods", "Resource Packs", "Shaders"));
+        addNavGroup(side, "LIBRARY", List.of("My Library", "Instances"));
+        addNavGroup(side, "PREFERENCES", List.of("Settings"));
+        side.add(Box.createVerticalGlue());
+        JLabel account = label("  Local profile  •  Not signed in", 11, MUTED);
+        account.setBorder(new EmptyBorder(14, 8, 20, 8));
+        side.add(account);
+        return side;
+    }
+
+    private void addNavGroup(JPanel side, String title, List<String> items) {
+        JLabel heading = label("  " + title, 10, MUTED);
+        heading.setBorder(new EmptyBorder(7, 12, 7, 8));
+        side.add(heading);
+        for (String item : items) {
+            JButton button = new JButton(item);
+            button.setHorizontalAlignment(SwingConstants.LEFT);
+            button.setFont(new Font("Dialog", Font.PLAIN, 13));
+            button.setForeground(item.equals(page) ? TEXT : MUTED);
+            button.setBackground(item.equals(page) ? PANEL2 : SIDEBAR);
+            button.setBorder(new EmptyBorder(10, 20, 10, 8));
+            button.setFocusPainted(false);
+            button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+            button.addActionListener(e -> openPage(item));
+            side.add(button);
+        }
+        side.add(Box.createVerticalStrut(14));
+    }
+
+    private void openPage(String name) {
+        page = name;
+        content.removeAll();
+        JPanel top = new JPanel(new BorderLayout(12, 10));
+        top.setOpaque(false);
+        top.setBorder(new EmptyBorder(26, 30, 0, 30));
+        JPanel titleBlock = new JPanel();
+        titleBlock.setOpaque(false);
+        titleBlock.setLayout(new BoxLayout(titleBlock, BoxLayout.Y_AXIS));
+        titleBlock.add(label(name, 25, TEXT));
+        titleBlock.add(Box.createVerticalStrut(6));
+        titleBlock.add(label(pageDescription(name), 12, MUTED));
+        top.add(titleBlock, BorderLayout.WEST);
+        content.add(top, BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new BorderLayout(0, 16));
+        body.setOpaque(false);
+        body.setBorder(new EmptyBorder(0, 30, 24, 30));
+        switch (name) {
+            case "Discover", "Mods", "Modpacks", "Resource Packs", "Shaders" -> buildDiscover(body, name);
+            case "Instances" -> buildInstances(body);
+            case "My Library" -> buildLibrary(body);
+            case "Settings" -> buildSettings(body);
+            default -> buildDiscover(body, "Discover");
+        }
+        content.add(body, BorderLayout.CENTER);
+        content.revalidate();
+        content.repaint();
+        frame.revalidate();
+    }
+
+    private String pageDescription(String name) {
+        return switch (name) {
+            case "Discover" -> "Explore community-made content for Minecraft.";
+            case "Instances" -> "Separate game installations, versions, and mod collections.";
+            case "My Library" -> "Your saved projects and recently viewed content.";
+            case "Settings" -> "Configure game paths, memory, and launcher preferences.";
+            default -> "Find, organise, and manage " + name.toLowerCase(Locale.ROOT) + " for your game.";
+        };
+    }
+
+    private void buildDiscover(JPanel body, String section) {
+        JPanel searchBar = new JPanel(new BorderLayout(8, 0));
+        searchBar.setOpaque(false);
+        search = new JTextField();
+        search.setFont(new Font("Dialog", Font.PLAIN, 14));
+        search.setBackground(PANEL);
+        search.setForeground(TEXT);
+        search.setCaretColor(TEXT);
+        search.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(11, 12, 11, 12)));
+        search.setToolTipText("Search Modrinth projects");
+        JButton go = actionButton("Search");
+        go.addActionListener(e -> runSearch(section));
+        searchBar.add(search, BorderLayout.CENTER);
+        searchBar.add(go, BorderLayout.EAST);
+        search.addActionListener(e -> runSearch(section));
+        body.add(searchBar, BorderLayout.NORTH);
+
+        JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        tools.setOpaque(false);
+        JComboBox<String> gameVersion = new JComboBox<>(new String[]{"All versions", "1.21.1", "1.21", "1.20.1", "1.20"});
+        JComboBox<String> loader = new JComboBox<>(new String[]{"Any loader", "Fabric", "Forge", "NeoForge", "Quilt"});
+        styleCombo(gameVersion); styleCombo(loader);
+        tools.add(label("Minecraft", 12, MUTED)); tools.add(gameVersion);
+        tools.add(label("Loader", 12, MUTED)); tools.add(loader);
+        JButton featured = actionButton("Featured projects");
+        featured.addActionListener(e -> { search.setText(""); runSearch(section); });
+        tools.add(featured);
+
+        results = new JPanel(new GridLayout(0, 2, 12, 12));
+        results.setOpaque(false);
+        JScrollPane scroll = new JScrollPane(results);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(BG);
+        JPanel center = new JPanel(new BorderLayout(0, 14));
+        center.setOpaque(false);
+        center.add(tools, BorderLayout.NORTH);
+        center.add(scroll, BorderLayout.CENTER);
+        body.add(center, BorderLayout.CENTER);
+        runSearch(section);
+    }
+
+    private void runSearch(String section) {
+        if (results == null) return;
+        results.removeAll();
+        results.setLayout(new BorderLayout());
+        results.add(label("  Searching Modrinth…", 13, MUTED), BorderLayout.NORTH);
+        results.revalidate(); results.repaint();
+        String query = search == null ? "" : search.getText().trim();
+        String type = switch (section) {
+            case "Mods" -> "mod";
+            case "Modpacks" -> "modpack";
+            case "Resource Packs" -> "resourcepack";
+            case "Shaders" -> "shader";
+            default -> "mod";
+        };
+        CompletableFuture.runAsync(() -> {
+            try {
+                String encoded = java.net.URLEncoder.encode(query, java.nio.charset.StandardCharsets.UTF_8);
+                String url = "https://api.modrinth.com/v2/search?query=" + encoded
+                        + "&facets=" + java.net.URLEncoder.encode("[[\"project_type:" + type + "\"]]", java.nio.charset.StandardCharsets.UTF_8)
+                        + "&limit=20";
+                HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                        .timeout(Duration.ofSeconds(15))
+                        .header("User-Agent", "OGBONEX/Overdrive/0.1.0 (launcher)")
+                        .GET().build();
+                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200) throw new IOException("Modrinth returned HTTP " + response.statusCode());
+                var hits = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("hits");
+                SwingUtilities.invokeLater(() -> {
+                    results.removeAll();
+                    results.setLayout(new GridLayout(0, 2, 12, 12));
+                    for (var hit : hits) {
+                        JsonObject p = hit.getAsJsonObject();
+                        String title = value(p, "title", "Untitled project");
+                        String description = value(p, "description", "No description provided.");
+                        String slug = value(p, "slug", "");
+                        String author = value(p, "author", "Community");
+                        String downloads = value(p, "downloads", "0");
+                        results.add(projectCard(title, description, author, downloads, slug, type));
+                    }
+                    if (hits.isEmpty()) results.add(label("No projects found. Try another search.", 13, MUTED));
+                    results.revalidate(); results.repaint();
+                    status.setText("  Loaded " + hits.size() + " projects from Modrinth");
+                });
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> {
+                    results.removeAll();
+                    results.setLayout(new BorderLayout());
+                    results.add(label("  Could not load projects: " + ex.getMessage(), 12, MUTED), BorderLayout.NORTH);
+                    results.revalidate(); results.repaint();
+                    status.setText("  Modrinth search unavailable");
+                });
+            }
+        });
+    }
+
+    private JPanel projectCard(String title, String description, String author, String downloads, String slug, String type) {
+        JPanel card = new JPanel(new BorderLayout(8, 10));
+        card.setBackground(PANEL);
+        card.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(14, 14, 14, 14)));
+        JLabel name = label(title, 15, TEXT);
+        JLabel meta = label(author + "   •   " + downloads + " downloads", 10, MUTED);
+        JTextArea desc = new JTextArea(description);
+        desc.setWrapStyleWord(true); desc.setLineWrap(true); desc.setEditable(false);
+        desc.setOpaque(false); desc.setForeground(MUTED); desc.setFont(new Font("Dialog", Font.PLAIN, 11));
+        JPanel heading = new JPanel(new BorderLayout()); heading.setOpaque(false);
+        heading.add(name, BorderLayout.NORTH); heading.add(meta, BorderLayout.SOUTH);
+        JButton open = actionButton("View project");
+        open.addActionListener(e -> {
+            try { Desktop.getDesktop().browse(URI.create("https://modrinth.com/" + type + "/" + slug)); }
+            catch (Exception ex) { status.setText("  Unable to open project page"); }
+        });
+        card.add(heading, BorderLayout.NORTH); card.add(desc, BorderLayout.CENTER); card.add(open, BorderLayout.SOUTH);
+        return card;
+    }
+
+    private void buildInstances(JPanel body) {
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); bar.setOpaque(false);
+        JButton create = actionButton("＋  New instance");
+        create.addActionListener(e -> createInstance());
+        bar.add(create);
+        body.add(bar, BorderLayout.NORTH);
+        JPanel list = new JPanel(); list.setOpaque(false); list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
+        for (String instance : listInstances()) {
+            JPanel row = new JPanel(new BorderLayout(12, 0)); row.setBackground(PANEL);
+            row.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(16, 16, 16, 16)));
+            row.add(label("▣   " + instance, 15, TEXT), BorderLayout.CENTER);
+            JButton select = actionButton(instance.equals(selectedInstance) ? "Selected" : "Select");
+            select.addActionListener(e -> { selectedInstance = instance; status.setText("  Active instance: " + instance); openPage("Instances"); });
+            row.add(select, BorderLayout.EAST);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 62));
+            list.add(row); list.add(Box.createVerticalStrut(8));
+        }
+        body.add(list, BorderLayout.CENTER);
+    }
+
+    private void createInstance() {
+        String name = JOptionPane.showInputDialog(frame, "Instance name:", "New instance", JOptionPane.PLAIN_MESSAGE);
+        if (name == null || name.isBlank()) return;
+        try {
+            Path folder = ROOT.resolve("instances").resolve(safeName(name));
+            Files.createDirectories(folder.resolve("mods"));
+            Files.createDirectories(folder.resolve("resourcepacks"));
+            Files.createDirectories(folder.resolve("config"));
+            Files.writeString(folder.resolve("instance.json"), "{\"name\":\"" + name.replace("\"", "") + "\",\"gameVersion\":\"1.20.1\",\"loader\":\"Fabric\"}");
+            selectedInstance = name.trim();
+            status.setText("  Created instance " + selectedInstance);
+            openPage("Instances");
+        } catch (IOException ex) { error("Could not create instance: " + ex.getMessage()); }
+    }
+
+    private List<String> listInstances() {
+        Path dir = ROOT.resolve("instances");
+        try {
+            Files.createDirectories(dir);
+            try (var paths = Files.list(dir)) {
+                List<String> names = paths.filter(Files::isDirectory).map(p -> p.getFileName().toString()).sorted().toList();
+                if (names.isEmpty()) { Files.createDirectories(dir.resolve("Default/mods")); Files.createDirectories(dir.resolve("Default/resourcepacks")); return List.of("Default"); }
+                return names;
+            }
+        } catch (IOException ex) { return List.of("Default"); }
+    }
+
+    private void buildLibrary(JPanel body) {
+        JPanel card = simpleCard("Your library is ready", "Projects you save from Discover will appear here.\nYou can manage installed content inside each instance.");
+        body.add(card, BorderLayout.NORTH);
+    }
+
+    private void buildSettings(JPanel body) {
+        JPanel settings = new JPanel(); settings.setOpaque(false); settings.setLayout(new BoxLayout(settings, BoxLayout.Y_AXIS));
+        settings.add(simpleCard("Minecraft directory", ROOT.toString()));
+        settings.add(Box.createVerticalStrut(10));
+        settings.add(simpleCard("Active instance", selectedInstance));
+        settings.add(Box.createVerticalStrut(10));
+        settings.add(simpleCard("Account", "Microsoft sign-in will use the official device-code flow. No passwords or session tokens are written to launcher configuration."));
+        settings.add(Box.createVerticalStrut(10));
+        settings.add(simpleCard("Updates", "Launcher updates and game version support will be managed independently."));
+        body.add(settings, BorderLayout.NORTH);
+    }
+
+    private JPanel simpleCard(String title, String description) {
+        JPanel p = new JPanel(); p.setBackground(PANEL); p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(16, 18, 16, 18)));
+        p.add(label(title, 15, TEXT)); p.add(Box.createVerticalStrut(8));
+        p.add(label("<html>" + description.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>") + "</html>", 12, MUTED));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return p;
+    }
+
+    private void styleCombo(JComboBox<?> combo) {
+        combo.setBackground(PANEL); combo.setForeground(TEXT); combo.setFont(new Font("Dialog", Font.PLAIN, 12));
+    }
+
+    private JButton actionButton(String text) {
+        JButton b = new JButton(text); b.setForeground(TEXT); b.setBackground(PANEL2);
+        b.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(8, 13, 8, 13)));
+        b.setFocusPainted(false); b.setFont(new Font("Dialog", Font.BOLD, 12)); return b;
+    }
+
+    private JLabel label(String text, int size, Color color) {
+        JLabel l = new JLabel(text); l.setFont(new Font("Dialog", Font.PLAIN, size)); l.setForeground(color); return l;
+    }
+
+    private String value(JsonObject obj, String key, String fallback) {
+        return obj.has(key) && !obj.get(key).isJsonNull() ? obj.get(key).getAsString() : fallback;
+    }
+
+    private String safeName(String name) {
+        return name.trim().replaceAll("[^a-zA-Z0-9 _.-]", "_");
+    }
+
+    private void error(String message) {
+        JOptionPane.showMessageDialog(frame, message, "OVERDRIVE", JOptionPane.ERROR_MESSAGE);
+    }
+}
