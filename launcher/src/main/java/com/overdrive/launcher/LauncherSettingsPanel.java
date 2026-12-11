@@ -48,7 +48,7 @@ final class LauncherSettingsPanel extends JPanel {
         )));
         tabs.addTab("Appearance", scroll(form(
                 row("Theme", theme),
-                note("OVERDRIVE currently uses a dark interface. Theme selection is saved; additional theme rendering will be added with the appearance system.")
+                note("OverDrive currently uses a dark interface. Theme selection is saved; additional theme rendering will be added with the appearance system.")
         )));
         tabs.addTab("Minecraft", scroll(form(
                 row("Game directory", withBrowse(gameDirectory, false)),
