@@ -1,9 +1,0 @@
-/.gradle/
-/**/build/
-/.idea/
-/.vscode/
-/run/
-*.iml
-*.log
-.DS_Store
-Thumbs.db
