@@ -1,0 +1,42 @@
+name: Client build
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Fabric client (Minecraft 1.20.1)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+
+      - name: Build client
+        run: gradle :client:build --no-daemon
+
+      - name: Upload remapped client JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-client-minecraft-1.20.1
+          path: client/build/libs/overdrive-client-0.1.0-alpha.jar
+          if-no-files-found: error

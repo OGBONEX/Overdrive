@@ -31,8 +31,11 @@ final class LauncherSettingsPanel extends JPanel {
     private final JCheckBox rememberInstance = check("Remember the last selected instance");
     private final JLabel message = label("Changes are stored on this computer.", 11, MUTED);
 
-    private final Runnable themeChanged;\n\n    LauncherSettingsPanel(Runnable themeChanged) {\n        this.themeChanged = themeChanged;
+    private final Runnable themeChanged;
+
+    LauncherSettingsPanel(Runnable themeChanged) {
         super(new BorderLayout(0, 12));
+        this.themeChanged = themeChanged;
         setOpaque(false);
         JTabbedPane tabs = new JTabbedPane();
         tabs.setBackground(BG);

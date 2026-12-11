@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "overdrive",
+  "version": "${version}",
+  "name": "OVERDRIVE Client",
+  "description": "A carefully engineered Minecraft client focused on a polished interface and useful client-side tools.",
+  "authors": ["OGBONEX"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.overdrive.client.OverdriveClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
