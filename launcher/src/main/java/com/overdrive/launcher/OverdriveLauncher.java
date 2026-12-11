@@ -315,15 +315,7 @@ public final class OverdriveLauncher {
     }
 
     private void buildSettings(JPanel body) {
-        JPanel settings = new JPanel(); settings.setOpaque(false); settings.setLayout(new BoxLayout(settings, BoxLayout.Y_AXIS));
-        settings.add(simpleCard("Minecraft directory", ROOT.toString()));
-        settings.add(Box.createVerticalStrut(10));
-        settings.add(simpleCard("Active instance", selectedInstance));
-        settings.add(Box.createVerticalStrut(10));
-        settings.add(simpleCard("Account", "Microsoft sign-in will use the official device-code flow. No passwords or session tokens are written to launcher configuration."));
-        settings.add(Box.createVerticalStrut(10));
-        settings.add(simpleCard("Updates", "Launcher updates and game version support will be managed independently."));
-        body.add(settings, BorderLayout.NORTH);
+        body.add(new LauncherSettingsPanel(), BorderLayout.CENTER);
     }
 
     private JPanel simpleCard(String title, String description) {
