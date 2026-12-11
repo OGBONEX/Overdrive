@@ -398,8 +398,8 @@ public final class OverdriveLauncher {
                 HttpResponse<Path> downloaded = HTTP.send(download, HttpResponse.BodyHandlers.ofFile(installer));
                 if (downloaded.statusCode() != 200) throw new IOException("Fabric installer download failed.");
                 Files.createDirectories(gameDir);
-                String java = PREFS.get("javaPath", "").isBlank() ? "java" : PREFS.get("javaPath", "");
-                List<String> command = new ArrayList<>(List.of(java, "-jar", installer.toString(), "client", "-dir", gameDir.toString(), "-mcversion", mcVersion, "-noprofile"));
+                String javaExecutable = PREFS.get("javaPath", "").isBlank() ? "java" : PREFS.get("javaPath", "");
+                List<String> command = new ArrayList<>(List.of(javaExecutable, "-jar", installer.toString(), "client", "-dir", gameDir.toString(), "-mcversion", mcVersion, "-noprofile"));
                 if (!loaderVersion.isBlank()) { command.add("-loader"); command.add(loaderVersion.trim()); }
                 Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
                 String output;
@@ -491,7 +491,7 @@ public final class OverdriveLauncher {
     }
 
     private void buildSettings(JPanel body) {
-        body.add(new LauncherSettingsPanel(), BorderLayout.CENTER);
+        body.add(new LauncherSettingsPanel(() -> {}), BorderLayout.CENTER);
     }
 
     private JPanel simpleCard(String title, String description) {
