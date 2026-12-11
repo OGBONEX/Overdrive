@@ -1,7 +1,5 @@
 package com.overdrive.client.module.impl;
 
-import com.overdrive.client.OverdriveClient;
-import com.overdrive.client.hud.HudLayout;
 import com.overdrive.client.module.BooleanSetting;
 import com.overdrive.client.module.ClientModule;
 import com.overdrive.client.module.ModuleCategory;
@@ -15,15 +13,18 @@ public final class FpsModule extends ClientModule {
     ));
 
     public FpsModule() {
-        super("fps", "FPS", "Displays the current frame rate on the HUD.", ModuleCategory.HUD);
+        super("fps", "FPS", "Displays the current frame rate on the HUD.", ModuleCategory.PERFORMANCE);
+
         HudRenderCallback.EVENT.register((context, tickDelta) -> {
-            if (!isEnabled()) return;
+            if (!isEnabled()) {
+                return;
+            }
+
             MinecraftClient client = MinecraftClient.getInstance();
             String value = showLabel.getValue()
                     ? "FPS  " + client.getCurrentFps()
                     : Integer.toString(client.getCurrentFps());
-            context.drawTextWithShadow(client.textRenderer, Text.literal(value),
-                    HudLayout.getX(getId()), HudLayout.getY(getId()), OverdriveClient.getAccentColor());
+            context.drawTextWithShadow(client.textRenderer, Text.literal(value), 8, 22, 0xF2F4F8);
         });
     }
 }

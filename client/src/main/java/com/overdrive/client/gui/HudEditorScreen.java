@@ -97,7 +97,7 @@ public final class HudEditorScreen extends Screen {
         if (draggingId != null && button == 0) {
             int x = Math.max(0, Math.min(width - 40, (int) mouseX - dragOffsetX));
             int y = Math.max(0, Math.min(height - 20, (int) mouseY - dragOffsetY));
-            HudLayout.setPosition(draggingId, x, y);
+            HudLayout.movePosition(draggingId, x, y);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
@@ -106,6 +106,7 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            if (draggingId != null) HudLayout.savePosition(draggingId);
             draggingId = null;
             return true;
         }

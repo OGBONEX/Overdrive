@@ -36,9 +36,18 @@ public final class HudLayout {
         return ClientConfigAccess.getY(id, fallback[1]);
     }
 
-    public static void setPosition(String id, int x, int y) {
+    public static void movePosition(String id, int x, int y) {
         SESSION_POSITIONS.put(id, new int[]{Math.max(0, x), Math.max(0, y)});
-        ClientConfigAccess.setPosition(id, Math.max(0, x), Math.max(0, y));
+    }
+
+    public static void savePosition(String id) {
+        int[] position = getPosition(id);
+        ClientConfigAccess.setPosition(id, position[0], position[1]);
+    }
+
+    public static void setPosition(String id, int x, int y) {
+        movePosition(id, x, y);
+        savePosition(id);
     }
 
     public static int[] getPosition(String id) {
