@@ -422,6 +422,16 @@ public final class OverdriveLauncher {
         } catch (IOException ex) { return List.of("Default"); }
     }
 
+
+    private JsonObject savedProjects(){try{return JsonParser.parseString(PREFS.get("savedProjects","{}")).getAsJsonObject();}catch(Exception ex){return new JsonObject();}}
+    private boolean isSaved(String id){return id!=null&&!id.isBlank()&&savedProjects().has(id);}
+    private void toggleSaved(String id,String title,String slug,String type){
+        if(id==null||id.isBlank())return;JsonObject all=savedProjects();
+        if(all.has(id))all.remove(id);else{JsonObject p=new JsonObject();p.addProperty("title",title);p.addProperty("slug",slug);p.addProperty("type",type);all.add(id,p);}
+        PREFS.put("savedProjects",all.toString());status.setText(all.has(id)?"  Saved "+title+" to library":"  Removed "+title+" from library");
+    }
+    private void browse(String url){try{Desktop.getDesktop().browse(URI.create(url));}catch(Exception ex){status.setText("  Could not open link");}}
+
     private void buildLibrary(JPanel body) {
         JPanel list=new JPanel(); list.setOpaque(false); list.setLayout(new BoxLayout(list,BoxLayout.Y_AXIS));
         JsonObject saved=savedProjects();
