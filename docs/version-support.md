@@ -1,11 +1,13 @@
 # Minecraft version support
 
-The product target is Minecraft Java Edition 1.20 through the latest release.
+## Launcher
 
-## Compatibility strategy
+The launcher reads Mojang's official `version_manifest_v2.json` at runtime. The instance creation selector includes every version in the manifest, including release and snapshot entries, instead of a hard-coded version list. Each instance records its selected Minecraft version, and the Fabric installer uses that instance's version.
 
-Minecraft's client APIs and Java requirements change between release lines. OVERDRIVE will therefore ship version-specific client builds that share the same product design and module contracts, rather than pretending one compiled JAR can safely run across every release.
+This is version discovery and instance configuration across the official Java version catalog. It does not mean every historical version has been installed or smoke-tested. Fabric Loader itself only supports the Minecraft versions published by Fabric; installation can fail for versions outside that compatibility range. Native game launch is still gated on a valid authenticated Minecraft session.
 
-The first implementation milestone establishes the client architecture against Minecraft 1.20.1. Subsequent version targets will be added and tested as separate compatibility builds. The current Fabric toolchain also distinguishes the Loom plugin used for obfuscated releases (through 1.21.11) from the plugin used for non-obfuscated releases (26.1 and newer); that boundary is handled in the build configuration for each target.
+## OverDrive Fabric client
 
-A version is considered supported only after its build succeeds and the client has been launched and smoke-tested on that version.
+The current client build targets Minecraft Java 1.20.1, Java 17, Fabric Loader, and Fabric API. A single Fabric client JAR is not compatible with every Minecraft release because Minecraft's client APIs and Java requirements change between versions.
+
+Additional client ports must be separate version-specific builds and are only considered supported after a successful build and launch smoke test on that version. The long-term product target remains Minecraft Java 1.20 through the latest release.

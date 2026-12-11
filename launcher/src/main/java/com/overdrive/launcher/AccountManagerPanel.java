@@ -3,38 +3,43 @@ package com.overdrive.launcher;
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
-import java.util.UUID;
 import java.util.prefs.Preferences;
 
 final class AccountManagerPanel extends JPanel {
     private static final Preferences PREFS=Preferences.userRoot().node("com/overdrive/launcher");
-    private static final Color BG=new Color(19,21,24), PANEL=new Color(30,34,38), BORDER=new Color(54,61,65), TEXT=new Color(235,239,237), MUTED=new Color(151,162,157), GREEN=new Color(30,190,115);
+    private static final Color PANEL=new Color(30,34,38), BORDER=new Color(54,61,65), TEXT=new Color(235,239,237), MUTED=new Color(151,162,157), GREEN=new Color(30,190,115);
+    private final JLabel state=new JLabel();
     AccountManagerPanel(){super(new BorderLayout(0,14));setOpaque(false);
-        JPanel cards=new JPanel();cards.setOpaque(false);cards.setLayout(new BoxLayout(cards,BoxLayout.Y_AXIS));
-        cards.add(accountCard("Local account","A local launcher profile stored on this computer. It does not authenticate you with Minecraft services.",true));
-        cards.add(Box.createVerticalStrut(12));
-        cards.add(accountCard("Microsoft account","Sign-in using Microsoft's official authentication flow. This option is shown here but is not enabled in this build.",false));
-        add(cards,BorderLayout.NORTH);
-        JPanel current=new JPanel(new BorderLayout());current.setBackground(PANEL);current.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(16,18,16,18)));
-        String username=PREFS.get("localAccountName","");
-        current.add(new JLabel(username.isBlank()?"No local account created": "Current local profile: "+username),BorderLayout.CENTER);
-        add(current,BorderLayout.CENTER);
+        JPanel card=new JPanel();card.setOpaque(true);card.setBackground(PANEL);card.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(20,20,20,20)));card.setLayout(new BoxLayout(card,BoxLayout.Y_AXIS));
+        JLabel title=new JLabel("OverDrive account");title.setForeground(TEXT);title.setFont(new Font("Dialog",Font.BOLD,18));
+        JLabel description=new JLabel("<html>Create an OverDrive identity to share your skins and capes with other OverDrive players. This is separate from your Minecraft account.</html>");
+        description.setForeground(MUTED);description.setFont(new Font("Dialog",Font.PLAIN,12));
+        state.setForeground(GREEN);state.setFont(new Font("Dialog",Font.BOLD,13));
+        JButton create=button("Create OverDrive account"),signIn=button("Sign in"),signOut=button("Sign out");
+        create.addActionListener(e->credentials(true));signIn.addActionListener(e->credentials(false));signOut.addActionListener(e->logout());
+        JPanel actions=new JPanel(new FlowLayout(FlowLayout.LEFT,8,0));actions.setOpaque(false);actions.add(create);actions.add(signIn);actions.add(signOut);
+        card.add(title);card.add(Box.createVerticalStrut(10));card.add(description);card.add(Box.createVerticalStrut(18));card.add(state);card.add(Box.createVerticalStrut(12));card.add(actions);
+        JPanel endpoint=new JPanel(new BorderLayout(8,8));endpoint.setBackground(PANEL);endpoint.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(16,18,16,18)));
+        endpoint.add(new JLabel("Player service URL"),BorderLayout.NORTH);
+        JTextField url=new JTextField(OverDriveApi.baseUrlValue());JButton save=button("Save URL");
+        save.addActionListener(e->{try{OverDriveApi.setBaseUrl(url.getText());JOptionPane.showMessageDialog(this,"Service URL saved. Sign in again if you changed services.");}catch(Exception ex){JOptionPane.showMessageDialog(this,ex.getMessage(),"Invalid URL",JOptionPane.WARNING_MESSAGE);}});
+        JPanel row=new JPanel(new BorderLayout(8,0));row.setOpaque(false);row.add(url,BorderLayout.CENTER);row.add(save,BorderLayout.EAST);endpoint.add(row,BorderLayout.CENTER);
+        JLabel warning=new JLabel("<html>Online features require a deployed HTTPS OverDrive service. The default address is for local development only.</html>");warning.setForeground(MUTED);endpoint.add(warning,BorderLayout.SOUTH);
+        add(card,BorderLayout.NORTH);add(endpoint,BorderLayout.CENTER);refresh();
     }
-    private JPanel accountCard(String title,String text,boolean local){
-        JPanel card=new JPanel(new BorderLayout(12,8));card.setBackground(PANEL);card.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(18,18,18,18)));
-        JLabel heading=new JLabel(title);heading.setForeground(TEXT);heading.setFont(new Font("Dialog",Font.BOLD,16));
-        JTextArea desc=new JTextArea(text);desc.setWrapStyleWord(true);desc.setLineWrap(true);desc.setEditable(false);desc.setOpaque(false);desc.setForeground(MUTED);
-        JButton action=new JButton(local?"Create local account":"Microsoft account");
-        action.setBackground(local?GREEN:new Color(37,42,46));action.setForeground(local?Color.BLACK:TEXT);
-        action.addActionListener(e->{if(local)createLocal();else JOptionPane.showMessageDialog(this,"Microsoft authentication is not implemented yet. No password or token is requested or stored.","Microsoft account",JOptionPane.INFORMATION_MESSAGE);});
-        card.add(heading,BorderLayout.NORTH);card.add(desc,BorderLayout.CENTER);card.add(action,BorderLayout.SOUTH);card.setMaximumSize(new Dimension(Integer.MAX_VALUE,150));return card;
+    private void credentials(boolean create){
+        JTextField user=new JTextField(18);JPasswordField pass=new JPasswordField(18);
+        JPanel form=new JPanel(new GridLayout(0,1,6,6));form.add(new JLabel("OverDrive username"));form.add(user);form.add(new JLabel("Password (at least 12 characters for new accounts)"));form.add(pass);
+        if(JOptionPane.showConfirmDialog(this,form,create?"Create OverDrive account":"Sign in to OverDrive",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
+        String name=user.getText().trim();char[] chars=pass.getPassword();String password=new String(chars);java.util.Arrays.fill(chars,'\0');
+        if(name.isBlank()||password.isBlank())return;
+        state.setText(create?"Creating account…":"Signing in…");
+        new SwingWorker<Void,Void>(){String failure;
+            protected Void doInBackground(){try{if(create)OverDriveApi.register(name,password);else OverDriveApi.login(name,password);}catch(Exception ex){failure=ex.getMessage();}return null;}
+            protected void done(){state.setText(failure==null?"Signed in as "+OverDriveApi.username():"Sign-in failed: "+failure);state.setForeground(failure==null?GREEN:new Color(235,120,110));}
+        }.execute();
     }
-    private void createLocal(){
-        String name=JOptionPane.showInputDialog(this,"Choose a local profile name:","Create local account",JOptionPane.PLAIN_MESSAGE);
-        if(name==null)return;name=name.trim();
-        if(!name.matches("[A-Za-z0-9_]{3,16}")){JOptionPane.showMessageDialog(this,"Use 3–16 letters, numbers or underscores.","Invalid profile name",JOptionPane.WARNING_MESSAGE);return;}
-        PREFS.put("localAccountName",name);PREFS.put("localAccountId",UUID.randomUUID().toString());PREFS.put("activeAccountType","local");
-        JOptionPane.showMessageDialog(this,"Local profile created: "+name+"\nThis profile is for launcher organisation only; it is not a Minecraft login.","Account created",JOptionPane.INFORMATION_MESSAGE);
-        removeAll();add(new AccountManagerPanel());revalidate();repaint();
-    }
+    private void logout(){new SwingWorker<Void,Void>(){String failure;protected Void doInBackground(){try{OverDriveApi.logout();}catch(Exception ex){failure=ex.getMessage();}return null;}protected void done(){state.setText(failure==null?"Signed out":"Sign-out failed: "+failure);refresh();}}.execute();}
+    private void refresh(){state.setText(OverDriveApi.signedIn()?"Signed in as "+OverDriveApi.username():"Not signed in to an OverDrive account");}
+    private JButton button(String text){JButton b=new JButton(text);b.setBackground(GREEN);b.setForeground(Color.BLACK);b.setFocusPainted(false);return b;}
 }

@@ -382,7 +382,7 @@ public final class OverdriveLauncher {
         catch(IOException ex){error("Import failed: "+ex.getMessage());}
     }
     private void installFabric(String instance) {
-        String mcVersion = JOptionPane.showInputDialog(frame, "Minecraft version:", PREFS.get("defaultVersion", "1.20.1"));
+        String mcVersion = instanceVersion(instance);\n        int choose = JOptionPane.showConfirmDialog(frame, "Install Fabric for Minecraft " + mcVersion + "?", "Fabric installation", JOptionPane.OK_CANCEL_OPTION);\n        if (choose != JOptionPane.OK_OPTION) return;
         if (mcVersion == null || !mcVersion.matches("\\d+\\.\\d+(\\.\\d+)?")) return;
         String loaderVersion = JOptionPane.showInputDialog(frame, "Fabric Loader version (blank = latest):", "");
         if (loaderVersion == null) return;
@@ -494,18 +494,47 @@ public final class OverdriveLauncher {
     }
 
     private void createInstance() {
-        String name = JOptionPane.showInputDialog(frame, "Instance name:", "New instance", JOptionPane.PLAIN_MESSAGE);
-        if (name == null || name.isBlank()) return;
+        JTextField name = new JTextField("My instance", 18);
+        JComboBox<String> versions = new JComboBox<>(new String[]{PREFS.get("defaultVersion", "1.20.1")});
+        versions.setEditable(true);
+        JLabel loading = label("Loading official Minecraft versions…", 11, MUTED);
+        JButton reload = actionButton("Refresh versions");
+        JPanel form = new JPanel(new GridLayout(0,1,7,7));
+        form.add(new JLabel("Instance name")); form.add(name);
+        form.add(new JLabel("Minecraft Java version (releases and snapshots)")); form.add(versions);
+        form.add(loading); form.add(reload);
+        reload.addActionListener(e -> {
+            reload.setEnabled(false); loading.setText("Loading version manifest…");
+            CompletableFuture.runAsync(() -> {
+                try {
+                    HttpRequest req=HttpRequest.newBuilder(URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")).timeout(Duration.ofSeconds(20)).GET().build();
+                    HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
+                    if(res.statusCode()!=200)throw new IOException("Mojang version manifest returned HTTP "+res.statusCode());
+                    JsonArray list=JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonArray("versions");
+                    List<String> ids=new ArrayList<>();for(var item:list)ids.add(item.getAsJsonObject().get("id").getAsString());
+                    SwingUtilities.invokeLater(()->{Object current=versions.getSelectedItem();versions.removeAllItems();for(String id:ids)versions.addItem(id);if(current!=null)versions.setSelectedItem(current);loading.setText("Loaded "+ids.size()+" official versions, including snapshots.");reload.setEnabled(true);});
+                } catch(Exception ex){SwingUtilities.invokeLater(()->{loading.setText("Could not load versions: "+ex.getMessage());reload.setEnabled(true);});}
+            });
+        });
+        reload.doClick();
+        if(JOptionPane.showConfirmDialog(frame,form,"Create Minecraft instance",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
+        String instanceName=name.getText().trim(), version=String.valueOf(versions.getEditor().getItem()).trim();
+        if(instanceName.isBlank()||version.isBlank()){error("Enter an instance name and Minecraft version.");return;}
         try {
-            Path folder = ROOT.resolve("instances").resolve(safeName(name));
-            Files.createDirectories(folder.resolve("mods"));
-            Files.createDirectories(folder.resolve("resourcepacks"));
-            Files.createDirectories(folder.resolve("config"));
-            Files.writeString(folder.resolve("instance.json"), "{\"name\":\"" + name.replace("\"", "") + "\",\"gameVersion\":\"1.20.1\",\"loader\":\"Fabric\"}");
-            selectedInstance = name.trim();
-            status.setText("  Created instance " + selectedInstance);
-            openPage("Instances");
-        } catch (IOException ex) { error("Could not create instance: " + ex.getMessage()); }
+            Path folder=ROOT.resolve("instances").resolve(safeName(instanceName));
+            Files.createDirectories(folder.resolve("mods"));Files.createDirectories(folder.resolve("resourcepacks"));Files.createDirectories(folder.resolve("config"));
+            JsonObject metadata=new JsonObject();metadata.addProperty("name",instanceName);metadata.addProperty("gameVersion",version);metadata.addProperty("loader","Fabric");
+            Files.writeString(folder.resolve("instance.json"),metadata.toString());
+            selectedInstance=folder.getFileName().toString();PREFS.put("defaultVersion",version);
+            status.setText("  Created "+selectedInstance+" for Minecraft "+version);openPage("Instances");
+        } catch(IOException ex){error("Could not create instance: "+ex.getMessage());}
+    }
+
+    private String instanceVersion(String instance) {
+        Path metadata=ROOT.resolve("instances").resolve(safeName(instance)).resolve("instance.json");
+        try { if(Files.isRegularFile(metadata)) return value(JsonParser.parseString(Files.readString(metadata)).getAsJsonObject(),"gameVersion","1.20.1"); }
+        catch(Exception ignored) {}
+        return PREFS.get("defaultVersion","1.20.1");
     }
 
     private List<String> listInstances() {
