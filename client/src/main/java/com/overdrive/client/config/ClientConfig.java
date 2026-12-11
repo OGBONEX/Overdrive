@@ -95,6 +95,34 @@ public final class ClientConfig {
         save();
     }
 
+
+    public int getHudX(String moduleId, int fallback) {
+        JsonObject positions = objectAt("hudPositions");
+        if (!positions.has(moduleId) || !positions.get(moduleId).isJsonObject()) {
+            return fallback;
+        }
+        JsonObject position = positions.getAsJsonObject(moduleId);
+        return position.has("x") ? position.get("x").getAsInt() : fallback;
+    }
+
+    public int getHudY(String moduleId, int fallback) {
+        JsonObject positions = objectAt("hudPositions");
+        if (!positions.has(moduleId) || !positions.get(moduleId).isJsonObject()) {
+            return fallback;
+        }
+        JsonObject position = positions.getAsJsonObject(moduleId);
+        return position.has("y") ? position.get("y").getAsInt() : fallback;
+    }
+
+    public void setHudPosition(String moduleId, int x, int y) {
+        JsonObject positions = objectAt("hudPositions");
+        JsonObject position = new JsonObject();
+        position.addProperty("x", Math.max(0, x));
+        position.addProperty("y", Math.max(0, y));
+        positions.add(moduleId, position);
+        save();
+    }
+
     private JsonObject objectAt(String key) {
         if (!root.has(key) || !root.get(key).isJsonObject()) {
             root.add(key, new JsonObject());
