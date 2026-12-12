@@ -28,5 +28,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.0'
-      - name: Build launcher
-        run: gradle :launcher:build --no-daemon
+      - name: Build launcher distribution
+        run: gradle :launcher:build :launcher:distZip --no-daemon
+      - name: Upload launcher distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-launcher-distribution
+          path: launcher/build/distributions/overdrive-launcher-*.zip
+          if-no-files-found: error

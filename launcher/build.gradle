@@ -21,6 +21,15 @@ java {
 
 application {
     mainClass = 'com.overdrive.launcher.OverdriveLauncher'
+    applicationName = 'launcher'
+}
+
+tasks.named('distZip') {
+    archiveBaseName = 'overdrive-launcher'
+}
+
+tasks.named('distTar') {
+    archiveBaseName = 'overdrive-launcher'
 }
 
 tasks.withType(Jar).configureEach {
