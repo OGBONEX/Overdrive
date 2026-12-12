@@ -43,6 +43,10 @@ public final class OverdriveTitleScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal("Quit Game"),
                 button -> client.scheduleStop())
                 .dimensions(centerX - buttonWidth / 2, startY + 93, buttonWidth, buttonHeight).build());
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("OverDrive Account"),
+                button -> client.setScreen(new com.overdrive.client.gui.OverdriveAccountScreen(this)))
+                .dimensions(centerX - buttonWidth / 2, startY + 124, buttonWidth, buttonHeight).build());
     }
 
     @Override

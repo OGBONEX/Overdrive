@@ -66,7 +66,8 @@ final class LauncherSettingsPanel extends JPanel {
         )));
         tabs.addTab("Updates", scroll(form(
                 row("Update preferences", checkUpdates, prerelease),
-                note("Automatic downloading and installation of launcher updates is not implemented yet.")
+                row("Update actions", updateButton()),
+                note("OverDrive checks its configured HTTPS update feed. Downloads are SHA-256 verified before the launcher stages a restart update.")
         )));
         tabs.addTab("Privacy", scroll(form(
                 row("Diagnostics", telemetry),
@@ -89,6 +90,12 @@ final class LauncherSettingsPanel extends JPanel {
         actions.add(save);
         bottom.add(actions, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
+    }
+
+    private Component updateButton() {
+        JButton check = button("Check for updates");
+        check.addActionListener(e -> LauncherUpdater.check(this, false));
+        return check;
     }
 
     private void load() {

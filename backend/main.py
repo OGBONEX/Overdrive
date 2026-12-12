@@ -30,6 +30,7 @@ with db() as c:
     c.executescript("""
     CREATE TABLE IF NOT EXISTS players(id TEXT PRIMARY KEY,username TEXT NOT NULL COLLATE NOCASE UNIQUE,password_hash TEXT NOT NULL,created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,expires_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS server_tickets(ticket_hash TEXT PRIMARY KEY,player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,expires_at TEXT NOT NULL);
     """)
 
 class Credentials(BaseModel):
@@ -38,6 +39,9 @@ class Credentials(BaseModel):
 class Login(BaseModel):
     username:str=Field(min_length=3,max_length=16)
     password:str=Field(min_length=1,max_length=128)
+
+class TicketData(BaseModel):
+    ticket:str=Field(min_length=40,max_length=200)
 
 def digest(t:str)->str: return hashlib.sha256(t.encode()).hexdigest()
 def profile(p:sqlite3.Row)->dict:
@@ -123,3 +127,40 @@ def get_image(player_id:str,kind:str):
     path=FILES/pid/f"{kind}.png"
     if not path.is_file(): raise HTTPException(404,f"No {kind} uploaded.")
     return FileResponse(path,media_type="image/png")
+
+
+@app.post("/v1/server-tickets")
+def create_server_ticket(p:sqlite3.Row=Depends(auth)):
+    """Issue a one-use, 60-second ticket for the optional Minecraft server bridge."""
+    ticket=secrets.token_urlsafe(48)
+    expires=datetime.now(timezone.utc)+timedelta(seconds=60)
+    with db() as c:
+        c.execute("DELETE FROM server_tickets WHERE expires_at<=?",(datetime.now(timezone.utc).isoformat(),))
+        c.execute("INSERT INTO server_tickets VALUES(?,?,?)",(digest(ticket),p["id"],expires.isoformat()))
+    return {"ticket":ticket,"expiresAt":expires.isoformat()}
+
+@app.post("/v1/server-tickets/consume")
+def consume_server_ticket(data:TicketData):
+    """Consume a one-time ticket. The ticket is a short-lived bearer credential."""
+    now=datetime.now(timezone.utc).isoformat()
+    with db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row=c.execute("SELECT p.* FROM server_tickets t JOIN players p ON p.id=t.player_id WHERE t.ticket_hash=? AND t.expires_at>?",
+                      (digest(data.ticket),now)).fetchone()
+        if row is None:
+            raise HTTPException(401,"Ticket expired, invalid, or already used.")
+        c.execute("DELETE FROM server_tickets WHERE ticket_hash=?",(digest(data.ticket),))
+    return {"player":profile(row)}
+
+@app.get("/v1/launcher/latest")
+def launcher_latest():
+    """Public update metadata configured by the service operator."""
+    version=os.getenv("OVERDRIVE_LAUNCHER_VERSION","").strip()
+    url=os.getenv("OVERDRIVE_LAUNCHER_URL","").strip()
+    sha=os.getenv("OVERDRIVE_LAUNCHER_SHA256","").strip().lower()
+    notes=os.getenv("OVERDRIVE_LAUNCHER_NOTES","A new OverDrive launcher version is available.")
+    if not version or not url or not re.fullmatch(r"[a-f0-9]{64}",sha):
+        raise HTTPException(503,"Launcher updates are not configured.")
+    if not url.startswith("https://"):
+        raise HTTPException(503,"Launcher update downloads must use HTTPS.")
+    return {"version":version,"downloadUrl":url,"sha256":sha,"notes":notes}

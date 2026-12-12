@@ -1,0 +1,185 @@
+package com.overdrive.launcher;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import javax.swing.*;
+import java.awt.*;
+import java.io.*;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+final class LauncherUpdater {
+    private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NORMAL).build();
+    private static final Path UPDATE_DIR=Path.of(System.getProperty("user.home"),".overdrive","updates");
+
+    static void check(Component parent, boolean automatic) {
+        new SwingWorker<JsonObject,Void>() {
+            String failure;
+            @Override protected JsonObject doInBackground() {
+                try {
+                    String base=OverDriveApi.baseUrlValue();
+                    if(!base.startsWith("https://")&&!base.equals("http://127.0.0.1:8080")&&!base.equals("http://localhost:8080"))
+                        throw new IOException("Configure an HTTPS OverDrive service URL first.");
+                    HttpRequest req=HttpRequest.newBuilder(URI.create(base+"/v1/launcher/latest"))
+                            .timeout(Duration.ofSeconds(15)).header("Accept","application/json").GET().build();
+                    HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
+                    if(res.statusCode()==404||res.statusCode()==503) throw new IOException("The update feed is not configured on the OverDrive service yet.");
+                    if(res.statusCode()!=200) throw new IOException("Update check failed (HTTP "+res.statusCode()+").");
+                    JsonObject obj=JsonParser.parseString(res.body()).getAsJsonObject();
+                    if(!obj.has("version")||!obj.has("downloadUrl")||!obj.has("sha256")) throw new IOException("The update feed is incomplete.");
+                    return obj;
+                } catch(Exception ex) { failure=ex.getMessage(); return null; }
+            }
+            @Override protected void done() {
+                try {
+                    JsonObject update=get();
+                    if(update==null) {
+                        if(!automatic) JOptionPane.showMessageDialog(parent,failure,"OverDrive updates",JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
+                    String latest=update.get("version").getAsString();
+                    String current=OverdriveLauncher.class.getPackage().getImplementationVersion();
+                    if(current==null||current.isBlank()) current="0.1.0-alpha";
+                    if(compareVersions(latest,current)<=0) {
+                        if(!automatic) JOptionPane.showMessageDialog(parent,"OverDrive is up to date ("+current+").","OverDrive updates",JOptionPane.INFORMATION_MESSAGE);
+                        return;
+                    }
+                    String notes=update.has("notes")?update.get("notes").getAsString():"A newer version is available.";
+                    int choice=JOptionPane.showConfirmDialog(parent,"OverDrive "+latest+" is available.\n\n"+notes+"\n\nDownload and install now?","OverDrive update",JOptionPane.YES_NO_OPTION,JOptionPane.INFORMATION_MESSAGE);
+                    if(choice==JOptionPane.YES_OPTION) install(parent,latest,update.get("downloadUrl").getAsString(),update.get("sha256").getAsString());
+                } catch(Exception ex) {
+                    if(!automatic) JOptionPane.showMessageDialog(parent,"Could not check updates: "+ex.getMessage(),"OverDrive updates",JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private static void install(Component parent,String version,String url,String expectedHash) {
+        new SwingWorker<Path,Void>() {
+            String failure;
+            @Override protected Path doInBackground() {
+                Path archive=null;
+                try {
+                    URI uri=URI.create(url);
+                    if(!"https".equalsIgnoreCase(uri.getScheme())) throw new IOException("Update downloads must use HTTPS.");
+                    HttpRequest req=HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(3)).GET().build();
+                    HttpResponse<Path> response=HTTP.send(req,HttpResponse.BodyHandlers.ofFile(UPDATE_DIR.resolve("launcher-"+version+".zip")));
+                    if(response.statusCode()!=200||!"https".equalsIgnoreCase(response.uri().getScheme()))
+                        throw new IOException("Update download failed (HTTP "+response.statusCode()+").");
+                    archive=response.body();
+                    String actual=hex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(archive)));
+                    if(!actual.equalsIgnoreCase(expectedHash)) throw new IOException("The downloaded update failed SHA-256 verification.");
+                    Path staged=UPDATE_DIR.resolve("staged-"+version);
+                    if(Files.exists(staged)) deleteTree(staged);
+                    Files.createDirectories(staged);
+                    extractSafely(archive,staged);
+                    Path distribution=findDistribution(staged);
+                    if(distribution==null) throw new IOException("The update archive is not a valid OverDrive launcher distribution.");
+                    Path installRoot=installationRoot();
+                    if(installRoot==null) throw new IOException("Automatic replacement is supported when running from the packaged launcher distribution.");
+                    Path script=createRestartScript(installRoot,distribution);
+                    launchScript(script);
+                    return script;
+                } catch(Exception ex) { failure=ex.getMessage(); return null; }
+            }
+            @Override protected void done() {
+                try {
+                    Path script=get();
+                    if(script==null) {
+                        JOptionPane.showMessageDialog(parent,"Update could not be installed: "+failure,"OverDrive update",JOptionPane.ERROR_MESSAGE);
+                    } else {
+                        JOptionPane.showMessageDialog(parent,"Update downloaded and verified. OverDrive will restart to finish installing it.","OverDrive update",JOptionPane.INFORMATION_MESSAGE);
+                        System.exit(0);
+                    }
+                } catch(Exception ex) { JOptionPane.showMessageDialog(parent,"Update failed: "+ex.getMessage(),"OverDrive update",JOptionPane.ERROR_MESSAGE); }
+            }
+        }.execute();
+    }
+
+    private static Path installationRoot() {
+        try {
+            Path jar=Path.of(OverdriveLauncher.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toAbsolutePath();
+            if(!jar.toString().toLowerCase(Locale.ROOT).endsWith(".jar")) return null;
+            Path root=jar.getParent()==null?null:jar.getParent().getParent();
+            return root!=null&&Files.isDirectory(root.resolve("bin"))?root:null;
+        } catch(Exception ex) { return null; }
+    }
+
+    private static void extractSafely(Path archive,Path target)throws IOException {
+        try(ZipInputStream in=new ZipInputStream(Files.newInputStream(archive))) {
+            ZipEntry entry;
+            while((entry=in.getNextEntry())!=null) {
+                Path out=target.resolve(entry.getName()).normalize();
+                if(!out.startsWith(target)) throw new IOException("Unsafe path in update archive.");
+                if(entry.isDirectory()) Files.createDirectories(out);
+                else {
+                    Files.createDirectories(out.getParent());
+                    Files.copy(in,out,StandardCopyOption.REPLACE_EXISTING);
+                }
+                in.closeEntry();
+            }
+        }
+    }
+
+    private static Path findDistribution(Path staged)throws IOException {
+        try(var paths=Files.walk(staged,5)) {
+            return paths.filter(Files::isDirectory).filter(p->Files.isRegularFile(p.resolve("bin").resolve(isWindows()?"launcher.bat":"launcher")))
+                    .findFirst().orElse(null);
+        }
+    }
+
+    private static Path createRestartScript(Path target,Path staged)throws IOException {
+        long pid=ProcessHandle.current().pid();
+        Path script=UPDATE_DIR.resolve(isWindows()?"apply-update.bat":"apply-update.sh");
+        String t=target.toAbsolutePath().toString(), s=staged.toAbsolutePath().toString(), backup=t+".old";
+        if(isWindows()) {
+            String body="@echo off\r\n:wait\r\n tasklist /FI \"PID eq "+pid+"\" | find \""+pid+"\" >nul\r\nif not errorlevel 1 (timeout /t 1 >nul & goto wait)\r\n"
+                    +"if exist \""+backup+"\" rmdir /s /q \""+backup+"\"\r\n"
+                    +"move \""+t+"\" \""+backup+"\" >nul\r\n"
+                    +"move \""+s+"\" \""+t+"\" >nul\r\n"
+                    +"start \"\" \""+t+"\\bin\\launcher.bat\"\r\n"
+                    +"rmdir /s /q \""+backup+"\"\r\n";
+            Files.writeString(script,body);
+        } else {
+            String body="#!/bin/sh\nwhile kill -0 "+pid+" 2>/dev/null; do sleep 1; done\n"
+                    +"rm -rf "+shellQuote(backup)+"\n"
+                    +"mv "+shellQuote(t)+" "+shellQuote(backup)+"\n"
+                    +"mv "+shellQuote(s)+" "+shellQuote(t)+"\n"
+                    +"nohup "+shellQuote(t+"/bin/launcher")+" >/dev/null 2>&1 &\n"
+                    +"rm -rf "+shellQuote(backup)+"\n";
+            Files.writeString(script,body);
+            script.toFile().setExecutable(true);
+        }
+        return script;
+    }
+
+    private static void launchScript(Path script)throws IOException {
+        if(isWindows()) new ProcessBuilder("cmd","/c","start","",script.toString()).start();
+        else new ProcessBuilder("sh","-c","nohup "+shellQuote(script.toString())+" >/dev/null 2>&1 &").start();
+    }
+    private static String shellQuote(String value){return "'"+value.replace("'","'\\''")+"'";}
+    private static boolean isWindows(){return System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("win");}
+    private static String hex(byte[] bytes){StringBuilder b=new StringBuilder();for(byte x:bytes)b.append(String.format("%02x",x));return b.toString();}
+    private static int compareVersions(String a,String b) {
+        String[] x=a.split("[-+]",2)[0].split("\\."), y=b.split("[-+]",2)[0].split("\\.");
+        for(int i=0;i<Math.max(x.length,y.length);i++) {
+            int left=i<x.length?parseNumber(x[i]):0, right=i<y.length?parseNumber(y[i]):0;
+            if(left!=right)return Integer.compare(left,right);
+        }
+        return a.equals(b)?0:(a.contains("-")?-1:b.contains("-")?1:0);
+    }
+    private static int parseNumber(String s){try{return Integer.parseInt(s);}catch(Exception ex){return 0;}}
+    private static void deleteTree(Path path)throws IOException {
+        if(!Files.exists(path))return;
+        try(var paths=Files.walk(path)){for(Path p:paths.sorted(java.util.Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}
+    }
+    private LauncherUpdater(){}
+}

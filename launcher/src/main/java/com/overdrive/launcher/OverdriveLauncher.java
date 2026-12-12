@@ -71,6 +71,7 @@ public final class OverdriveLauncher {
         frame.add(footer, BorderLayout.SOUTH);
         openPage("Discover");
         frame.setVisible(true);
+        if (PREFS.getBoolean("checkUpdates", true)) SwingUtilities.invokeLater(() -> LauncherUpdater.check(frame, true));
         if (!PREFS.getBoolean("onboardingComplete", false)) FirstRunWizard.show(frame, () -> { PREFS.putBoolean("onboardingComplete", true); });
     }
 
