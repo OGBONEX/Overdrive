@@ -98,7 +98,10 @@ final class AccountManagerPanel extends JPanel {
         JTextField user=new JTextField(18);JPasswordField pass=new JPasswordField(18);
         JPanel form=new JPanel(new GridLayout(0,1,6,6));form.add(new JLabel("OverDrive username"));form.add(user);form.add(new JLabel("Password (at least 12 characters for new accounts)"));form.add(pass);
         if(JOptionPane.showConfirmDialog(this,form,create?"Create OverDrive account":"Sign in to OverDrive",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
-        String name=user.getText().trim();char[] chars=pass.getPassword();String password=new String(chars);Arrays.fill(chars,'\\0');
+        String name = user.getText().trim();
+        char[] chars = pass.getPassword();
+        String password = new String(chars);
+        Arrays.fill(chars, '\\0');
         if(name.isBlank()||password.isBlank())return;
         overdriveState.setText(create?"Creating account…":"Signing in…");
         new SwingWorker<Void,Void>(){String failure;
