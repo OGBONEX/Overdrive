@@ -28,7 +28,7 @@ sourceSets {
     }
 }
 tasks.named('compileJava') { dependsOn tasks.named('copySharedClientSources') }
-tasks.named('sourcesJar') { dependsOn tasks.named('copySharedClientSources') }
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn tasks.named('copySharedClientSources') }
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
