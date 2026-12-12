@@ -26,6 +26,7 @@ sourceSets {
     }
 }
 tasks.named('compileJava') { dependsOn tasks.named('copySharedClientSources') }
+tasks.named('sourcesJar') { dependsOn tasks.named('copySharedClientSources') }
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') {

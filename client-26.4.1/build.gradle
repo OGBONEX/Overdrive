@@ -1,20 +1,14 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version '1.19-SNAPSHOT'
 }
-
 version = rootProject.mod_version
 group = rootProject.maven_group
-
-base {
-    archivesName = 'overdrive-client-26.4.1'
-}
-
+base { archivesName = 'overdrive-client-26.4.1' }
 dependencies {
     minecraft 'com.mojang:minecraft:26.4.1'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
     implementation 'net.fabricmc.fabric-api:fabric-api:0.169.3+26.4.1'
 }
-
 def portedSources = layout.buildDirectory.dir('generated/portedSources')
 tasks.register('copySharedClientSources', Sync) {
     from(rootProject.file('client/src/main/java')) {
@@ -26,7 +20,6 @@ tasks.register('copySharedClientSources', Sync) {
     }
     into(portedSources)
 }
-
 sourceSets {
     main {
         java.srcDir(portedSources)
@@ -34,15 +27,13 @@ sourceSets {
         resources.srcDir 'src/main/resources'
     }
 }
-
 tasks.named('compileJava') { dependsOn tasks.named('copySharedClientSources') }
-
+tasks.named('sourcesJar') { dependsOn tasks.named('copySharedClientSources') }
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
     withSourcesJar()
 }
-
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = 'UTF-8'
