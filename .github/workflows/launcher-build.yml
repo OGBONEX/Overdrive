@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Build OVERDRIVE Launcher
+    name: Build OVERDRIVE Launcher distribution
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -35,4 +35,43 @@ jobs:
         with:
           name: overdrive-launcher-distribution
           path: launcher/build/distributions/overdrive-launcher-*.zip
+          if-no-files-found: error
+
+  windows-exe:
+    name: Package Windows installer (.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java 25 (includes jpackage)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+      - name: Install WiX Toolset for jpackage
+        shell: pwsh
+        run: |
+          choco install wixtoolset --no-progress -y
+          $wix = Get-ChildItem 'C:\Program Files (x86)' -Directory -Filter 'WiX Toolset*' | Sort-Object Name -Descending | Select-Object -First 1
+          if ($null -eq $wix) { throw 'WiX Toolset installation was not found.' }
+          Add-Content $env:GITHUB_PATH (Join-Path $wix.FullName 'bin')
+      - name: Build launcher application image
+        run: gradle :launcher:installDist --no-daemon
+      - name: Create Windows installer
+        shell: pwsh
+        run: |
+          $inputDir = 'launcher/build/install/launcher/lib'
+          $mainJar = Get-ChildItem $inputDir -Filter 'launcher-*.jar' | Select-Object -First 1
+          if ($null -eq $mainJar) { throw 'Launcher main JAR was not produced.' }
+          New-Item -ItemType Directory -Force -Path 'launcher/build/installer' | Out-Null
+          jpackage --type exe --input $inputDir --dest 'launcher/build/installer' --name OverDrive --app-version 0.1.0 --vendor OGBONEX --description 'OverDrive Minecraft Java Launcher' --main-jar $mainJar.Name --main-class com.overdrive.launcher.OverdriveLauncher --win-menu --win-shortcut --win-dir-chooser --win-per-user-install --win-upgrade-uuid 7f5b90b1-6d6d-4b2d-8c2d-83a53c62d84a
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-launcher-windows-exe
+          path: launcher/build/installer/*.exe
           if-no-files-found: error

@@ -181,7 +181,7 @@ public final class OverdriveLauncher {
 
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         tools.setOpaque(false);
-        gameVersionFilter = new JComboBox<>(new String[]{"All versions","1.21.11","1.21.10","1.21.1","1.21","1.20.1","1.20"});
+        gameVersionFilter = new JComboBox<>(new String[]{"All versions"});
         loaderFilter = new JComboBox<>(new String[]{"Any loader","Fabric","Forge","NeoForge","Quilt"});
         sortFilter = new JComboBox<>(new String[]{"Relevance","Downloads","Recently updated","Newest"});
         styleCombo(gameVersionFilter); styleCombo(loaderFilter); styleCombo(sortFilter);
@@ -206,6 +206,46 @@ public final class OverdriveLauncher {
         center.add(scroll, BorderLayout.CENTER);
         body.add(center, BorderLayout.CENTER);
         runSearch(section);
+        loadMinecraftVersionsForFilter();
+    }
+
+    private void loadMinecraftVersionsForFilter() {
+        CompletableFuture.runAsync(() -> {
+            try {
+                HttpRequest request = HttpRequest.newBuilder(URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
+                        .timeout(Duration.ofSeconds(20)).GET().build();
+                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200) throw new IOException("Minecraft version manifest returned HTTP " + response.statusCode());
+                JsonArray entries = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("versions");
+                List<String> versions = new ArrayList<>();
+                for (var entry : entries) {
+                    JsonObject version = entry.getAsJsonObject();
+                    String id = value(version, "id", "");
+                    if ("release".equals(value(version, "type", "")) && isMinecraft120OrNewer(id)) versions.add(id);
+                }
+                SwingUtilities.invokeLater(() -> {
+                    Object selected = gameVersionFilter.getSelectedItem();
+                    gameVersionFilter.removeAllItems();
+                    gameVersionFilter.addItem("All versions");
+                    for (String version : versions) gameVersionFilter.addItem(version);
+                    if (selected != null) gameVersionFilter.setSelectedItem(selected);
+                });
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> status.setText("  Could not refresh Minecraft version filters: " + ex.getMessage()));
+            }
+        });
+    }
+
+    private static boolean isMinecraft120OrNewer(String version) {
+        java.util.regex.Matcher matcher = Pattern.compile("^(\\d+)\\.(\\d+)").matcher(version);
+        if (!matcher.find()) return false;
+        try {
+            int major = Integer.parseInt(matcher.group(1));
+            int minor = Integer.parseInt(matcher.group(2));
+            return major > 1 || (major == 1 && minor >= 20);
+        } catch (NumberFormatException ex) {
+            return false;
+        }
     }
 
     private void runSearch(String section) {
@@ -386,7 +426,7 @@ public final class OverdriveLauncher {
         String mcVersion = instanceVersion(instance);
         int choose = JOptionPane.showConfirmDialog(frame, "Install Fabric for Minecraft " + mcVersion + "?", "Fabric installation", JOptionPane.OK_CANCEL_OPTION);
         if (choose != JOptionPane.OK_OPTION) return;
-        if (mcVersion == null || !mcVersion.matches("\\d+\\.\\d+(\\.\\d+)?")) return;
+        if (mcVersion == null || !mcVersion.matches("^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?(?:[-+][A-Za-z0-9._-]+)?$") || !isMinecraft120OrNewer(mcVersion)) { error("OverDrive supports Fabric installation for Minecraft 1.20 and newer releases. Check the selected version."); return; }
         String loaderVersion = JOptionPane.showInputDialog(frame, "Fabric Loader version (blank = latest):", "");
         if (loaderVersion == null) return;
         Path gameDir = ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft");
@@ -398,6 +438,12 @@ public final class OverdriveLauncher {
                 if (metaResponse.statusCode() != 200) throw new IOException("Could not retrieve Fabric installer metadata.");
                 JsonArray installers = JsonParser.parseString(metaResponse.body()).getAsJsonArray();
                 if (installers.isEmpty()) throw new IOException("No Fabric installer release is available.");
+                HttpRequest loaderCheck = HttpRequest.newBuilder(URI.create("https://meta.fabricmc.net/v2/versions/loader/" + mcVersion))
+                        .timeout(Duration.ofSeconds(20)).GET().build();
+                HttpResponse<String> loaderResponse = HTTP.send(loaderCheck, HttpResponse.BodyHandlers.ofString());
+                if (loaderResponse.statusCode() != 200 || JsonParser.parseString(loaderResponse.body()).getAsJsonArray().isEmpty()) {
+                    throw new IOException("Fabric does not currently publish a compatible loader for Minecraft " + mcVersion + ".");
+                }
                 String installerVersion = value(installers.get(0).getAsJsonObject(), "version", "");
                 if (installerVersion.isBlank()) throw new IOException("Fabric installer metadata was incomplete.");
                 String installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/" + installerVersion + "/fabric-installer-" + installerVersion + ".jar";
