@@ -2,12 +2,14 @@
 
 ## Launcher
 
-The launcher reads Mojang's official `version_manifest_v2.json` at runtime. The instance creation selector includes every version in the manifest, including release and snapshot entries, instead of a hard-coded version list. Each instance records its selected Minecraft version, and the Fabric installer uses that instance's version.
+The launcher reads Mojang's official `version_manifest_v2.json` at runtime. Instance creation and the Modrinth game-version filter show official Minecraft Java releases from 1.20 onward, including the newest release present in Mojang's manifest. Older versions and snapshots are not offered by the normal instance selector. The launcher validates the selected version before creating an instance.
 
-This is version discovery and instance configuration across the official Java version catalog. It does not mean every historical version has been installed or smoke-tested. Fabric Loader itself only supports the Minecraft versions published by Fabric; installation can fail for versions outside that compatibility range. Native game launch is still gated on a valid authenticated Minecraft session.
+Fabric installation checks Fabric Meta for a published loader for the selected Minecraft version before running the official Fabric installer. Fabric installation is only available where Fabric publishes a compatible loader.
+
+This is version discovery, instance configuration, and Fabric profile installation. It does not mean every version has been launched or smoke-tested. Native game launch still requires an authenticated Minecraft session.
 
 ## OverDrive Fabric client
 
-The current client build targets Minecraft Java 1.20.1, Java 17, Fabric Loader, and Fabric API. A single Fabric client JAR is not compatible with every Minecraft release because Minecraft's client APIs and Java requirements change between versions.
+The current client build targets Minecraft Java 1.20.1, Java 17, Fabric Loader, and Fabric API. A single Fabric client JAR is not compatible with every Minecraft release because Minecraft's client APIs, mappings, and Java requirements change between versions.
 
-Additional client ports must be separate version-specific builds and are only considered supported after a successful build and launch smoke test on that version. The long-term product target remains Minecraft Java 1.20 through the latest release.
+Additional client ports must be separate version-specific builds and are only considered supported after a successful build and launch smoke test on that version. The long-term product target remains Minecraft Java 1.20 through the latest release. The launcher must only offer an OverDrive client JAR for a Minecraft version after that port has been built and tested.

@@ -560,7 +560,7 @@ public final class OverdriveLauncher {
                     HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
                     if(res.statusCode()!=200)throw new IOException("Mojang version manifest returned HTTP "+res.statusCode());
                     JsonArray list=JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonArray("versions");
-                    List<String> ids=new ArrayList<>();for(var item:list)ids.add(item.getAsJsonObject().get("id").getAsString());
+                    List<String> ids=new ArrayList<>();for(var item:list){JsonObject entry=item.getAsJsonObject();String id=value(entry,"id","");if("release".equals(value(entry,"type",""))&&isMinecraft120OrNewer(id))ids.add(id);}
                     SwingUtilities.invokeLater(()->{Object current=versions.getSelectedItem();versions.removeAllItems();for(String id:ids)versions.addItem(id);if(current!=null)versions.setSelectedItem(current);loading.setText("Loaded "+ids.size()+" official versions, including snapshots.");reload.setEnabled(true);});
                 } catch(Exception ex){SwingUtilities.invokeLater(()->{loading.setText("Could not load versions: "+ex.getMessage());reload.setEnabled(true);});}
             });
@@ -569,6 +569,7 @@ public final class OverdriveLauncher {
         if(JOptionPane.showConfirmDialog(frame,form,"Create Minecraft instance",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
         String instanceName=name.getText().trim(), version=String.valueOf(versions.getEditor().getItem()).trim();
         if(instanceName.isBlank()||version.isBlank()){error("Enter an instance name and Minecraft version.");return;}
+        if(!isMinecraft120OrNewer(version)){error("Choose an official Minecraft Java release from 1.20 or newer.");return;}
         try {
             Path folder=ROOT.resolve("instances").resolve(safeName(instanceName));
             Files.createDirectories(folder.resolve("mods"));Files.createDirectories(folder.resolve("resourcepacks"));Files.createDirectories(folder.resolve("config"));
