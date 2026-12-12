@@ -60,7 +60,7 @@ public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMess
         final String receivedTicket = ticket;
         final UUID minecraftId = sender.getUniqueId();
         final String accountName = sender.getName();
-        java.util.concurrent.CompletableFuture.runAsync(() -> validateTicket(receivedTicket))
+        java.util.concurrent.CompletableFuture.supplyAsync(() -> validateTicket(receivedTicket))
                 .thenAccept(identity -> {
                     if (identity == null) return;
                     Bukkit.getScheduler().runTask(this, () -> {
