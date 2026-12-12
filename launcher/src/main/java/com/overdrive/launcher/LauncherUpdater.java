@@ -88,6 +88,8 @@ final class LauncherUpdater {
                     extractSafely(archive,staged);
                     Path distribution=findDistribution(staged);
                     if(distribution==null) throw new IOException("The update archive is not a valid OverDrive launcher distribution.");
+                    if(!isWindows() && !distribution.resolve("bin/launcher").toFile().setExecutable(true))
+                        throw new IOException("Could not mark the updated launcher start script as executable.");
                     Path installRoot=installationRoot();
                     if(installRoot==null) throw new IOException("Automatic replacement is supported when running from the packaged launcher distribution.");
                     Path script=createRestartScript(installRoot,distribution);
