@@ -382,7 +382,9 @@ public final class OverdriveLauncher {
         catch(IOException ex){error("Import failed: "+ex.getMessage());}
     }
     private void installFabric(String instance) {
-        String mcVersion = instanceVersion(instance);\n        int choose = JOptionPane.showConfirmDialog(frame, "Install Fabric for Minecraft " + mcVersion + "?", "Fabric installation", JOptionPane.OK_CANCEL_OPTION);\n        if (choose != JOptionPane.OK_OPTION) return;
+        String mcVersion = instanceVersion(instance);
+        int choose = JOptionPane.showConfirmDialog(frame, "Install Fabric for Minecraft " + mcVersion + "?", "Fabric installation", JOptionPane.OK_CANCEL_OPTION);
+        if (choose != JOptionPane.OK_OPTION) return;
         if (mcVersion == null || !mcVersion.matches("\\d+\\.\\d+(\\.\\d+)?")) return;
         String loaderVersion = JOptionPane.showInputDialog(frame, "Fabric Loader version (blank = latest):", "");
         if (loaderVersion == null) return;
