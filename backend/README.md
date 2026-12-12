@@ -35,3 +35,14 @@ This is source code only: no production service is deployed, and the launcher/Fa
 
 
 The optional Paper companion plugin validates one-use tickets through these routes. Tickets expire after 60 seconds and are consumed once; never send account passwords or long-lived session tokens through Minecraft plugin messaging. Set `OVERDRIVE_LAUNCHER_VERSION`, `OVERDRIVE_LAUNCHER_URL`, `OVERDRIVE_LAUNCHER_SHA256` and optionally `OVERDRIVE_LAUNCHER_NOTES` to enable launcher updates. Downloads must be hosted over HTTPS.
+
+
+### Launcher update feed configuration
+
+Set these backend environment variables to enable launcher updates:
+- `OVERDRIVE_LAUNCHER_VERSION`: release version, e.g. `0.2.0-alpha`
+- `OVERDRIVE_LAUNCHER_URL`: HTTPS URL to the Gradle distribution ZIP
+- `OVERDRIVE_LAUNCHER_SHA256`: exact 64-character SHA-256 hex digest of the ZIP
+- `OVERDRIVE_LAUNCHER_NOTES`: optional release notes shown before installation
+
+The backend returns HTTP 503 until the required values are configured.

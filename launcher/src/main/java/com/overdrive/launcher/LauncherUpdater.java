@@ -46,6 +46,7 @@ final class LauncherUpdater {
                         return;
                     }
                     String latest=update.get("version").getAsString();
+                    if(!latest.matches("[0-9A-Za-z.+_-]{1,64}")) throw new IOException("The update feed contains an invalid version string.");
                     String current=OverdriveLauncher.class.getPackage().getImplementationVersion();
                     if(current==null||current.isBlank()) current="0.1.0-alpha";
                     if(compareVersions(latest,current)<=0) {
@@ -76,7 +77,10 @@ final class LauncherUpdater {
                     if(response.statusCode()!=200||!"https".equalsIgnoreCase(response.uri().getScheme()))
                         throw new IOException("Update download failed (HTTP "+response.statusCode()+").");
                     archive=response.body();
-                    String actual=hex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(archive)));
+                    if(Files.size(archive)>500L*1024*1024) throw new IOException("The update archive is larger than the 500 MB safety limit.");
+                    MessageDigest digest=MessageDigest.getInstance("SHA-256");
+                    try(InputStream input=Files.newInputStream(archive)){byte[] buffer=new byte[8192];int count;while((count=input.read(buffer))!=-1)digest.update(buffer,0,count);}
+                    String actual=hex(digest.digest());
                     if(!actual.equalsIgnoreCase(expectedHash)) throw new IOException("The downloaded update failed SHA-256 verification.");
                     Path staged=UPDATE_DIR.resolve("staged-"+version);
                     if(Files.exists(staged)) deleteTree(staged);
@@ -115,6 +119,7 @@ final class LauncherUpdater {
     }
 
     private static void extractSafely(Path archive,Path target)throws IOException {
+        long total=0;
         try(ZipInputStream in=new ZipInputStream(Files.newInputStream(archive))) {
             ZipEntry entry;
             while((entry=in.getNextEntry())!=null) {
@@ -123,7 +128,10 @@ final class LauncherUpdater {
                 if(entry.isDirectory()) Files.createDirectories(out);
                 else {
                     Files.createDirectories(out.getParent());
-                    Files.copy(in,out,StandardCopyOption.REPLACE_EXISTING);
+                    try(OutputStream output=Files.newOutputStream(out,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING)) {
+                        byte[] buffer=new byte[8192];int count;
+                        while((count=in.read(buffer))!=-1){total+=count;if(total>500L*1024*1024)throw new IOException("Expanded update archive exceeds the 500 MB safety limit.");output.write(buffer,0,count);}
+                    }
                 }
                 in.closeEntry();
             }

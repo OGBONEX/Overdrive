@@ -50,9 +50,9 @@ public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMess
         String type;
         String ticket;
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
-            type = in.readUTF();
+            type = readString(in);
             if (!"auth".equals(type)) return;
-            ticket = in.readUTF();
+            ticket = readString(in);
             if (in.available() != 0 || ticket.length() < 40 || ticket.length() > 200) return;
         } catch (Exception ex) {
             return;
@@ -95,15 +95,43 @@ public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMess
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (DataOutputStream out = new DataOutputStream(bytes)) {
-                out.writeUTF("identity");
-                out.writeUTF(minecraftId.toString());
-                out.writeUTF(overdriveId.toString());
-                out.writeUTF(username);
+                writeString(out, "identity");
+                writeString(out, minecraftId.toString());
+                writeString(out, overdriveId.toString());
+                writeString(out, username);
             }
             return bytes.toByteArray();
         } catch (Exception ex) {
             throw new IllegalStateException(ex);
         }
+    }
+
+
+    private static String readString(DataInputStream in) throws java.io.IOException {
+        int length = 0;
+        int shift = 0;
+        byte current;
+        do {
+            current = in.readByte();
+            length |= (current & 0x7F) << shift;
+            shift += 7;
+            if (shift > 35) throw new java.io.IOException("Invalid string length.");
+        } while ((current & 0x80) != 0);
+        if (length < 0 || length > 2048) throw new java.io.IOException("String too long.");
+        byte[] raw = new byte[length];
+        in.readFully(raw);
+        return new String(raw, StandardCharsets.UTF_8);
+    }
+
+    private static void writeString(DataOutputStream out, String value) throws java.io.IOException {
+        byte[] raw = value.getBytes(StandardCharsets.UTF_8);
+        int length = raw.length;
+        while ((length & 0xFFFFFF80) != 0) {
+            out.writeByte((length & 0x7F) | 0x80);
+            length >>>= 7;
+        }
+        out.writeByte(length);
+        out.write(raw);
     }
 
     private record Identity(UUID id, String username) { }

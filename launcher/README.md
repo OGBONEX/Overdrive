@@ -22,6 +22,6 @@ gradle :launcher:run
 
 Implemented: desktop UI, Modrinth search API integration, project cards that open the canonical Modrinth page, local instance creation, and per-instance folder structure.
 
-Not implemented yet: Microsoft authentication, downloading/installing project files, Fabric installation, game launching, automatic updates, and saved-library persistence. Those features must be completed and tested before this is described as a full replacement launcher.
+Not implemented yet: Microsoft authentication, full Minecraft game launching, and saved-library persistence. Automatic launcher update checking and staged installation are implemented for packaged distributions, once the backend update feed is configured. Those features must be completed and tested before this is described as a full replacement launcher.
 
 Authentication must use Microsoft's official sign-in flow. Never store account passwords or access tokens in plain-text configuration files. The launcher does not bundle or redistribute Minecraft game files.

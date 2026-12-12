@@ -26,7 +26,6 @@ final class LauncherSettingsPanel extends JPanel {
     private final JCheckBox closeAfterLaunch = check("Close launcher after starting Minecraft");
     private final JCheckBox reopenAfterCrash = check("Keep launcher open if the game closes");
     private final JCheckBox checkUpdates = check("Automatically check for launcher updates");
-    private final JCheckBox prerelease = check("Include preview releases");
     private final JCheckBox telemetry = check("Share anonymous usage diagnostics");
     private final JCheckBox rememberInstance = check("Remember the last selected instance");
     private final JLabel message = label("Changes are stored on this computer.", 11, MUTED);
@@ -65,7 +64,7 @@ final class LauncherSettingsPanel extends JPanel {
                 note("When implemented, sign-in will use Microsoft's official authentication flow. Never enter your Microsoft password into this settings page.")
         )));
         tabs.addTab("Updates", scroll(form(
-                row("Update preferences", checkUpdates, prerelease),
+                row("Update preferences", checkUpdates),
                 row("Update actions", updateButton()),
                 note("OverDrive checks its configured HTTPS update feed. Downloads are SHA-256 verified before the launcher stages a restart update.")
         )));
@@ -110,7 +109,6 @@ final class LauncherSettingsPanel extends JPanel {
         closeAfterLaunch.setSelected(PREFS.getBoolean("closeAfterLaunch", false));
         reopenAfterCrash.setSelected(PREFS.getBoolean("reopenAfterCrash", true));
         checkUpdates.setSelected(PREFS.getBoolean("checkUpdates", true));
-        prerelease.setSelected(PREFS.getBoolean("prerelease", false));
         telemetry.setSelected(PREFS.getBoolean("telemetry", false));
         rememberInstance.setSelected(PREFS.getBoolean("rememberInstance", true));
     }
@@ -127,7 +125,6 @@ final class LauncherSettingsPanel extends JPanel {
         PREFS.putBoolean("closeAfterLaunch", closeAfterLaunch.isSelected());
         PREFS.putBoolean("reopenAfterCrash", reopenAfterCrash.isSelected());
         PREFS.putBoolean("checkUpdates", checkUpdates.isSelected());
-        PREFS.putBoolean("prerelease", prerelease.isSelected());
         PREFS.putBoolean("telemetry", telemetry.isSelected());
         PREFS.putBoolean("rememberInstance", rememberInstance.isSelected());
         try { PREFS.flush(); message.setText("Saved. Your preferences will be available next time."); themeChanged.run(); }
