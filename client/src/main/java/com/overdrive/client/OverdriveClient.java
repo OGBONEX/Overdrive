@@ -26,8 +26,9 @@ public final class OverdriveClient implements ClientModInitializer {
         });
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (!ClientPlayNetworking.canSend(IDENTITY_CHANNEL)) return;
             OverdriveIdentity.requestTicket().thenAccept(ticket -> client.execute(() -> {
-                if (ticket != null && client.getNetworkHandler() == handler) {
+                if (ticket != null && client.getNetworkHandler() == handler && ClientPlayNetworking.canSend(IDENTITY_CHANNEL)) {
                     var payload = PacketByteBufs.create();
                     payload.writeString("auth");
                     payload.writeString(ticket);
@@ -35,6 +36,8 @@ public final class OverdriveClient implements ClientModInitializer {
                 }
             }));
         });
+
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> OverdriveIdentity.clearServerIdentities());
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.currentScreen instanceof TitleScreen

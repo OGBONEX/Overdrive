@@ -78,6 +78,8 @@ public final class OverdriveIdentity {
         } catch (IllegalArgumentException ignored) { }
     }
 
+    public static void clearServerIdentities() { IDENTITIES.clear(); }
+
     public static ServerIdentity identityFor(UUID minecraftPlayerId) {
         return IDENTITIES.get(minecraftPlayerId);
     }

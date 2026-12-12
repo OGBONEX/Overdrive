@@ -28,6 +28,11 @@ public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMess
     public void onEnable() {
         saveDefaultConfig();
         backendUrl = getConfig().getString("backend-url", "http://127.0.0.1:8080").replaceAll("/+$", "");
+        if (!backendUrl.startsWith("https://") && !backendUrl.equals("http://127.0.0.1:8080") && !backendUrl.equals("http://localhost:8080")) {
+            getLogger().severe("The backend URL must use HTTPS (localhost is allowed for development). Disabling bridge.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         getServer().getMessenger().registerIncomingPluginChannel(this, CHANNEL, this);
         getServer().getMessenger().registerOutgoingPluginChannel(this, CHANNEL);
         getLogger().info("OverDrive identity bridge enabled. Backend: " + backendUrl);

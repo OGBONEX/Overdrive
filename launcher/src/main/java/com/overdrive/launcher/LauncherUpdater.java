@@ -68,6 +68,7 @@ final class LauncherUpdater {
             @Override protected Path doInBackground() {
                 Path archive=null;
                 try {
+                    Files.createDirectories(UPDATE_DIR);
                     URI uri=URI.create(url);
                     if(!"https".equalsIgnoreCase(uri.getScheme())) throw new IOException("Update downloads must use HTTPS.");
                     HttpRequest req=HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(3)).GET().build();

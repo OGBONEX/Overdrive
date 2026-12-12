@@ -22,3 +22,7 @@ java {
 application {
     mainClass = 'com.overdrive.launcher.OverdriveLauncher'
 }
+
+tasks.withType(Jar).configureEach {
+    manifest { attributes('Implementation-Version': project.version) }
+}
