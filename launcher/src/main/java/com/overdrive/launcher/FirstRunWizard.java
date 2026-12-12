@@ -21,14 +21,14 @@ final class FirstRunWizard {
             "You're all set. Explore Discover, create an instance, or configure your launcher settings whenever you're ready."
         );
         JDialog dialog = new JDialog(owner, "Welcome to OverDrive", true);
-        dialog.setSize(560, 340); dialog.setLocationRelativeTo(owner); dialog.setLayout(new BorderLayout());
-        JPanel content = new JPanel(new BorderLayout(12,12)); content.setBackground(BG); content.setBorder(new EmptyBorder(28,30,20,30));
+        dialog.setSize(580, 360); dialog.setLocationRelativeTo(owner); dialog.setLayout(new BorderLayout()); dialog.getContentPane().setBackground(BG);
+        JPanel content = new JPanel(new BorderLayout(12,12)); content.setBackground(BG); content.setBorder(new EmptyBorder(30,34,24,34));
         JLabel step = new JLabel(); step.setForeground(MUTED);
         JLabel title = new JLabel(); title.setForeground(TEXT); title.setFont(new Font("Dialog",Font.BOLD,23));
         JTextArea description = new JTextArea(); description.setWrapStyleWord(true); description.setLineWrap(true); description.setEditable(false); description.setOpaque(false); description.setForeground(MUTED); description.setFont(new Font("Dialog",Font.PLAIN,14));
         content.add(step,BorderLayout.NORTH); content.add(title,BorderLayout.CENTER); content.add(description,BorderLayout.SOUTH);
-        JPanel footer = new JPanel(new BorderLayout()); footer.setBackground(PANEL); footer.setBorder(new EmptyBorder(12,20,12,20));
-        JButton next = new JButton("Next"); next.setBackground(new Color(30,190,115)); next.setForeground(Color.BLACK);
+        JPanel footer = new JPanel(new BorderLayout()); footer.setBackground(PANEL); footer.setBorder(new EmptyBorder(14,22,14,22));
+        JButton next = LauncherUi.button("Next", new Color(30,190,115), new Color(12,28,20));
         footer.add(new JLabel("  OverDrive setup"),BorderLayout.WEST); footer.add(next,BorderLayout.EAST);
         final int[] index={0};
         Runnable render=()->{step.setText("STEP "+(index[0]+1)+" OF "+titles.size());title.setText(titles.get(index[0]));description.setText(descriptions.get(index[0]));next.setText(index[0]==titles.size()-1?"Finish":"Next");};

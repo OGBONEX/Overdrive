@@ -15,7 +15,7 @@ final class PlayerPanel extends JPanel {
     private final JLabel skinPreview=preview(),capePreview=preview(),accountState=new JLabel();
     PlayerPanel(){super(new BorderLayout(14,14));setOpaque(false);
         JPanel top=new JPanel(new BorderLayout(14,0));top.setOpaque(false);top.add(profileCard(),BorderLayout.CENTER);top.add(previews(),BorderLayout.EAST);add(top,BorderLayout.NORTH);
-        JPanel directory=new JPanel();directory.setLayout(new BoxLayout(directory,BoxLayout.Y_AXIS));directory.setBackground(PANEL);directory.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(18,18,18,18)));
+        JPanel directory=new JPanel();directory.setLayout(new BoxLayout(directory,BoxLayout.Y_AXIS));directory.setBackground(PANEL);directory.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER,16),new EmptyBorder(18,18,18,18)));
         JLabel title=new JLabel("OverDrive players");title.setForeground(TEXT);title.setFont(new Font("Dialog",Font.BOLD,16));
         JLabel note=new JLabel("<html>Uploaded skins and capes are stored on the OverDrive service and can be looked up by OverDrive player ID. In-game player matching is still being integrated.</html>");note.setForeground(MUTED);
         directory.add(title);directory.add(Box.createVerticalStrut(8));directory.add(note);add(directory,BorderLayout.CENTER);refresh();
@@ -28,7 +28,7 @@ final class PlayerPanel extends JPanel {
         JPanel a=new JPanel(new FlowLayout(FlowLayout.LEFT));a.setOpaque(false);a.add(skin);a.add(removeSkin);JPanel b=new JPanel(new FlowLayout(FlowLayout.LEFT));b.setOpaque(false);b.add(cape);b.add(removeCape);
         card.add(heading);card.add(Box.createVerticalStrut(8));card.add(accountState);card.add(Box.createVerticalStrut(8));card.add(help);card.add(a);card.add(b);return card;
     }
-    private JPanel previews(){JPanel p=new JPanel();p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));p.setBackground(PANEL);p.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(14,14,14,14)));
+    private JPanel previews(){JPanel p=new JPanel();p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));p.setBackground(PANEL);p.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER,16),new EmptyBorder(14,14,14,14)));
         JLabel title=new JLabel("Skins & Capes preview");title.setForeground(TEXT);title.setFont(new Font("Dialog",Font.BOLD,14));skinPreview.setAlignmentX(Component.CENTER_ALIGNMENT);capePreview.setAlignmentX(Component.CENTER_ALIGNMENT);
         p.add(title);p.add(Box.createVerticalStrut(10));p.add(skinPreview);p.add(Box.createVerticalStrut(10));p.add(capePreview);return p;
     }
@@ -44,6 +44,6 @@ final class PlayerPanel extends JPanel {
     private void refresh(){accountState.setText(OverDriveApi.signedIn()?"Signed in as "+OverDriveApi.username():"Not signed in");accountState.setForeground(GREEN);load("skin",skinPreview,96,96);load("cape",capePreview,128,64);}
     private void load(String kind,JLabel label,int w,int h){Path file=FILES.resolve(kind+".png");try{if(Files.isRegularFile(file)){BufferedImage im=ImageIO.read(file.toFile());label.setIcon(new ImageIcon(im.getScaledInstance(w,h,Image.SCALE_REPLICATE)));label.setText("");}else{label.setIcon(null);label.setText("No "+kind+" uploaded");}}catch(IOException ex){label.setIcon(null);label.setText("Preview unavailable");}}
     private JLabel preview(){JLabel l=new JLabel();l.setPreferredSize(new Dimension(140,100));l.setHorizontalAlignment(SwingConstants.CENTER);l.setOpaque(true);l.setBackground(PANEL2);l.setForeground(MUTED);return l;}
-    private JButton button(String text){JButton b=new JButton(text);b.setForeground(TEXT);b.setBackground(PANEL2);b.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(7,10,7,10)));b.setFocusPainted(false);return b;}
+    private JButton button(String text){return LauncherUi.button(text,PANEL2,TEXT);}
     @FunctionalInterface private interface IOAction{void run()throws Exception;}
 }

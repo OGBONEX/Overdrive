@@ -141,7 +141,7 @@ final class LauncherSettingsPanel extends JPanel {
         for (Component component : components) {
             JPanel card = new JPanel(new BorderLayout(12, 6));
             card.setBackground(PANEL);
-            card.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(14, 15, 14, 15)));
+            card.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 14), new EmptyBorder(14, 15, 14, 15)));
             card.add(component, BorderLayout.CENTER);
             card.setAlignmentX(Component.LEFT_ALIGNMENT);
             card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));

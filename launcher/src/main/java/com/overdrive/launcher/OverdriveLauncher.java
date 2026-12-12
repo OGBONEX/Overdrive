@@ -169,7 +169,7 @@ public final class OverdriveLauncher {
         search.setBackground(PANEL);
         search.setForeground(TEXT);
         search.setCaretColor(TEXT);
-        search.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(11, 12, 11, 12)));
+        LauncherUi.styleField(search, PANEL, TEXT, BORDER);
         search.setToolTipText("Search Modrinth projects");
         JButton go = actionButton("Search");
         go.addActionListener(e -> runSearch(section));
@@ -277,7 +277,7 @@ public final class OverdriveLauncher {
     private JPanel projectCard(String title, String description, String author, String downloads, String slug, String type, String projectId) {
         JPanel card = new JPanel(new BorderLayout(8, 10));
         card.setBackground(PANEL);
-        card.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(14, 14, 14, 14)));
+        card.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 14), new EmptyBorder(14, 14, 14, 14)));
         JLabel name = label(title, 15, TEXT);
         JLabel meta = label(author + "   •   " + downloads + " downloads", 10, MUTED);
         JTextArea desc = new JTextArea(description);
@@ -480,7 +480,7 @@ public final class OverdriveLauncher {
         JPanel list = new JPanel(); list.setOpaque(false); list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
         for (String instance : listInstances()) {
             JPanel row = new JPanel(new BorderLayout(12, 0)); row.setBackground(PANEL);
-            row.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(16, 16, 16, 16)));
+            row.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 14), new EmptyBorder(16, 16, 16, 16)));
             row.add(label("▣   " + instance, 15, TEXT), BorderLayout.CENTER);
             JButton select = actionButton(instance.equals(selectedInstance) ? "Selected" : "Select");
             select.addActionListener(e -> { selectedInstance = instance; status.setText("  Active instance: " + instance); openPage("Instances"); });
