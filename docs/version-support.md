@@ -18,6 +18,7 @@ The repository now has separate Fabric Gradle targets for these obfuscated Minec
 | 1.21.4 | 21 | Yarn 1.21.4+build.8 | 0.119.4+1.21.4 | client-1.21.4 |
 | 1.21.5 | 21 | Yarn 1.21.5+build.1 | 0.128.2+1.21.5 | client-1.21.5 |
 | 1.21.8 | 21 | Yarn 1.21.8+build.1 | 0.136.1+1.21.8 | client-1.21.8 |
+| 1.21.11 | 21 | Yarn 1.21.11+build.4 | 0.141.7+1.21.11 | client-1.21.11 |
 
 The 1.20.4+ targets compile the shared client source with version-specific screen implementations where the Screen background-render API differs. Each JAR declares a strict Minecraft version dependency and is built as a separate artifact. Never install a JAR into a different game version.
 
@@ -25,7 +26,7 @@ The 1.20.4+ targets compile the shared client source with version-specific scree
 
 ## Remaining version family
 
-Minecraft 1.21.11 and Minecraft 26.1+ require additional dedicated ports. Minecraft 1.21.11 is the final obfuscated release. Minecraft 26.1 and later are unobfuscated and require Mojang names, Java 25, the non-remapping Loom plugin, and a separate code migration. Fabric no longer maintains Yarn mappings for 26.1+. Do not reuse pre-26.1 JARs on the 26.x line.
+Minecraft 26.1+ still requires a dedicated port. Minecraft 1.21.11 is the final obfuscated release and has its own build target. Minecraft 26.1 and later are unobfuscated and require Mojang names, Java 25, the non-remapping Loom plugin, and a separate code migration. Fabric no longer maintains Yarn mappings for 26.1+. Do not reuse pre-26.1 JARs on the 26.x line.
 
 Official references:
 - Fabric Loom plugin IDs and version split: https://docs.fabricmc.net/develop/loom/

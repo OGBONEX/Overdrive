@@ -8,7 +8,7 @@ The Windows CI job packages the launcher as a per-user Windows installer (OverDr
 
 ## Minecraft versions
 
-The launcher discovers official Minecraft Java releases from 1.20 onward and checks Fabric loader availability. OverDrive's Fabric client uses separate version-specific builds. Current CI targets are 1.20.1, 1.20.4, 1.20.5, 1.20.6, 1.21.1, 1.21.4, 1.21.5, and 1.21.8. Additional ports for 1.21.11 and Minecraft 26.x remain outstanding. A target is not promoted to supported until CI and live-game smoke tests pass. See docs/version-support.md.
+The launcher discovers official Minecraft Java releases from 1.20 onward and checks Fabric loader availability. OverDrive's Fabric client uses separate version-specific builds. Current CI targets are 1.20.1, 1.20.4, 1.20.5, 1.20.6, 1.21.1, 1.21.4, 1.21.5, 1.21.8, and 1.21.11. The separate Minecraft 26.x port remains outstanding. A target is not promoted to supported until CI and live-game smoke tests pass. See docs/version-support.md.
 
 ## Accounts and authentication
 

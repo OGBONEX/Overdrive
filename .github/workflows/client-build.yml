@@ -29,7 +29,7 @@ jobs:
         with:
           gradle-version: '9.8.0'
       - name: Build all obfuscated-version ports
-        run: gradle :client:build :client-1.20.4:build :client-1.20.5:build :client-1.20.6:build :client-1.21.1:build :client-1.21.4:build :client-1.21.5:build :client-1.21.8:build --no-daemon
+        run: gradle :client:build :client-1.20.4:build :client-1.20.5:build :client-1.20.6:build :client-1.21.1:build :client-1.21.4:build :client-1.21.5:build :client-1.21.8:build :client-1.21.11:build --no-daemon
       - name: Upload Minecraft 1.20.1
         uses: actions/upload-artifact@v4
         with:
@@ -71,6 +71,12 @@ jobs:
         with:
           name: overdrive-client-minecraft-1.21.5
           path: client-1.21.5/build/libs/overdrive-client-1.21.5-0.1.0-alpha.jar
+          if-no-files-found: error
+      - name: Upload Minecraft 1.21.11
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-client-minecraft-1.21.11
+          path: client-1.21.11/build/libs/overdrive-client-1.21.11-0.1.0-alpha.jar
           if-no-files-found: error
       - name: Upload Minecraft 1.21.8
         uses: actions/upload-artifact@v4
