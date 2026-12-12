@@ -192,8 +192,7 @@ final class LauncherSettingsPanel extends JPanel {
 
     private JTextField field() {
         JTextField f = new JTextField();
-        f.setBackground(PANEL2); f.setForeground(TEXT); f.setCaretColor(TEXT);
-        f.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(7, 9, 7, 9)));
+        LauncherUi.styleField(f, PANEL2, TEXT, BORDER);
         f.setPreferredSize(new Dimension(450, 34));
         return f;
     }
@@ -211,11 +210,7 @@ final class LauncherSettingsPanel extends JPanel {
     }
 
     private JButton button(String text) {
-        JButton b = new JButton(text);
-        b.setForeground(TEXT); b.setBackground(PANEL2);
-        b.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(7, 12, 7, 12)));
-        b.setFocusPainted(false);
-        return b;
+        return LauncherUi.button(text, PANEL2, TEXT);
     }
 
     private JLabel label(String text, int size, Color color) {

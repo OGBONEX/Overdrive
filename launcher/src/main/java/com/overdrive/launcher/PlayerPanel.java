@@ -20,7 +20,7 @@ final class PlayerPanel extends JPanel {
         JLabel note=new JLabel("<html>Uploaded skins and capes are stored on the OverDrive service and can be looked up by OverDrive player ID. In-game player matching is still being integrated.</html>");note.setForeground(MUTED);
         directory.add(title);directory.add(Box.createVerticalStrut(8));directory.add(note);add(directory,BorderLayout.CENTER);refresh();
     }
-    private JPanel profileCard(){JPanel card=new JPanel();card.setLayout(new BoxLayout(card,BoxLayout.Y_AXIS));card.setBackground(PANEL);card.setBorder(new CompoundBorder(new LineBorder(BORDER),new EmptyBorder(18,18,18,18)));
+    private JPanel profileCard(){JPanel card=new JPanel();card.setLayout(new BoxLayout(card,BoxLayout.Y_AXIS));card.setBackground(PANEL);card.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER,16),new EmptyBorder(18,18,18,18)));
         JLabel heading=new JLabel("Your player profile");heading.setForeground(TEXT);heading.setFont(new Font("Dialog",Font.BOLD,17));
         accountState.setForeground(GREEN);JLabel help=new JLabel("<html>Upload a 64×64 or 64×32 PNG skin, or a 64×32 PNG cape. Sign in to an OverDrive account before uploading.</html>");help.setForeground(MUTED);
         JButton skin=button("Upload skin PNG"),cape=button("Upload cape PNG"),removeSkin=button("Remove skin"),removeCape=button("Remove cape");

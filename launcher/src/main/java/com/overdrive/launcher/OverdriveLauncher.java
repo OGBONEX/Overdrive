@@ -594,9 +594,7 @@ public final class OverdriveLauncher {
     }
 
     private JButton actionButton(String text) {
-        JButton b = new JButton(text); b.setForeground(TEXT); b.setBackground(PANEL2);
-        b.setBorder(new CompoundBorder(new LineBorder(BORDER), new EmptyBorder(8, 13, 8, 13)));
-        b.setFocusPainted(false); b.setFont(new Font("Dialog", Font.BOLD, 12)); return b;
+        return LauncherUi.button(text, PANEL2, TEXT);
     }
 
     private JLabel label(String text, int size, Color color) {
