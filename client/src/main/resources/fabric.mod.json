@@ -12,6 +12,9 @@
       "com.overdrive.client.OverdriveClient"
     ]
   },
+  "mixins": [
+    "overdrive.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.15.0",
     "minecraft": "~1.20.1",

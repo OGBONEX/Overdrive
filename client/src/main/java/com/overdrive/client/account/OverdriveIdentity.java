@@ -2,8 +2,6 @@ package com.overdrive.client.account;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.util.Util;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -73,12 +71,17 @@ public final class OverdriveIdentity {
 
     public static void recordServerIdentity(String minecraftId, String overdriveId, String accountName) {
         try {
-            IDENTITIES.put(UUID.fromString(minecraftId),
-                    new ServerIdentity(UUID.fromString(overdriveId), accountName));
+            UUID minecraftUuid = UUID.fromString(minecraftId);
+            UUID overdriveUuid = UUID.fromString(overdriveId);
+            IDENTITIES.put(minecraftUuid, new ServerIdentity(overdriveUuid, accountName));
+            OverdriveTextures.load(minecraftUuid, overdriveUuid);
         } catch (IllegalArgumentException ignored) { }
     }
 
-    public static void clearServerIdentities() { IDENTITIES.clear(); }
+    public static void clearServerIdentities() {
+        IDENTITIES.clear();
+        OverdriveTextures.clear();
+    }
 
     public static ServerIdentity identityFor(UUID minecraftPlayerId) {
         return IDENTITIES.get(minecraftPlayerId);
