@@ -2,29 +2,34 @@
 
 ## Repository layout
 
-- `client/` — Fabric client mod and Minecraft-facing code.
-- `launcher/` — independent desktop launcher project (implementation follows the client foundation).
-- `docs/` — engineering notes and compatibility policy.
+- client/ — Fabric client mod and Minecraft-facing code.
+- launcher/ — independent desktop launcher project.
+- docs/ — engineering notes and compatibility policy.
 
 ## Client boundaries
 
-Minecraft-facing code stays inside the Fabric client module. Reusable client concepts live in focused packages such as `module` and `gui`; version-specific Minecraft API calls should be kept behind small adapters as additional game-version targets are introduced.
+Minecraft-facing code stays inside the Fabric client module. Reusable client concepts live in focused packages; version-specific Minecraft API calls should be kept behind small adapters as additional game-version targets are introduced.
 
-The module registry owns module identity and registration. Individual modules own their enable/disable lifecycle. UI code reads module state instead of duplicating it.
+A feature is not complete until it builds and has been exercised in-game.
 
 ## Engineering rules
 
 - Prefer small classes with one clear responsibility.
 - Keep UI rendering separate from module behaviour.
-- Validate module identifiers and reject duplicate registrations.
-- Avoid hidden global state beyond the client entrypoint's owned services.
+- Validate identifiers and reject duplicate registrations.
+- Avoid hidden global state beyond the entrypoint's owned services.
 - Do not add a dependency unless the feature needs it.
-- A feature is not complete until it builds and has been exercised in-game.
+- Do not advertise a Minecraft version as supported until its dedicated build and smoke test pass.
 
+## Microsoft/Minecraft authentication
+
+The launcher uses Microsoft's public-client device-code OAuth flow. It exchanges the Microsoft access token with Xbox Live, obtains an XSTS token, exchanges that identity with Minecraft Services, then checks Java Edition entitlements and the player profile. The launcher never collects a Microsoft password and does not store Microsoft access or refresh tokens in preferences. The Minecraft access token is held in process memory for the current session.
+
+A public-client application ID must be registered by the OverDrive application owner and configured in the Accounts page. No client secret belongs in the desktop launcher. Authentication is not the same as launching the game; a native launch pipeline still needs to consume the authenticated Minecraft session and handle token expiry/refresh.
 
 ## Optional server identity bridge
 
-The Fabric client signs in directly to the OverDrive account service and obtains a 60-second single-use ticket when it joins a server advertising `overdrive:identity`. The optional Paper companion consumes that ticket through the backend and broadcasts the account UUID associated with the player's Minecraft connection UUID. Tickets are hashed in storage, single-use, and never expose the long-lived account token to the server. This is server-scoped identity, not Minecraft account verification. Server operators control plugin messages, so clients must treat received mappings as assertions from that server.
+The Fabric client signs in directly to the OverDrive account service and obtains a 60-second single-use ticket when it joins a server advertising overdrive:identity. The optional Paper companion consumes that ticket through the backend and broadcasts the account UUID associated with the player's Minecraft connection UUID. Tickets are hashed in storage, single-use, and never expose the long-lived account token to the server. This is server-scoped identity, not Minecraft account verification. Server operators control plugin messages, so clients must treat received mappings as assertions from that server.
 
 ## Launcher auto-updates
 
