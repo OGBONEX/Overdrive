@@ -24,9 +24,13 @@ The 1.20.4+ targets compile the shared client source with version-specific scree
 
 **Build targets are not yet equivalent to verified gameplay support.** CI must pass for each target, then the client must be launched in the corresponding Minecraft version and the account/skin/cape flows smoke-tested before the target is promoted to supported.
 
+| 26.4.1 | 25 | Mojang names (unobfuscated) | 0.169.3+26.4.1 | client-26.4.1 |
+
+The 26.4.1 build is a **partial port**: it includes the title screen and OverDrive account sign-in, but the online skin/cape renderer and server identity bridge are not included yet. Do not treat it as feature-equivalent to the older builds.
+
 ## Remaining version family
 
-Minecraft 26.1+ still requires a dedicated port. Minecraft 1.21.11 is the final obfuscated release and has its own build target. Minecraft 26.1 and later are unobfuscated and require Mojang names, Java 25, the non-remapping Loom plugin, and a separate code migration. Fabric no longer maintains Yarn mappings for 26.1+. Do not reuse pre-26.1 JARs on the 26.x line.
+Minecraft 1.21.11 is the final obfuscated release and has its own build target. Minecraft 26.1 and later are unobfuscated and require Mojang names, Java 25, the non-remapping Loom plugin, and a separate code migration. The initial 26.4.1 target is deliberately partial until the texture and server-payload systems are ported. Fabric no longer maintains Yarn mappings for 26.1+. Do not reuse pre-26.1 JARs on the 26.x line.
 
 Official references:
 - Fabric Loom plugin IDs and version split: https://docs.fabricmc.net/develop/loom/
