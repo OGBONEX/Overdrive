@@ -13,11 +13,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class OverdriveTextures {
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -25,22 +27,27 @@ public final class OverdriveTextures {
     private static final Map<UUID, Identifier> SKINS = new ConcurrentHashMap<>();
     private static final Map<UUID, Identifier> CAPES = new ConcurrentHashMap<>();
     private static final Set<UUID> LOADING = ConcurrentHashMap.newKeySet();
+    private static final AtomicLong GENERATION = new AtomicLong();
 
     public static void load(UUID minecraftId, UUID overdriveId) {
         if (!LOADING.add(minecraftId)) return;
+        long generation = GENERATION.get();
         String base = OverdriveIdentity.baseUrl();
         CompletableFuture.runAsync(() -> {
             try {
                 HttpRequest profileRequest = HttpRequest.newBuilder(
-                        URI.create(base + "/v1/players/" + overdriveId)).timeout(Duration.ofSeconds(12)).GET().build();
-                HttpResponse<String> profileResponse = HTTP.send(profileRequest, HttpResponse.BodyHandlers.ofString());
-                if (profileResponse.statusCode() != 200) return;
+                        URI.create(base + "/v1/players/" + overdriveId))
+                        .timeout(Duration.ofSeconds(12)).GET().build();
+                HttpResponse<String> profileResponse = HTTP.send(
+                        profileRequest, HttpResponse.BodyHandlers.ofString());
+                if (profileResponse.statusCode() != 200 || !isCurrent(minecraftId, generation)) return;
+
                 JsonObject profile = JsonParser.parseString(profileResponse.body()).getAsJsonObject();
                 if (profile.has("hasSkin") && profile.get("hasSkin").getAsBoolean()) {
-                    download(base + "/v1/players/" + overdriveId + "/skin", minecraftId, false);
+                    download(base + "/v1/players/" + overdriveId + "/skin", minecraftId, false, generation);
                 }
                 if (profile.has("hasCape") && profile.get("hasCape").getAsBoolean()) {
-                    download(base + "/v1/players/" + overdriveId + "/cape", minecraftId, true);
+                    download(base + "/v1/players/" + overdriveId + "/cape", minecraftId, true, generation);
                 }
             } catch (Exception ignored) {
                 // A missing or unreachable OverDrive profile must never interrupt gameplay.
@@ -50,35 +57,50 @@ public final class OverdriveTextures {
         });
     }
 
-    private static void download(String url, UUID minecraftId, boolean cape) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(12)).GET().build();
+    private static void download(String url, UUID minecraftId, boolean cape, long generation) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(12)).GET().build();
         HttpResponse<byte[]> response = HTTP.send(request, HttpResponse.BodyHandlers.ofByteArray());
-        if (response.statusCode() != 200 || response.body().length == 0 || response.body().length > 1_000_000) return;
+        if (response.statusCode() != 200 || response.body().length == 0
+                || response.body().length > 1_000_000 || !isCurrent(minecraftId, generation)) return;
+
         NativeImage image = NativeImage.read(new ByteArrayInputStream(response.body()));
-        MinecraftClient.getInstance().execute(() -> {
+        MinecraftClient client = MinecraftClient.getInstance();
+        client.execute(() -> {
+            if (!isCurrent(minecraftId, generation)) {
+                image.close();
+                return;
+            }
             try {
-                Identifier id = MinecraftClient.getInstance().getTextureManager().registerDynamicTexture(
+                Identifier id = client.getTextureManager().registerDynamicTexture(
                         "overdrive_" + (cape ? "cape_" : "skin_") + minecraftId,
                         new NativeImageBackedTexture(image));
-                (cape ? CAPES : SKINS).put(minecraftId, id);
+                Identifier previous = (cape ? CAPES : SKINS).put(minecraftId, id);
+                if (previous != null) client.getTextureManager().destroyTexture(previous);
             } catch (Exception ex) {
                 image.close();
             }
         });
     }
 
+    private static boolean isCurrent(UUID minecraftId, long generation) {
+        return GENERATION.get() == generation
+                && OverdriveIdentity.identityFor(minecraftId) != null;
+    }
+
     public static Identifier skin(UUID playerId) { return SKINS.get(playerId); }
     public static Identifier cape(UUID playerId) { return CAPES.get(playerId); }
 
     public static void clear() {
+        GENERATION.incrementAndGet();
+        LOADING.clear();
+        Set<Identifier> oldTextures = new HashSet<>(SKINS.values());
+        oldTextures.addAll(CAPES.values());
+        SKINS.clear();
+        CAPES.clear();
+
         MinecraftClient client = MinecraftClient.getInstance();
-        client.execute(() -> {
-            SKINS.values().forEach(client.getTextureManager()::destroyTexture);
-            CAPES.values().forEach(client.getTextureManager()::destroyTexture);
-            SKINS.clear();
-            CAPES.clear();
-            LOADING.clear();
-        });
+        client.execute(() -> oldTextures.forEach(client.getTextureManager()::destroyTexture));
     }
 
     private OverdriveTextures() { }

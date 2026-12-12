@@ -64,7 +64,11 @@ public final class OverdriveIdentity {
         });
     }
 
-    public static void signOut() { token = null; username = null; }
+    public static void signOut() {
+        token = null;
+        username = null;
+        clearServerIdentities();
+    }
     public static boolean isSignedIn() { return token != null && !token.isBlank(); }
     public static String username() { return username == null ? "" : username; }
     public static String baseUrl() { return baseUrl; }
