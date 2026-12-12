@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 public final class OverdriveLauncher {
@@ -38,6 +39,7 @@ public final class OverdriveLauncher {
     private JPanel sidebarPanel;
     private JComboBox<String> gameVersionFilter, loaderFilter, sortFilter;
     private int searchOffset = 0;
+    private final AtomicLong searchRequestCounter = new AtomicLong();
     private String currentSection = "Discover";
     private static final java.util.prefs.Preferences PREFS = java.util.prefs.Preferences.userRoot().node("com/overdrive/launcher");
     private final JLabel status = new JLabel("  Ready");
@@ -118,6 +120,7 @@ public final class OverdriveLauncher {
     }
 
     private void openPage(String name) {
+        searchRequestCounter.incrementAndGet();
         page = name;
         if (sidebarPanel != null) { frame.remove(sidebarPanel); sidebarPanel = sidebar(); frame.add(sidebarPanel, BorderLayout.WEST); }
         content.removeAll();
@@ -210,6 +213,8 @@ public final class OverdriveLauncher {
     }
 
     private void loadMinecraftVersionsForFilter() {
+        JComboBox<String> targetFilter = gameVersionFilter;
+        if (targetFilter == null) return;
         CompletableFuture.runAsync(() -> {
             try {
                 HttpRequest request = HttpRequest.newBuilder(URI.create("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
@@ -224,14 +229,17 @@ public final class OverdriveLauncher {
                     if ("release".equals(value(version, "type", "")) && isMinecraft120OrNewer(id)) versions.add(id);
                 }
                 SwingUtilities.invokeLater(() -> {
-                    Object selected = gameVersionFilter.getSelectedItem();
-                    gameVersionFilter.removeAllItems();
-                    gameVersionFilter.addItem("All versions");
-                    for (String version : versions) gameVersionFilter.addItem(version);
-                    if (selected != null) gameVersionFilter.setSelectedItem(selected);
+                    if (gameVersionFilter != targetFilter) return;
+                    Object selected = targetFilter.getSelectedItem();
+                    targetFilter.removeAllItems();
+                    targetFilter.addItem("All versions");
+                    for (String version : versions) targetFilter.addItem(version);
+                    if (selected != null) targetFilter.setSelectedItem(selected);
                 });
             } catch (Exception ex) {
-                SwingUtilities.invokeLater(() -> status.setText("  Could not refresh Minecraft version filters: " + ex.getMessage()));
+                SwingUtilities.invokeLater(() -> {
+                    if (gameVersionFilter == targetFilter) status.setText("  Could not refresh Minecraft version filters: " + ex.getMessage());
+                });
             }
         });
     }
@@ -249,66 +257,105 @@ public final class OverdriveLauncher {
     }
 
     private void runSearch(String section) {
-        if (results == null) return;
-        results.removeAll();
-        results.setLayout(new BorderLayout());
-        results.add(label("  Searching Modrinth…", 13, MUTED), BorderLayout.NORTH);
-        results.revalidate(); results.repaint();
-        currentSection = section;
-        String query = search == null ? "" : search.getText().trim();
-        String type = switch (section) {
+        if (results == null || gameVersionFilter == null || loaderFilter == null || sortFilter == null) return;
+
+        final JPanel targetResults = results;
+        final long requestId = searchRequestCounter.incrementAndGet();
+        final String query = search == null ? "" : search.getText().trim();
+        final String type = switch (section) {
             case "Mods" -> "mod";
             case "Modpacks" -> "modpack";
             case "Resource Packs" -> "resourcepack";
             case "Shaders" -> "shader";
             default -> "mod";
         };
+        final String version = String.valueOf(gameVersionFilter.getSelectedItem());
+        final String loader = String.valueOf(loaderFilter.getSelectedItem());
+        final String sortChoice = String.valueOf(sortFilter.getSelectedItem());
+        final int offset = searchOffset;
+        currentSection = section;
+
+        targetResults.removeAll();
+        targetResults.setLayout(new BorderLayout());
+        targetResults.add(label("  Searching Modrinth…", 13, MUTED), BorderLayout.NORTH);
+        targetResults.revalidate();
+        targetResults.repaint();
+
         CompletableFuture.runAsync(() -> {
             try {
                 String encoded = java.net.URLEncoder.encode(query, java.nio.charset.StandardCharsets.UTF_8);
-                List<String> facets = new ArrayList<>(); facets.add("project_type:"+type);
-                String version=String.valueOf(gameVersionFilter.getSelectedItem()), loader=String.valueOf(loaderFilter.getSelectedItem());
-                if(!version.equals("All versions")) facets.add("versions:"+version);
-                if(!loader.equals("Any loader") && type.equals("mod")) facets.add("categories:"+loader.toLowerCase(Locale.ROOT));
-                JsonArray facetGroups = new JsonArray(); JsonArray facetGroup = new JsonArray(); facets.forEach(facetGroup::add); facetGroups.add(facetGroup); String facetJson = facetGroups.toString();
-                String sort=switch(String.valueOf(sortFilter.getSelectedItem())) { case "Downloads"->"downloads"; case "Recently updated"->"updated"; case "Newest"->"newest"; default->"relevance"; };
-                String url="https://api.modrinth.com/v2/search?query="+encoded+"&facets="+java.net.URLEncoder.encode(facetJson,java.nio.charset.StandardCharsets.UTF_8)+"&index="+sort+"&offset="+searchOffset+"&limit=20";
+                List<String> facets = new ArrayList<>();
+                facets.add("project_type:" + type);
+                if (!version.equals("All versions")) facets.add("versions:" + version);
+                if (!loader.equals("Any loader") && type.equals("mod")) {
+                    facets.add("categories:" + loader.toLowerCase(Locale.ROOT));
+                }
+                JsonArray facetGroups = new JsonArray();
+                JsonArray facetGroup = new JsonArray();
+                facets.forEach(facetGroup::add);
+                facetGroups.add(facetGroup);
+                String facetJson = facetGroups.toString();
+                String sort = switch (sortChoice) {
+                    case "Downloads" -> "downloads";
+                    case "Recently updated" -> "updated";
+                    case "Newest" -> "newest";
+                    default -> "relevance";
+                };
+                String url = "https://api.modrinth.com/v2/search?query=" + encoded
+                        + "&facets=" + java.net.URLEncoder.encode(facetJson, java.nio.charset.StandardCharsets.UTF_8)
+                        + "&index=" + sort + "&offset=" + offset + "&limit=20";
                 HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(15))
                         .header("User-Agent", "OGBONEX/Overdrive/0.1.0 (launcher)")
                         .GET().build();
                 HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200) throw new IOException("Modrinth returned HTTP " + response.statusCode());
-                var hits = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("hits");
+                JsonArray hits = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("hits");
                 SwingUtilities.invokeLater(() -> {
-                    results.removeAll();
-                    results.setLayout(new GridLayout(0, 2, 12, 12));
+                    if (requestId != searchRequestCounter.get() || results != targetResults) return;
+                    targetResults.removeAll();
+                    targetResults.setLayout(new GridLayout(0, 2, 12, 12));
                     for (var hit : hits) {
-                        JsonObject p = hit.getAsJsonObject();
-                        String title = value(p, "title", "Untitled project");
-                        String description = value(p, "description", "No description provided.");
-                        String slug = value(p, "slug", "");
-                        String author = value(p, "author", "Community");
-                        String downloads = value(p, "downloads", "0");
-                        results.add(projectCard(title, description, author, downloads, slug, type, value(p,"project_id","")));
+                        JsonObject project = hit.getAsJsonObject();
+                        String title = value(project, "title", "Untitled project");
+                        String description = value(project, "description", "No description provided.");
+                        String slug = value(project, "slug", "");
+                        String author = value(project, "author", "Community");
+                        String downloads = value(project, "downloads", "0");
+                        targetResults.add(projectCard(title, description, author, downloads, slug, type,
+                                value(project, "project_id", "")));
                     }
-                    if (hits.isEmpty()) results.add(label("No projects found. Try another search.", 13, MUTED));
-                    JPanel paging = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4)); paging.setOpaque(false);
-                    JButton previous = actionButton("Previous"); previous.setEnabled(searchOffset > 0);
-                    previous.addActionListener(e -> { searchOffset=Math.max(0,searchOffset-20); runSearch(currentSection); });
-                    JButton next = actionButton("Next"); next.setEnabled(hits.size()==20);
-                    next.addActionListener(e -> { searchOffset+=20; runSearch(currentSection); });
-                    paging.add(previous); paging.add(label("Page "+(searchOffset/20+1),11,MUTED)); paging.add(next);
-                    results.add(paging);
-                    results.revalidate(); results.repaint();
+                    if (hits.isEmpty()) targetResults.add(label("No projects found. Try another search.", 13, MUTED));
+                    JPanel paging = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+                    paging.setOpaque(false);
+                    JButton previous = actionButton("Previous");
+                    previous.setEnabled(offset > 0);
+                    previous.addActionListener(e -> {
+                        searchOffset = Math.max(0, offset - 20);
+                        runSearch(section);
+                    });
+                    JButton next = actionButton("Next");
+                    next.setEnabled(hits.size() == 20);
+                    next.addActionListener(e -> {
+                        searchOffset = offset + 20;
+                        runSearch(section);
+                    });
+                    paging.add(previous);
+                    paging.add(label("Page " + (offset / 20 + 1), 11, MUTED));
+                    paging.add(next);
+                    targetResults.add(paging);
+                    targetResults.revalidate();
+                    targetResults.repaint();
                     status.setText("  Loaded " + hits.size() + " projects from Modrinth");
                 });
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> {
-                    results.removeAll();
-                    results.setLayout(new BorderLayout());
-                    results.add(label("  Could not load projects: " + ex.getMessage(), 12, MUTED), BorderLayout.NORTH);
-                    results.revalidate(); results.repaint();
+                    if (requestId != searchRequestCounter.get() || results != targetResults) return;
+                    targetResults.removeAll();
+                    targetResults.setLayout(new BorderLayout());
+                    targetResults.add(label("  Could not load projects: " + ex.getMessage(), 12, MUTED), BorderLayout.NORTH);
+                    targetResults.revalidate();
+                    targetResults.repaint();
                     status.setText("  Modrinth search unavailable");
                 });
             }
@@ -377,17 +424,28 @@ public final class OverdriveLauncher {
             if(chosen==null)chosen=files.get(0).getAsJsonObject();
             String download=value(chosen,"url",""),filename=value(chosen,"filename","content.jar");
             if(download.isBlank()){error("Modrinth did not provide a download URL.");return;}
-            install.setEnabled(false);install.setText("Installing…");JsonObject finalChosen=chosen;
+            install.setEnabled(false);install.setText("Installing…");
+            String targetInstance = selectedInstance;
             CompletableFuture.runAsync(()->{
                 try{
+                    URI downloadUri = URI.create(download);
+                    if (!"https".equalsIgnoreCase(downloadUri.getScheme()) || downloadUri.getHost() == null)
+                        throw new IOException("Mod downloads must use a valid HTTPS URL.");
+                    if (!Path.of(filename).getFileName().toString().equals(filename)
+                            || filename.contains("/") || filename.contains("\\") || filename.equals(".") || filename.equals(".."))
+                        throw new IOException("Unsafe file name from project metadata.");
                     String folder=switch(type){case "resourcepack"->"resourcepacks";case "shader"->"shaderpacks";default->"mods";};
-                    Path destination=ROOT.resolve("instances").resolve(safeName(selectedInstance)).resolve(folder);
+                    Path destination=ROOT.resolve("instances").resolve(safeName(targetInstance)).resolve(folder).normalize();
                     Files.createDirectories(destination);
-                    if(!Path.of(filename).getFileName().toString().equals(filename))throw new IOException("Unsafe file name from project metadata.");
-                    HttpRequest req=HttpRequest.newBuilder(URI.create(download)).timeout(Duration.ofMinutes(2)).header("User-Agent","OGBONEX/Overdrive/0.1.0").GET().build();
-                    HttpResponse<Path> res=HTTP.send(req,HttpResponse.BodyHandlers.ofFile(destination.resolve(filename)));
-                    if(res.statusCode()!=200)throw new IOException("Download failed with HTTP "+res.statusCode());
-                    SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");status.setText("  Installed "+filename+" into "+selectedInstance);});
+                    Path output = destination.resolve(filename).normalize();
+                    if (!output.startsWith(destination)) throw new IOException("Unsafe download destination.");
+                    HttpRequest req=HttpRequest.newBuilder(downloadUri).timeout(Duration.ofMinutes(2)).header("User-Agent","OGBONEX/Overdrive/0.1.0").GET().build();
+                    HttpResponse<Path> res=HTTP.send(req,HttpResponse.BodyHandlers.ofFile(output));
+                    if(res.statusCode()!=200) {
+                        Files.deleteIfExists(output);
+                        throw new IOException("Download failed with HTTP "+res.statusCode());
+                    }
+                    SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");status.setText("  Installed "+filename+" into "+targetInstance);});
                 }catch(Exception ex){SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");error("Install failed: "+ex.getMessage());});}
             });
         });
