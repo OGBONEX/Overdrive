@@ -2,25 +2,32 @@
 
 ## Launcher
 
-The launcher reads Mojang's official version_manifest_v2.json at runtime. Instance creation and the Modrinth game-version filter show official Minecraft Java releases from 1.20 onward, including the newest release present in Mojang's manifest. Older versions and snapshots are not offered by the normal instance selector. The launcher validates the selected version before creating an instance.
+The launcher reads Mojang's official version manifest at runtime. It discovers official releases from Minecraft 1.20 onward and checks Fabric Meta before offering Fabric installation. Discovery and Fabric installation do not by themselves mean the OverDrive client mod supports that game version.
 
-Fabric installation checks Fabric Meta for a published loader for the selected Minecraft version before running the official Fabric installer. Fabric installation is only available where Fabric publishes a compatible loader.
+## Version-specific OverDrive client builds
 
-This is version discovery, instance configuration, and Fabric profile installation. It does not mean every version has been launched or smoke-tested. Native game launch still requires an authenticated Minecraft session.
+The repository now has separate Fabric Gradle targets for these obfuscated Minecraft releases:
 
-## OverDrive Fabric client
-
-Version-specific client build targets currently include:
-
-| Minecraft | Java | Mappings | Fabric API | Build target |
+| Minecraft | Java | Mappings | Fabric API | Gradle target |
 |---|---:|---|---|---|
 | 1.20.1 | 17 | Yarn 1.20.1+build.10 | 0.92.13+1.20.1 | client |
 | 1.20.4 | 17 | Yarn 1.20.4+build.3 | 0.97.3+1.20.4 | client-1.20.4 |
+| 1.20.5 | 21 | Yarn 1.20.5+build.1 | 0.97.8+1.20.5 | client-1.20.5 |
+| 1.20.6 | 21 | Yarn 1.20.6+build.3 | 0.100.8+1.20.6 | client-1.20.6 |
+| 1.21.1 | 21 | Yarn 1.21.1+build.3 | 0.116.19+1.21.1 | client-1.21.1 |
+| 1.21.4 | 21 | Yarn 1.21.4+build.8 | 0.119.4+1.21.4 | client-1.21.4 |
+| 1.21.5 | 21 | Yarn 1.21.5+build.1 | 0.128.2+1.21.5 | client-1.21.5 |
+| 1.21.8 | 21 | Yarn 1.21.8+build.1 | 0.136.1+1.21.8 | client-1.21.8 |
 
-The 1.20.4 target reuses the shared client source while compiling against its own Minecraft, mappings, Loader, and Fabric API dependencies. Each output JAR declares its exact Minecraft dependency. It must not be installed into another game version.
+The 1.20.4+ targets compile the shared client source with version-specific screen implementations where the Screen background-render API differs. Each JAR declares a strict Minecraft version dependency and is built as a separate artifact. Never install a JAR into a different game version.
 
-These are build targets, not a claim that every version is fully supported in live gameplay. A target is promoted to supported only after its build passes and it receives a launch smoke test. The current source is not yet ported to Minecraft 1.20.5 through 1.21.11 or 26.1 and newer.
+**Build targets are not yet equivalent to verified gameplay support.** CI must pass for each target, then the client must be launched in the corresponding Minecraft version and the account/skin/cape flows smoke-tested before the target is promoted to supported.
 
-Minecraft 26.1 introduced unobfuscated game code and requires Mojang mappings plus the non-remapping Loom plugin; older client JARs cannot simply be reused. The 26.1+ port therefore needs a separate source/build target and manual API and Mixin migration. Fabric documents the plugin split and mapping migration requirements in its official guides.
+## Remaining version family
 
-Long-term target: Minecraft Java 1.20 through the latest release, with separate version-specific builds and tested compatibility.
+Minecraft 1.21.11 and Minecraft 26.1+ require additional dedicated ports. Minecraft 1.21.11 is the final obfuscated release. Minecraft 26.1 and later are unobfuscated and require Mojang names, Java 25, the non-remapping Loom plugin, and a separate code migration. Fabric no longer maintains Yarn mappings for 26.1+. Do not reuse pre-26.1 JARs on the 26.x line.
+
+Official references:
+- Fabric Loom plugin IDs and version split: https://docs.fabricmc.net/develop/loom/
+- Fabric mapping migration: https://docs.fabricmc.net/develop/porting/mappings/
+- Fabric 26.1 migration notes: https://www.fabricmc.net/2026/03/14/261.html

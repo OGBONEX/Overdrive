@@ -1,13 +1,18 @@
 pluginManagement {
     repositories {
         maven { url = 'https://maven.fabricmc.net/' }
-        gradlePluginPortal()
         mavenCentral()
+        gradlePluginPortal()
     }
 }
-
 rootProject.name = 'overdrive'
 include 'client'
 include 'client-1.20.4'
+include 'client-1.20.5'
+include 'client-1.20.6'
+include 'client-1.21.1'
+include 'client-1.21.4'
+include 'client-1.21.5'
+include 'client-1.21.8'
 include 'launcher'
 include 'paper-plugin'

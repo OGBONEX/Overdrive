@@ -14,36 +14,67 @@ permissions:
 
 jobs:
   build:
-    name: Build Fabric client ports (1.20.1 and 1.20.4)
+    name: Build version-specific Fabric clients
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.0'
-
-      - name: Build version-specific clients
-        run: gradle :client:build :client-1.20.4:build --no-daemon
-
-      - name: Upload Minecraft 1.20.1 client JAR
+      - name: Build all obfuscated-version ports
+        run: gradle :client:build :client-1.20.4:build :client-1.20.5:build :client-1.20.6:build :client-1.21.1:build :client-1.21.4:build :client-1.21.5:build :client-1.21.8:build --no-daemon
+      - name: Upload Minecraft 1.20.1
         uses: actions/upload-artifact@v4
         with:
           name: overdrive-client-minecraft-1.20.1
           path: client/build/libs/overdrive-client-0.1.0-alpha.jar
           if-no-files-found: error
-
-      - name: Upload Minecraft 1.20.4 client JAR
+      - name: Upload Minecraft 1.20.4
         uses: actions/upload-artifact@v4
         with:
           name: overdrive-client-minecraft-1.20.4
           path: client-1.20.4/build/libs/overdrive-client-1.20.4-0.1.0-alpha.jar
+          if-no-files-found: error
+      - name: Upload Minecraft 1.20.5
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-client-minecraft-1.20.5
+          path: client-1.20.5/build/libs/overdrive-client-1.20.5-0.1.0-alpha.jar
+          if-no-files-found: error
+      - name: Upload Minecraft 1.20.6
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-client-minecraft-1.20.6
+          path: client-1.20.6/build/libs/overdrive-client-1.20.6-0.1.0-alpha.jar
+          if-no-files-found: error
+      - name: Upload Minecraft 1.21.1
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-client-minecraft-1.21.1
+          path: client-1.21.1/build/libs/overdrive-client-1.21.1-0.1.0-alpha.jar
+          if-no-files-found: error
+      - name: Upload Minecraft 1.21.4
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-client-minecraft-1.21.4
+          path: client-1.21.4/build/libs/overdrive-client-1.21.4-0.1.0-alpha.jar
+          if-no-files-found: error
+      - name: Upload Minecraft 1.21.5
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-client-minecraft-1.21.5
+          path: client-1.21.5/build/libs/overdrive-client-1.21.5-0.1.0-alpha.jar
+          if-no-files-found: error
+      - name: Upload Minecraft 1.21.8
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-client-minecraft-1.21.8
+          path: client-1.21.8/build/libs/overdrive-client-1.21.8-0.1.0-alpha.jar
           if-no-files-found: error
