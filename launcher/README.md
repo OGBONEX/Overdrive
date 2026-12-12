@@ -10,9 +10,9 @@ The generated installer is published as the GitHub Actions artifact overdrive-la
 
 ## Minecraft versions
 
-The launcher reads Mojang's official version manifest dynamically. Instance creation and the Modrinth version filter include official Minecraft Java releases from 1.20 onward. Fabric installation checks Fabric Meta for a compatible loader before running the official Fabric installer. Fabric installation availability depends on Fabric publishing a loader for the selected Minecraft version.
+The launcher reads Mojang's official version manifest dynamically. Instance creation and the Modrinth version filter include official Minecraft Java releases from 1.20 onward. Fabric installation checks Fabric Meta for a compatible loader before running the official Fabric installer.
 
-This does not mean the OverDrive Fabric client mod itself is already ported to every Minecraft release. The current client source is still a Minecraft 1.20.1 build. Each later Minecraft version needs a compatible client build and API/mixin port before its OverDrive JAR can be marked supported. The launcher must not install the 1.20.1 JAR into a different Minecraft version.
+The OverDrive Fabric client is built separately for each Minecraft version. Current build targets are 1.20.1 and 1.20.4. The client is not yet ported to every release shown in the launcher; do not install a client JAR into a different Minecraft version. See docs/version-support.md for the exact build matrix and remaining ports.
 
 ## Accounts and authentication
 
@@ -42,6 +42,6 @@ Requires JDK 25 and Gradle:
 
 ## Current implementation status
 
-Implemented: desktop UI, Modrinth search API integration, project cards that open the canonical Modrinth page, local instance creation, per-instance folder structure, official Minecraft version discovery, Fabric loader availability checks, automatic launcher update checking, staged updates for packaged distributions, Microsoft device-code authentication and Minecraft Java entitlement/profile validation, and OverDrive account sign-in.
+Implemented: desktop UI, Modrinth search API integration, project cards that open the canonical Modrinth page, local instance creation, per-instance folder structure, official Minecraft version discovery, Fabric loader availability checks, automatic launcher update checking, staged updates for packaged distributions, Microsoft device-code authentication and Minecraft Java entitlement/profile validation, OverDrive account sign-in, and separate Fabric client build targets for Minecraft 1.20.1 and 1.20.4.
 
-Not implemented yet: complete authenticated Minecraft game launching and end-to-end launch-session refresh/expiry handling. Microsoft sign-in is a working authentication foundation, but it is not yet connected to a native game-launch pipeline. The launcher does not bundle or redistribute Minecraft game files.
+Not implemented yet: complete authenticated Minecraft game launching and end-to-end launch-session refresh/expiry handling. Microsoft sign-in is an authentication foundation, but it is not yet connected to a native game-launch pipeline. Additional Fabric client ports and live gameplay smoke tests remain required.
