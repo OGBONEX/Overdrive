@@ -60,8 +60,8 @@ final class LauncherSettingsPanel extends JPanel {
                 note("Leave Java executable blank to use the Java runtime selected by the launcher.")
         )));
         tabs.addTab("Accounts", scroll(form(
-                note("Microsoft account sign-in is not available in this build."),
-                note("When implemented, sign-in will use Microsoft's official authentication flow. Never enter your Microsoft password into this settings page.")
+                note("Minecraft sign-in is available from the Accounts page. Set the Microsoft application client ID there, then use the official device-code flow."),
+                note("OverDrive account sign-in is separate and is used for shared skins and capes. Never enter your Microsoft password into OverDrive.")
         )));
         tabs.addTab("Updates", scroll(form(
                 row("Update preferences", checkUpdates),
