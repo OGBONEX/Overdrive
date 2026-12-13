@@ -20,7 +20,7 @@ The repository now has separate Fabric Gradle targets for these obfuscated Minec
 | 1.21.8 | 21 | Yarn 1.21.8+build.1 | 0.136.1+1.21.8 | client-1.21.8 |
 | 1.21.11 | 21 | Yarn 1.21.11+build.4 | 0.141.7+1.21.11 | client-1.21.11 |
 
-The 1.20.4+ targets compile the shared client source with version-specific screen implementations where the Screen background-render API differs. Each JAR declares a strict Minecraft version dependency and is built as a separate artifact. Never install a JAR into a different game version.
+The 1.20.4+ targets use version-specific screen implementations where the Screen background-render API differs. The 1.21.11 target also uses its newer `SkinTextures`/asset-info API and a separate texture registration path; older player texture mixins are excluded from that target. Each JAR declares a strict Minecraft version dependency and is built as a separate artifact. Never install a JAR into a different game version.
 
 **Build targets are not yet equivalent to verified gameplay support.** CI must pass for each target, then the client must be launched in the corresponding Minecraft version and the account/skin/cape flows smoke-tested before the target is promoted to supported.
 
