@@ -14,9 +14,11 @@ public final class OverdriveClient implements ClientModInitializer {
     public static final Identifier IDENTITY_CHANNEL = Identifier.tryParse("overdrive:identity");
     private static boolean ticketRequested;
     private static int ticketRetryDelayTicks;
+    private static long observedSessionRevision;
 
     @Override
     public void onInitializeClient() {
+        observedSessionRevision = OverdriveIdentity.sessionRevision();
         ClientPlayNetworking.registerGlobalReceiver(IDENTITY_CHANNEL, (client, handler, buf, responseSender) -> {
             try {
                 String kind = buf.readString(32);
@@ -41,6 +43,12 @@ public final class OverdriveClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            long currentSessionRevision = OverdriveIdentity.sessionRevision();
+            if (currentSessionRevision != observedSessionRevision) {
+                observedSessionRevision = currentSessionRevision;
+                ticketRequested = false;
+                ticketRetryDelayTicks = 0;
+            }
             if (client.getNetworkHandler() == null) {
                 ticketRequested = false;
                 ticketRetryDelayTicks = 0;

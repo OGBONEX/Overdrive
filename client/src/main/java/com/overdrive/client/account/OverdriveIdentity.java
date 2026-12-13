@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class OverdriveIdentity {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
@@ -20,6 +21,7 @@ public final class OverdriveIdentity {
             System.getenv().getOrDefault("OVERDRIVE_API_URL", "http://127.0.0.1:8080"));
     private static volatile String token;
     private static volatile String username;
+    private static final AtomicLong SESSION_REVISION = new AtomicLong();
 
     public static CompletableFuture<String> signIn(String serviceUrl, String accountName, String password) {
         return CompletableFuture.supplyAsync(() -> {
@@ -41,6 +43,8 @@ public final class OverdriveIdentity {
                 baseUrl = normalized;
                 token = result.get("accessToken").getAsString();
                 username = result.getAsJsonObject("player").get("username").getAsString();
+                clearServerIdentities();
+                SESSION_REVISION.incrementAndGet();
                 return "Signed in as " + username + ". Join a server with the OverDrive Paper plugin to share your identity.";
             } catch (Exception ex) {
                 throw new java.util.concurrent.CompletionException(ex);
@@ -68,7 +72,9 @@ public final class OverdriveIdentity {
         token = null;
         username = null;
         clearServerIdentities();
+        SESSION_REVISION.incrementAndGet();
     }
+    public static long sessionRevision() { return SESSION_REVISION.get(); }
     public static boolean isSignedIn() { return token != null && !token.isBlank(); }
     public static String username() { return username == null ? "" : username; }
     public static String baseUrl() { return baseUrl; }
