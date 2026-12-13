@@ -13,6 +13,7 @@ dependencies {
 def sharedClientSources = layout.buildDirectory.dir('generated/sharedClientSources')
 tasks.register('copySharedClientSources', Sync) {
     from(rootProject.file('client/src/main/java')) {
+        exclude 'com/overdrive/client/OverdriveClient.java'
         exclude 'com/overdrive/client/gui/OverdriveTitleScreen.java'
         exclude 'com/overdrive/client/gui/OverdriveAccountScreen.java'
         exclude 'com/overdrive/client/account/OverdriveTextures.java'
