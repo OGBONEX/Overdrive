@@ -10,12 +10,14 @@ Separate Fabric Gradle targets are configured for the following releases:
 
 | Minecraft | Java | Mappings | Fabric API | Gradle target |
 |---|---:|---|---|---|
+| 1.20 | 17 | Yarn 1.20+build.1 | 0.83.0+1.20 | client-1.20 |
 | 1.20.1 | 17 | Yarn 1.20.1+build.10 | 0.92.13+1.20.1 | client |
 | 1.20.2 | 17 | Yarn 1.20.2+build.1 | 0.91.6+1.20.2 | client-1.20.2 |
 | 1.20.3 | 17 | Yarn 1.20.3+build.1 | 0.91.1+1.20.3 | client-1.20.3 |
 | 1.20.4 | 17 | Yarn 1.20.4+build.3 | 0.97.3+1.20.4 | client-1.20.4 |
 | 1.20.5 | 21 | Yarn 1.20.5+build.1 | 0.97.8+1.20.5 | client-1.20.5 |
 | 1.20.6 | 21 | Yarn 1.20.6+build.3 | 0.100.8+1.20.6 | client-1.20.6 |
+| 1.21 | 21 | Yarn 1.21+build.2 | 0.102.0+1.21 | client-1.21 |
 | 1.21.1 | 21 | Yarn 1.21.1+build.3 | 0.116.19+1.21.1 | client-1.21.1 |
 | 1.21.2 | 21 | Yarn 1.21.2+build.1 | 0.106.1+1.21.2 | client-1.21.2 |
 | 1.21.3 | 21 | Yarn 1.21.3+build.1 | 0.114.1+1.21.3 | client-1.21.3 |
