@@ -16,9 +16,6 @@ public record OverdriveIdentityPayload(String kind, String first, String second,
         if (kind == null || first == null || second == null || third == null) {
             throw new IllegalArgumentException("Identity payload fields cannot be null.");
         }
-        if (!kind.equals("auth") && !kind.equals("identity") && !kind.equals("remove")) {
-            throw new IllegalArgumentException("Unsupported OverDrive identity message.");
-        }
     }
 
     private static OverdriveIdentityPayload read(RegistryByteBuf buf) {
@@ -30,7 +27,7 @@ public record OverdriveIdentityPayload(String kind, String first, String second,
         if ("auth".equals(kind) || "remove".equals(kind)) {
             return new OverdriveIdentityPayload(kind, first, "", "");
         }
-        throw new IllegalArgumentException("Unsupported OverDrive identity message.");
+        return new OverdriveIdentityPayload(kind, first, "", "");
     }
 
     private void write(RegistryByteBuf buf) {
