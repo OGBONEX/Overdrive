@@ -10,6 +10,7 @@ allprojects {
     version = rootProject.version
 
     repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
         mavenCentral()
     }
 }
