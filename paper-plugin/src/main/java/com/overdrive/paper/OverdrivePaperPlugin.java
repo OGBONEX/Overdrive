@@ -4,6 +4,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 
@@ -17,11 +21,14 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMessageListener {
+public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMessageListener, Listener {
     private static final String CHANNEL = "overdrive:identity";
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+    private final Map<UUID, Identity> verifiedIdentities = new ConcurrentHashMap<>();
     private String backendUrl;
 
     @Override
@@ -33,6 +40,7 @@ public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMess
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        getServer().getPluginManager().registerEvents(this, this);
         getServer().getMessenger().registerIncomingPluginChannel(this, CHANNEL, this);
         getServer().getMessenger().registerOutgoingPluginChannel(this, CHANNEL);
         getLogger().info("OverDrive identity bridge enabled. Backend: " + backendUrl);
@@ -40,13 +48,14 @@ public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMess
 
     @Override
     public void onDisable() {
+        verifiedIdentities.clear();
         getServer().getMessenger().unregisterIncomingPluginChannel(this);
         getServer().getMessenger().unregisterOutgoingPluginChannel(this);
     }
 
     @Override
     public void onPluginMessageReceived(String channel, Player sender, byte[] message) {
-        if (!CHANNEL.equals(channel) || message.length > 2048) return;
+        if (!CHANNEL.equals(channel) || sender == null || message.length > 2048) return;
         String type;
         String ticket;
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
@@ -62,15 +71,43 @@ public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMess
         final String accountName = sender.getName();
         java.util.concurrent.CompletableFuture.supplyAsync(() -> validateTicket(receivedTicket))
                 .thenAccept(identity -> {
-                    if (identity == null) return;
-                    Bukkit.getScheduler().runTask(this, () -> {
-                        Player current = Bukkit.getPlayer(minecraftId);
-                        if (current == null || !current.isOnline()) return;
-                        byte[] payload = encodeIdentity(minecraftId, identity.id, identity.username);
-                        for (Player viewer : Bukkit.getOnlinePlayers()) viewer.sendPluginMessage(this, CHANNEL, payload);
-                        getLogger().fine("Verified OverDrive account " + identity.username + " for " + accountName);
-                    });
+                    if (identity == null || !isEnabled()) return;
+                    try {
+                        Bukkit.getScheduler().runTask(this, () -> {
+                            if (!isEnabled()) return;
+                            Player current = Bukkit.getPlayer(minecraftId);
+                            if (current == null || !current.isOnline()) return;
+
+                            verifiedIdentities.put(minecraftId, identity);
+                            byte[] newIdentity = encodeIdentity(minecraftId, identity.id, identity.username);
+                            for (Player viewer : Bukkit.getOnlinePlayers()) {
+                                viewer.sendPluginMessage(this, CHANNEL, newIdentity);
+                            }
+
+                            // A player joining later also needs the identities of players already online.
+                            for (Map.Entry<UUID, Identity> entry : verifiedIdentities.entrySet()) {
+                                if (entry.getKey().equals(minecraftId)) continue;
+                                current.sendPluginMessage(this, CHANNEL,
+                                        encodeIdentity(entry.getKey(), entry.getValue().id, entry.getValue().username));
+                            }
+                            getLogger().fine("Verified OverDrive account " + identity.username + " for " + accountName);
+                        });
+                    } catch (IllegalPluginAccessException ignored) {
+                        // The plugin was disabled while the backend request was in flight.
+                    }
                 });
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        UUID minecraftId = event.getPlayer().getUniqueId();
+        if (verifiedIdentities.remove(minecraftId) == null) return;
+        byte[] removal = encodeRemoval(minecraftId);
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            if (!viewer.getUniqueId().equals(minecraftId)) {
+                viewer.sendPluginMessage(this, CHANNEL, removal);
+            }
+        }
     }
 
     private Identity validateTicket(String ticket) {
@@ -106,6 +143,18 @@ public final class OverdrivePaperPlugin extends JavaPlugin implements PluginMess
         }
     }
 
+    private byte[] encodeRemoval(UUID minecraftId) {
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (DataOutputStream out = new DataOutputStream(bytes)) {
+                writeString(out, "remove");
+                writeString(out, minecraftId.toString());
+            }
+            return bytes.toByteArray();
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
 
     private static String readString(DataInputStream in) throws java.io.IOException {
         int length = 0;

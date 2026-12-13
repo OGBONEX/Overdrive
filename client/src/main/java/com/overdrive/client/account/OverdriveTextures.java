@@ -91,6 +91,17 @@ public final class OverdriveTextures {
     public static Identifier skin(UUID playerId) { return SKINS.get(playerId); }
     public static Identifier cape(UUID playerId) { return CAPES.get(playerId); }
 
+    public static void remove(UUID playerId) {
+        LOADING.remove(playerId);
+        Identifier skin = SKINS.remove(playerId);
+        Identifier cape = CAPES.remove(playerId);
+        MinecraftClient client = MinecraftClient.getInstance();
+        client.execute(() -> {
+            if (skin != null) client.getTextureManager().destroyTexture(skin);
+            if (cape != null) client.getTextureManager().destroyTexture(cape);
+        });
+    }
+
     public static void clear() {
         GENERATION.incrementAndGet();
         LOADING.clear();

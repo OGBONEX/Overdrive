@@ -82,6 +82,14 @@ public final class OverdriveIdentity {
         } catch (IllegalArgumentException ignored) { }
     }
 
+    public static void removeServerIdentity(String minecraftId) {
+        try {
+            UUID minecraftUuid = UUID.fromString(minecraftId);
+            IDENTITIES.remove(minecraftUuid);
+            OverdriveTextures.remove(minecraftUuid);
+        } catch (IllegalArgumentException ignored) { }
+    }
+
     public static void clearServerIdentities() {
         IDENTITIES.clear();
         OverdriveTextures.clear();

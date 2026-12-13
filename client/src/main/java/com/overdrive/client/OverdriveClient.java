@@ -20,11 +20,15 @@ public final class OverdriveClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(IDENTITY_CHANNEL, (client, handler, buf, responseSender) -> {
             try {
                 String kind = buf.readString(32);
-                if (!"identity".equals(kind)) return;
-                String minecraftId = buf.readString(36);
-                String overdriveId = buf.readString(36);
-                String username = buf.readString(32);
-                client.execute(() -> OverdriveIdentity.recordServerIdentity(minecraftId, overdriveId, username));
+                if ("identity".equals(kind)) {
+                    String minecraftId = buf.readString(36);
+                    String overdriveId = buf.readString(36);
+                    String username = buf.readString(32);
+                    client.execute(() -> OverdriveIdentity.recordServerIdentity(minecraftId, overdriveId, username));
+                } else if ("remove".equals(kind)) {
+                    String minecraftId = buf.readString(36);
+                    client.execute(() -> OverdriveIdentity.removeServerIdentity(minecraftId));
+                }
             } catch (RuntimeException ignored) {
                 // Ignore malformed or oversized identity messages from a server.
             }
