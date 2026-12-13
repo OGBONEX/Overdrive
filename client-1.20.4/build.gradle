@@ -26,7 +26,6 @@ sourceSets {
     }
 }
 tasks.named('compileJava') { dependsOn tasks.named('copySharedClientSources') }
-tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn tasks.named('copySharedClientSources') }
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') {
@@ -39,6 +38,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
     withSourcesJar()
 }
+tasks.named('sourcesJar') { dependsOn tasks.named('copySharedClientSources') }
 tasks.withType(JavaCompile).configureEach {
     options.release = 17
     options.encoding = 'UTF-8'
