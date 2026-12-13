@@ -40,7 +40,7 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
     withSourcesJar()
 }
-tasks.named('sourcesJar') { dependsOn tasks.named('copySharedClientSources') }
+tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn tasks.named('copySharedClientSources') }
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
