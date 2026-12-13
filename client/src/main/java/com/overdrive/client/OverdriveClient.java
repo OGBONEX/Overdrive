@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.util.Identifier;
 
 public final class OverdriveClient implements ClientModInitializer {
-    public static final Identifier IDENTITY_CHANNEL = new Identifier("overdrive", "identity");
+    public static final Identifier IDENTITY_CHANNEL = Identifier.tryParse("overdrive:identity");
     private static boolean ticketRequested;
     private static int ticketRetryDelayTicks;
 
