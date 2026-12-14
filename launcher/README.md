@@ -26,6 +26,6 @@ Requires JDK 25 and Gradle:
 
 ## Current implementation status
 
-Implemented: desktop UI, Modrinth search, local instances, official version discovery, Fabric availability checks, launcher update checks, Microsoft device-code authentication and Minecraft Java entitlement/profile validation, OverDrive account sign-in, and version-specific client build targets listed in docs/version-support.md.
+Implemented: desktop UI, Modrinth search, local instances, instance ZIP backup export, official version discovery, Fabric availability checks, launcher update checks, Microsoft device-code authentication and Minecraft Java entitlement/profile validation, OverDrive account sign-in, and version-specific client build targets listed in docs/version-support.md.
 
 Still outstanding: complete authenticated native Minecraft game launching, token refresh/expiry handling, 1.21.11 and 26.x client ports, and live gameplay smoke tests for the online skins/capes system.
