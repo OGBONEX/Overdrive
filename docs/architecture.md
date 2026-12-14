@@ -36,3 +36,8 @@ The Paper companion caches verified mappings for the current server session, sen
 ## Launcher auto-updates
 
 The backend can publish one current launcher distribution through environment-configured metadata. The launcher requires HTTPS, checks the archive SHA-256, rejects unsafe ZIP paths and oversized archives, stages the extracted distribution, and restarts through an OS-specific helper. The feed must be configured and the launcher must be installed from its packaged distribution.
+
+
+## Optional Discord Rich Presence
+
+The Fabric client exposes a separate optional Discord RPC entrypoint. It connects to Discord's local IPC endpoint and periodically publishes only the generic activity title and whether the player is in a menu or in-game. It never publishes server addresses, world names, coordinates, chat, or OverDrive/Microsoft credentials. The feature is disabled unless a valid Discord Application ID is supplied through `OVERDRIVE_DISCORD_APP_ID` or the `overdrive.discord.appId` JVM property. The worker is daemonized and reconnects in the background so Discord availability cannot block client ticks.
