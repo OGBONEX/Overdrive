@@ -29,3 +29,8 @@ Requires JDK 25 and Gradle:
 Implemented: desktop UI, Modrinth search, local instances, instance ZIP backup export, official version discovery, Fabric availability checks, automatic and manual launcher update checks with SHA-256 verification and staged Windows app-image replacement, instance backup import/export, Microsoft device-code authentication and Minecraft Java entitlement/profile validation, OverDrive account sign-in, and version-specific client build targets listed in docs/version-support.md.
 
 Still outstanding: complete authenticated native Minecraft game launching, token refresh/expiry handling, 1.21.11 and 26.x client ports, and live gameplay smoke tests for the online skins/capes system.
+
+
+## Discord Rich Presence
+
+The launcher connects to the Discord desktop client using local IPC and uses application ID `1577832070099509268`. Its activity follows the current launcher page, including Discover, Mods, Modpacks, Resource Packs, Shaders, My Library, Instances, Accounts, Player, and Settings. Active searches temporarily show `Searching {section}` and the search term. Discord must be running on the same computer. This is optional and does not affect launcher operation.

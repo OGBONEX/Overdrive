@@ -50,6 +50,7 @@ public final class OverdriveLauncher {
     private String selectedInstance = "Default";
     private JTextField search;
     private JPanel results;
+    private final LauncherDiscordPresence discordPresence = new LauncherDiscordPresence();
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new OverdriveLauncher().show());
@@ -57,6 +58,8 @@ public final class OverdriveLauncher {
 
     private void show() {
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() { @Override public void windowClosed(WindowEvent e) { discordPresence.close(); } });
+        discordPresence.start();
         frame.setMinimumSize(new Dimension(1050, 680));
         frame.setSize(1240, 800);
         frame.setLocationRelativeTo(null);
@@ -124,6 +127,7 @@ public final class OverdriveLauncher {
     private void openPage(String name) {
         searchRequestCounter.incrementAndGet();
         page = name;
+        discordPresence.setPage(name);
         if (sidebarPanel != null) { frame.remove(sidebarPanel); sidebarPanel = sidebar(); frame.add(sidebarPanel, BorderLayout.WEST); }
         content.removeAll();
         JPanel top = new JPanel(new BorderLayout(12, 10));
@@ -276,6 +280,7 @@ public final class OverdriveLauncher {
         final String sortChoice = String.valueOf(sortFilter.getSelectedItem());
         final int offset = searchOffset;
         currentSection = section;
+        discordPresence.setSearching(section, query);
 
         targetResults.removeAll();
         targetResults.setLayout(new BorderLayout());
@@ -349,6 +354,7 @@ public final class OverdriveLauncher {
                     targetResults.revalidate();
                     targetResults.repaint();
                     status.setText("  Loaded " + hits.size() + " projects from Modrinth");
+                    discordPresence.setPage(section);
                 });
             } catch (Exception ex) {
                 SwingUtilities.invokeLater(() -> {
@@ -359,6 +365,7 @@ public final class OverdriveLauncher {
                     targetResults.revalidate();
                     targetResults.repaint();
                     status.setText("  Modrinth search unavailable");
+                    discordPresence.setPage(section);
                 });
             }
         });
