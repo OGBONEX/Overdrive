@@ -525,7 +525,7 @@ public final class OverdriveLauncher {
         chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("OverDrive ZIP backup (*.zip)", "zip"));
         if (chooser.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
         Path archive = chooser.getSelectedFile().toPath();
-        String suggested = archive.getFileName().toString().replaceFirst("(?i)\.zip$", "").replaceFirst("-overdrive-backup$", "");
+        String suggested = archive.getFileName().toString().replaceFirst("(?i)\\.zip$", "").replaceFirst("-overdrive-backup$", "");
         JTextField name = new JTextField(safeName(suggested), 22);
         if (JOptionPane.showConfirmDialog(frame, new Object[]{"New instance name", name}, "Import backup", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
         String instanceName = name.getText().trim();
