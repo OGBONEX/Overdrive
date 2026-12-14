@@ -1,0 +1,36 @@
+name: GitHub Actions runner diagnostic
+
+on:
+  push:
+    branches:
+      - 'feature/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-runner:
+    name: Test Ubuntu hosted runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Confirm runner allocation
+        run: |
+          echo "Ubuntu hosted runner started successfully."
+          uname -a
+          echo "Runner: $RUNNER_NAME"
+          echo "OS: $RUNNER_OS"
+
+  windows-runner:
+    name: Test Windows hosted runner
+    runs-on: windows-2022
+    timeout-minutes: 2
+    steps:
+      - name: Confirm runner allocation
+        shell: pwsh
+        run: |
+          Write-Host "Windows hosted runner started successfully."
+          Write-Host "Runner: $env:RUNNER_NAME"
+          Write-Host "OS: $env:RUNNER_OS"
+          Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion
