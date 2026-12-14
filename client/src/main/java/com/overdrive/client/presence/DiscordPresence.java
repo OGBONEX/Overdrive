@@ -10,6 +10,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
 import java.nio.ByteBuffer;
@@ -24,9 +27,14 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Optional Discord Rich Presence. Only a generic menu/game state is published. */
+/**
+ * Optional Discord Rich Presence. Server information is shared only when enabled
+ * in the local configuration. No world name, chat, coordinates, or account data is sent.
+ */
 public final class DiscordPresence implements ClientModInitializer {
-    private static final AtomicReference<String> STATE = new AtomicReference<>("In menus");
+    private static final String DEFAULT_APPLICATION_ID = "1577832070099509268";
+    private static final AtomicReference<PresenceSnapshot> SNAPSHOT =
+            new AtomicReference<>(new PresenceSnapshot("OVERDRIVE", "In menus", "overdrive_logo", "OVERDRIVE"));
     private static final String APPLICATION_ID = configuredApplicationId();
     private static final PresenceConfig CONFIG = loadConfig();
 
@@ -34,13 +42,42 @@ public final class DiscordPresence implements ClientModInitializer {
     public void onInitializeClient() {
         if (!CONFIG.enabled || APPLICATION_ID == null) {
             if (APPLICATION_ID == null) {
-                System.err.println("[OverDrive] Discord RPC is disabled. Set OVERDRIVE_DISCORD_APP_ID.");
+                System.err.println("[OverDrive] Discord RPC is disabled: invalid Application ID.");
             }
             return;
         }
 
-        ClientTickEvents.END_CLIENT_TICK.register(client ->
-                STATE.set(client.player == null ? CONFIG.menuState : CONFIG.gameState));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            Object server = invokeNoArgs(client, "getCurrentServerEntry");
+            if (server == null) server = invokeNoArgs(client, "getCurrentServer");
+
+            if (server != null) {
+                String name = firstText(server, "name", "getName", "serverName");
+                String address = firstText(server, "address", "ip", "getAddress", "getIp");
+                if (name == null || name.isBlank()) name = address == null ? "Multiplayer" : address;
+                String version = minecraftVersion();
+                String state = CONFIG.shareServerAddress && address != null
+                        ? "Minecraft " + version + " • " + address
+                        : "Minecraft " + version;
+                SNAPSHOT.set(new PresenceSnapshot(
+                        limited("Playing " + name, 128),
+                        limited(state, 128),
+                        CONFIG.serverIconAsset,
+                        limited(name, 128)));
+            } else if (isSingleplayer(client)) {
+                SNAPSHOT.set(new PresenceSnapshot(
+                        "Playing Singleplayer",
+                        "Minecraft " + minecraftVersion(),
+                        CONFIG.singleplayerIconAsset,
+                        "Singleplayer"));
+            } else {
+                SNAPSHOT.set(new PresenceSnapshot(
+                        CONFIG.menuState,
+                        "Minecraft " + minecraftVersion(),
+                        CONFIG.menuIconAsset,
+                        "OVERDRIVE"));
+            }
+        });
 
         Thread worker = new Thread(this::runIpcLoop, "OverDrive-Discord-RPC");
         worker.setDaemon(true);
@@ -50,7 +87,8 @@ public final class DiscordPresence implements ClientModInitializer {
     private static String configuredApplicationId() {
         String id = System.getProperty("overdrive.discord.appId");
         if (id == null || id.isBlank()) id = System.getenv("OVERDRIVE_DISCORD_APP_ID");
-        return id != null && id.matches("[0-9]{17,20}") ? id : null;
+        if (id == null || id.isBlank()) id = DEFAULT_APPLICATION_ID;
+        return id.matches("[0-9]{17,20}") ? id : null;
     }
 
     private static PresenceConfig loadConfig() {
@@ -64,9 +102,11 @@ public final class DiscordPresence implements ClientModInitializer {
             } else {
                 Files.createDirectories(file.getParent());
                 properties.setProperty("enabled", "true");
-                properties.setProperty("details", "Playing OVERDRIVE");
+                properties.setProperty("shareServerAddress", "true");
                 properties.setProperty("menuState", "In menus");
-                properties.setProperty("gameState", "In game");
+                properties.setProperty("serverIconAsset", "server_icon");
+                properties.setProperty("singleplayerIconAsset", "singleplayer");
+                properties.setProperty("menuIconAsset", "overdrive_logo");
                 try (OutputStream output = Files.newOutputStream(file)) {
                     properties.store(output, "OVERDRIVE Discord Rich Presence settings");
                 }
@@ -77,16 +117,81 @@ public final class DiscordPresence implements ClientModInitializer {
 
         return new PresenceConfig(
                 Boolean.parseBoolean(properties.getProperty("enabled", "true")),
-                safeText(properties.getProperty("details", "Playing OVERDRIVE"), "Playing OVERDRIVE"),
+                Boolean.parseBoolean(properties.getProperty("shareServerAddress", "true")),
                 safeText(properties.getProperty("menuState", "In menus"), "In menus"),
-                safeText(properties.getProperty("gameState", "In game"), "In game"));
+                safeAsset(properties.getProperty("serverIconAsset", "server_icon"), "server_icon"),
+                safeAsset(properties.getProperty("singleplayerIconAsset", "singleplayer"), "singleplayer"),
+                safeAsset(properties.getProperty("menuIconAsset", "overdrive_logo"), "overdrive_logo"));
     }
 
     private static String safeText(String value, String fallback) {
         if (value == null || value.isBlank()) return fallback;
         String cleaned = value.replace("\\", " ").replace("\"", "'")
                 .replace("\r", " ").replace("\n", " ").trim();
-        return cleaned.length() > 120 ? cleaned.substring(0, 120) : cleaned;
+        return limited(cleaned, 120);
+    }
+
+    private static String safeAsset(String value, String fallback) {
+        if (value == null || !value.matches("[a-zA-Z0-9_-]{1,64}")) return fallback;
+        return value;
+    }
+
+    private static String limited(String value, int max) {
+        if (value == null) return "";
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    private static boolean isSingleplayer(Object client) {
+        Object result = invokeNoArgs(client, "isInSingleplayer");
+        return Boolean.TRUE.equals(result);
+    }
+
+    private static String minecraftVersion() {
+        try {
+            Class<?> shared = Class.forName("net.minecraft.SharedConstants");
+            Object gameVersion = shared.getMethod("getGameVersion").invoke(null);
+            Object name = invokeNoArgs(gameVersion, "getName");
+            if (name != null) return name.toString();
+        } catch (ReflectiveOperationException ignored) { }
+        String version = System.getProperty("minecraft.version");
+        return version == null || version.isBlank() ? "Java Edition" : version;
+    }
+
+    private static Object invokeNoArgs(Object target, String methodName) {
+        if (target == null) return null;
+        try {
+            Method method = target.getClass().getMethod(methodName);
+            return method.invoke(target);
+        } catch (ReflectiveOperationException ignored) {
+            return null;
+        }
+    }
+
+    private static String firstText(Object target, String... candidates) {
+        if (target == null) return null;
+        for (String candidate : candidates) {
+            Object value = invokeNoArgs(target, candidate);
+            if (value instanceof CharSequence text && !text.toString().isBlank()) return text.toString();
+            value = readField(target, candidate);
+            if (value instanceof CharSequence text && !text.toString().isBlank()) return text.toString();
+        }
+        return null;
+    }
+
+    private static Object readField(Object target, String name) {
+        if (target == null) return null;
+        Class<?> type = target.getClass();
+        while (type != null) {
+            try {
+                Field field = type.getDeclaredField(name);
+                if (Modifier.isStatic(field.getModifiers())) return null;
+                if (!field.trySetAccessible()) return null;
+                return field.get(target);
+            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                type = type.getSuperclass();
+            }
+        }
+        return null;
     }
 
     private void runIpcLoop() {
@@ -103,11 +208,14 @@ public final class DiscordPresence implements ClientModInitializer {
                 reader.start();
 
                 while (!Thread.currentThread().isInterrupted() && active.isAlive()) {
+                    PresenceSnapshot snapshot = SNAPSHOT.get();
                     String activity = "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":"
                             + ProcessHandle.current().pid()
-                            + ",\"activity\":{\"details\":\"" + jsonEscape(CONFIG.details)
-                            + "\",\"state\":\"" + jsonEscape(STATE.get())
-                            + "\",\"type\":0}},\"nonce\":\"" + UUID.randomUUID() + "\"}";
+                            + ",\"activity\":{\"details\":\"" + jsonEscape(snapshot.details)
+                            + "\",\"state\":\"" + jsonEscape(snapshot.state)
+                            + "\",\"assets\":{\"large_image\":\"" + jsonEscape(snapshot.largeImage)
+                            + "\",\"large_text\":\"" + jsonEscape(snapshot.largeText)
+                            + "\"},\"type\":0}},\"nonce\":\"" + UUID.randomUUID() + "\"}";
                     active.send(1, activity);
                     Thread.sleep(15_000L);
                 }
@@ -187,7 +295,9 @@ public final class DiscordPresence implements ClientModInitializer {
         throw last == null ? new IOException("Discord IPC socket unavailable") : last;
     }
 
-    private record PresenceConfig(boolean enabled, String details, String menuState, String gameState) { }
+    private record PresenceConfig(boolean enabled, boolean shareServerAddress, String menuState,
+                                  String serverIconAsset, String singleplayerIconAsset, String menuIconAsset) { }
+    private record PresenceSnapshot(String details, String state, String largeImage, String largeText) { }
     private record Frame(int opcode, String payload) { }
 
     private static final class IpcConnection implements Closeable {
