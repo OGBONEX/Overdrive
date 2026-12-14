@@ -61,6 +61,16 @@ jobs:
           Add-Content $env:GITHUB_PATH (Join-Path $wix.FullName 'bin')
       - name: Build launcher application image
         run: gradle :launcher:installDist --no-daemon
+      - name: Build Windows app image for self-updates
+        shell: pwsh
+        run: |
+          $inputDir = 'launcher/build/install/launcher/lib'
+          $mainJar = Get-ChildItem $inputDir -Filter 'launcher-*.jar' | Select-Object -First 1
+          if ($null -eq $mainJar) { throw 'Launcher main JAR was not produced.' }
+          New-Item -ItemType Directory -Force -Path 'launcher/build/app-image' | Out-Null
+          New-Item -ItemType Directory -Force -Path 'launcher/build/installer' | Out-Null
+          jpackage --type app-image --input $inputDir --dest 'launcher/build/app-image' --name OverDrive --app-version 0.1.0 --vendor OGBONEX --description 'OverDrive Minecraft Java Launcher' --main-jar $mainJar.Name --main-class com.overdrive.launcher.OverdriveLauncher
+          Compress-Archive -Path 'launcher/build/app-image/OverDrive' -DestinationPath 'launcher/build/installer/overdrive-launcher-windows-app-image.zip' -Force
       - name: Create Windows installer
         shell: pwsh
         run: |
@@ -74,4 +84,10 @@ jobs:
         with:
           name: overdrive-launcher-windows-exe
           path: launcher/build/installer/*.exe
+          if-no-files-found: error
+      - name: Upload Windows self-update package
+        uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-launcher-windows-update-zip
+          path: launcher/build/installer/overdrive-launcher-windows-app-image.zip
           if-no-files-found: error
