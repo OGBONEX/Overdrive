@@ -15,6 +15,7 @@ import java.nio.file.*;
 import java.security.MessageDigest;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 import java.time.Duration;
 import java.util.*;
 import java.util.List;
@@ -457,21 +458,66 @@ public final class OverdriveLauncher {
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JPanel panel=new JPanel(new GridLayout(0,1,8,8));panel.setBackground(BG);
         JButton mods=actionButton("Open mods folder"), packs=actionButton("Open resource packs folder"), shaders=actionButton("Open shader packs folder");
-        JButton importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), installFabric=actionButton("Install Fabric"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
+        JButton importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), installFabric=actionButton("Install Fabric"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
         mods.addActionListener(e->openPath(folder.resolve("mods")));
         packs.addActionListener(e->openPath(folder.resolve("resourcepacks")));
         shaders.addActionListener(e->openPath(folder.resolve("shaderpacks")));
         importFile.addActionListener(e->importIntoInstance(instance));
         importPack.addActionListener(e->importMrpack(instance));
         installFabric.addActionListener(e->installFabric(instance));
+        exportBackup.addActionListener(e->exportInstanceBackup(instance));
         launch.addActionListener(e->error("Minecraft launching requires an authenticated Minecraft account. Local profiles are launcher profiles only; Microsoft sign-in is not included in this build."));
         delete.addActionListener(e->{if(instance.equals("Default")){error("The Default instance cannot be deleted.");return;}
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
             }});
-        for(JButton b:List.of(mods,packs,shaders,importFile,importPack,installFabric,launch,delete))panel.add(b);
+        for(JButton b:List.of(mods,packs,shaders,importFile,importPack,installFabric,exportBackup,launch,delete))panel.add(b);
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
+    private void exportInstanceBackup(String instance) {
+        Path source = ROOT.resolve("instances").resolve(safeName(instance)).toAbsolutePath().normalize();
+        if (!Files.isDirectory(source)) { error("Instance folder does not exist."); return; }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Export " + instance + " backup");
+        chooser.setSelectedFile(Path.of(safeName(instance) + "-overdrive-backup.zip").toFile());
+        if (chooser.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+        Path destination = chooser.getSelectedFile().toPath().toAbsolutePath().normalize();
+        if (!destination.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip"))
+            destination = destination.resolveSibling(destination.getFileName() + ".zip");
+        if (destination.startsWith(source)) { error("Choose a backup location outside the instance folder."); return; }
+        Path output = destination;
+        status.setText("  Exporting " + instance + " backup…");
+        CompletableFuture.runAsync(() -> {
+            Path temporary = output.resolveSibling(output.getFileName() + ".tmp");
+            try {
+                Files.createDirectories(output.getParent());
+                try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(temporary))) {
+                    try (var paths = Files.walk(source)) {
+                        for (Path file : paths.filter(Files::isRegularFile).sorted().toList()) {
+                            if (Files.isSymbolicLink(file)) continue;
+                            Path relative = source.relativize(file).normalize();
+                            if (relative.isAbsolute() || relative.startsWith(".."))
+                                throw new IOException("Instance contains an unsafe file path.");
+                            String entryName = relative.toString().replace(java.io.File.separatorChar, '/');
+                            zip.putNextEntry(new ZipEntry(entryName));
+                            try (var input = Files.newInputStream(file)) { input.transferTo(zip); }
+                            zip.closeEntry();
+                        }
+                    }
+                }
+                try {
+                    Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException ignored) {
+                    Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING);
+                }
+                SwingUtilities.invokeLater(() -> status.setText("  Backup exported: " + output));
+            } catch (Exception ex) {
+                try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
+                SwingUtilities.invokeLater(() -> error("Could not export instance backup: " + ex.getMessage()));
+            }
+        });
+    }
+
     private void importIntoInstance(String instance){
         JFileChooser chooser=new JFileChooser();if(chooser.showOpenDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
         Path source=chooser.getSelectedFile().toPath();String name=source.getFileName().toString().toLowerCase(Locale.ROOT);
