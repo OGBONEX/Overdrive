@@ -54,7 +54,7 @@ public final class DiscordPresence implements ClientModInitializer {
             IpcConnection connection = null;
             try {
                 connection = connect();
-                connection.send(0, "{\\"v\\":1,\\"client_id\\":\\"" + APPLICATION_ID + "\\"}");
+                connection.send(0, "{\"v\":1,\"client_id\":\"" + APPLICATION_ID + "\"}");
                 connection.awaitReady();
                 IpcConnection active = connection;
                 Thread reader = new Thread(active::readLoop, "OverDrive-Discord-RPC-Reader");
@@ -62,11 +62,11 @@ public final class DiscordPresence implements ClientModInitializer {
                 reader.start();
 
                 while (!Thread.currentThread().isInterrupted() && active.isAlive()) {
-                    String activity = "{\\"cmd\\":\\"SET_ACTIVITY\\",\\"args\\":{\\"pid\\":"
+                    String activity = "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":"
                             + ProcessHandle.current().pid()
-                            + ",\\"activity\\":{\\"details\\":\\"Playing OVERDRIVE\\",\\"state\\":\\""
-                            + escape(STATE.get()) + "\\",\\"type\\":0}},\\"nonce\\":\\""
-                            + UUID.randomUUID() + "\\"}";
+                            + ",\"activity\":{\"details\":\"Playing OVERDRIVE\",\"state\":\""
+                            + escape(STATE.get()) + "\",\"type\":0}},\"nonce\":\""
+                            + UUID.randomUUID() + "\"}";
                     active.send(1, activity);
                     Thread.sleep(15_000L);
                 }
@@ -85,7 +85,7 @@ public final class DiscordPresence implements ClientModInitializer {
     }
 
     private static String escape(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+        return value.replace("\", "\\\").replace("\"", "\\"")
                 .replace("\n", " ").replace("\r", " ");
     }
 
@@ -95,7 +95,7 @@ public final class DiscordPresence implements ClientModInitializer {
             for (int i = 0; i < 10; i++) {
                 RandomAccessFile pipe = null;
                 try {
-                    pipe = new RandomAccessFile("\\\\?\\\\pipe\\\\discord-ipc-" + i, "rw");
+                    pipe = new RandomAccessFile("\\\\?\\pipe\\discord-ipc-" + i, "rw");
                     RandomAccessFile connectedPipe = pipe;
                     InputStream input = new InputStream() {
                         @Override public int read() throws IOException { return connectedPipe.read(); }
@@ -170,8 +170,8 @@ public final class DiscordPresence implements ClientModInitializer {
                 if (frame.opcode == 3) {
                     send(4, frame.payload);
                 } else if (frame.opcode == 1) {
-                    if (frame.payload.contains("\\"evt\\":\\"READY\\"")) return;
-                    if (frame.payload.contains("\\"evt\\":\\"ERROR\\""))
+                    if (frame.payload.contains("\"evt\":\"READY\"")) return;
+                    if (frame.payload.contains("\"evt\":\"ERROR\""))
                         throw new IOException("Discord rejected the RPC handshake.");
                 } else if (frame.opcode == 2) {
                     throw new IOException("Discord closed the RPC connection.");
@@ -198,7 +198,7 @@ public final class DiscordPresence implements ClientModInitializer {
                 while (alive.get()) {
                     Frame frame = readFrame();
                     if (frame.opcode == 3) send(4, frame.payload);
-                    else if (frame.opcode == 2 || frame.payload.contains("\\"evt\\":\\"ERROR\\"")) break;
+                    else if (frame.opcode == 2 || frame.payload.contains("\"evt\":\"ERROR\"")) break;
                 }
             } catch (IOException ignored) {
                 // A closed Discord client is handled by the reconnect loop.
