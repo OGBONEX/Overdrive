@@ -4,7 +4,7 @@ A standalone Minecraft Java launcher with a Modrinth-inspired workflow and visua
 
 ## Windows installer
 
-The Windows CI job packages the launcher as a per-user Windows installer (OverDrive-0.1.0.exe) using the JDK jpackage tool. The installer bundles its Java runtime, creates Start Menu and optional desktop shortcuts, and does not require the user to install Java separately. The installer is not code-signed yet, so Windows may show an unknown-publisher warning.
+The Windows CI job packages the launcher as a per-user Windows installer (OverDrive-0.1.0.exe) using the JDK jpackage tool. The installer bundles its Java runtime, creates Start Menu and optional desktop shortcuts, and does not require the user to install Java separately. The installer is not code-signed yet, so Windows may show an unknown-publisher warning. CI also publishes a Windows app-image ZIP for the in-app updater; the update feed must point to that ZIP and provide its SHA-256 digest.
 
 ## Minecraft versions
 
@@ -26,6 +26,6 @@ Requires JDK 25 and Gradle:
 
 ## Current implementation status
 
-Implemented: desktop UI, Modrinth search, local instances, instance ZIP backup export, official version discovery, Fabric availability checks, launcher update checks, Microsoft device-code authentication and Minecraft Java entitlement/profile validation, OverDrive account sign-in, and version-specific client build targets listed in docs/version-support.md.
+Implemented: desktop UI, Modrinth search, local instances, instance ZIP backup export, official version discovery, Fabric availability checks, automatic and manual launcher update checks with SHA-256 verification and staged Windows app-image replacement, instance backup import/export, Microsoft device-code authentication and Minecraft Java entitlement/profile validation, OverDrive account sign-in, and version-specific client build targets listed in docs/version-support.md.
 
 Still outstanding: complete authenticated native Minecraft game launching, token refresh/expiry handling, 1.21.11 and 26.x client ports, and live gameplay smoke tests for the online skins/capes system.
