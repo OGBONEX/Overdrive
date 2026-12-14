@@ -177,22 +177,26 @@ final class LauncherUpdater {
 
     private static Path createRestartScript(Path target,Path staged)throws IOException {
         long pid=ProcessHandle.current().pid();
-        Path script=UPDATE_DIR.resolve(isWindows()?"apply-update.bat":"apply-update.sh");
+        Path script=UPDATE_DIR.resolve(isWindows()?"apply-update.ps1":"apply-update.sh");
         String t=target.toAbsolutePath().toString(), s=staged.toAbsolutePath().toString(), backup=t+".old";
         if(isWindows()) {
-            String body="@echo off\r\n:wait\r\n tasklist /FI \"PID eq "+pid+"\" | find \""+pid+"\" >nul\r\nif not errorlevel 1 (timeout /t 1 >nul & goto wait)\r\n"
-                    +"if exist \""+backup+"\" rmdir /s /q \""+backup+"\"\r\n"
-                    +"move \""+t+"\" \""+backup+"\" >nul\r\n"
-                    +"move \""+s+"\" \""+t+"\" >nul\r\n"
-                    +"start \"\" \""+t+"\\bin\\launcher.bat\"\r\n"
-                    +"rmdir /s /q \""+backup+"\"\r\n";
+            String launcher=Files.isRegularFile(staged.resolve("OverDrive.exe"))?"OverDrive.exe":"bin\\launcher.bat";
+            String body="$ErrorActionPreference = 'Stop'\r\n"
+                    +"while (Get-Process -Id "+pid+" -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 500 }\r\n"
+                    +"$target = '"+powershellQuote(t)+"'\r\n$staged = '"+powershellQuote(s)+"'\r\n$backup = '"+powershellQuote(backup)+"'\r\n"
+                    +"if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }\r\n"
+                    +"Move-Item -LiteralPath $target -Destination $backup\r\n"
+                    +"try { Move-Item -LiteralPath $staged -Destination $target } catch { Move-Item -LiteralPath $backup -Destination $target; throw }\r\n"
+                    +"Start-Process -FilePath (Join-Path $target '"+powershellQuote(launcher)+"')\r\n"
+                    +"Start-Sleep -Seconds 2\r\nif (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }\r\n";
             Files.writeString(script,body);
         } else {
+            String launcher=t+"/bin/launcher";
             String body="#!/bin/sh\nwhile kill -0 "+pid+" 2>/dev/null; do sleep 1; done\n"
                     +"rm -rf "+shellQuote(backup)+"\n"
                     +"mv "+shellQuote(t)+" "+shellQuote(backup)+"\n"
-                    +"mv "+shellQuote(s)+" "+shellQuote(t)+"\n"
-                    +"nohup "+shellQuote(t+"/bin/launcher")+" >/dev/null 2>&1 &\n"
+                    +"if ! mv "+shellQuote(s)+" "+shellQuote(t)+"; then mv "+shellQuote(backup)+" "+shellQuote(t)+"; exit 1; fi\n"
+                    +"nohup "+shellQuote(launcher)+" >/dev/null 2>&1 &\n"
                     +"rm -rf "+shellQuote(backup)+"\n";
             Files.writeString(script,body);
             script.toFile().setExecutable(true);
@@ -200,8 +204,10 @@ final class LauncherUpdater {
         return script;
     }
 
+    private static String powershellQuote(String value){return value.replace("'","''");}
+
     private static void launchScript(Path script)throws IOException {
-        if(isWindows()) new ProcessBuilder("cmd","/c","start","",script.toString()).start();
+        if(isWindows()) new ProcessBuilder("powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",script.toString()).start();
         else new ProcessBuilder("sh","-c","nohup "+shellQuote(script.toString())+" >/dev/null 2>&1 &").start();
     }
     private static String shellQuote(String value){return "'"+value.replace("'","'\\''")+"'";}
