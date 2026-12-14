@@ -459,7 +459,8 @@ public final class OverdriveLauncher {
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JPanel panel=new JPanel(new GridLayout(0,1,8,8));panel.setBackground(BG);
         JButton mods=actionButton("Open mods folder"), packs=actionButton("Open resource packs folder"), shaders=actionButton("Open shader packs folder");
-        JButton importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), importBackup=actionButton("Import backup as new instance…"), installFabric=actionButton("Install Fabric"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
+        JButton duplicate=actionButton("Duplicate instance…"), importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), importBackup=actionButton("Import backup as new instance…"), installFabric=actionButton("Install Fabric"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
+        duplicate.addActionListener(e->duplicateInstance(instance));
         mods.addActionListener(e->openPath(folder.resolve("mods")));
         packs.addActionListener(e->openPath(folder.resolve("resourcepacks")));
         shaders.addActionListener(e->openPath(folder.resolve("shaderpacks")));
@@ -473,9 +474,66 @@ public final class OverdriveLauncher {
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
             }});
-        for(JButton b:List.of(mods,packs,shaders,importFile,importPack,importBackup,installFabric,exportBackup,launch,delete))panel.add(b);
+        for(JButton b:List.of(duplicate,mods,packs,shaders,importFile,importPack,importBackup,installFabric,exportBackup,launch,delete))panel.add(b);
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
+    private void duplicateInstance(String sourceName) {
+        Path instances = ROOT.resolve("instances").toAbsolutePath().normalize();
+        Path source = instances.resolve(safeName(sourceName)).normalize();
+        if (!source.startsWith(instances) || !Files.isDirectory(source)) {
+            error("The source instance folder is missing or invalid.");
+            return;
+        }
+        JTextField name = new JTextField(sourceName + " Copy", 22);
+        if (JOptionPane.showConfirmDialog(frame, new Object[]{"New instance name", name},
+                "Duplicate instance", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        String folderName = safeName(name.getText().trim());
+        if (folderName.isBlank() || folderName.equals(".") || folderName.equals("..")) {
+            error("Enter a valid instance name.");
+            return;
+        }
+        Path destination = instances.resolve(folderName).normalize();
+        if (!destination.startsWith(instances) || Files.exists(destination)) {
+            error("An instance with that name already exists.");
+            return;
+        }
+        Path staging = instances.resolve("." + folderName + ".copy-" + UUID.randomUUID()).normalize();
+        status.setText("  Duplicating " + sourceName + "…");
+        CompletableFuture.runAsync(() -> {
+            try {
+                Files.createDirectories(staging);
+                try (var walk = Files.walk(source)) {
+                    for (Path item : walk.sorted().toList()) {
+                        if (Files.isSymbolicLink(item)) continue;
+                        Path relative = source.relativize(item).normalize();
+                        if (relative.isAbsolute() || relative.startsWith(".."))
+                            throw new IOException("Instance contains an unsafe path.");
+                        Path target = staging.resolve(relative).normalize();
+                        if (!target.startsWith(staging)) throw new IOException("Instance contains an unsafe path.");
+                        if (Files.isDirectory(item, LinkOption.NOFOLLOW_LINKS)) {
+                            Files.createDirectories(target);
+                        } else if (Files.isRegularFile(item, LinkOption.NOFOLLOW_LINKS)) {
+                            Files.createDirectories(target.getParent());
+                            Files.copy(item, target, StandardCopyOption.COPY_ATTRIBUTES);
+                        }
+                    }
+                }
+                try {
+                    Files.move(staging, destination, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException ignored) {
+                    Files.move(staging, destination);
+                }
+                SwingUtilities.invokeLater(() -> {
+                    status.setText("  Instance duplicated: " + folderName);
+                    openPage("Instances");
+                });
+            } catch (Exception ex) {
+                try { deleteTree(staging); } catch (IOException ignored) { }
+                SwingUtilities.invokeLater(() -> error("Could not duplicate instance: " + ex.getMessage()));
+            }
+        });
+    }
+
     private void exportInstanceBackup(String instance) {
         Path source = ROOT.resolve("instances").resolve(safeName(instance)).toAbsolutePath().normalize();
         if (!Files.isDirectory(source)) { error("Instance folder does not exist."); return; }
