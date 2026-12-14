@@ -458,12 +458,13 @@ public final class OverdriveLauncher {
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JPanel panel=new JPanel(new GridLayout(0,1,8,8));panel.setBackground(BG);
         JButton mods=actionButton("Open mods folder"), packs=actionButton("Open resource packs folder"), shaders=actionButton("Open shader packs folder");
-        JButton importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), installFabric=actionButton("Install Fabric"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
+        JButton importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), importBackup=actionButton("Import backup as new instance…"), installFabric=actionButton("Install Fabric"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
         mods.addActionListener(e->openPath(folder.resolve("mods")));
         packs.addActionListener(e->openPath(folder.resolve("resourcepacks")));
         shaders.addActionListener(e->openPath(folder.resolve("shaderpacks")));
         importFile.addActionListener(e->importIntoInstance(instance));
         importPack.addActionListener(e->importMrpack(instance));
+        importBackup.addActionListener(e->importInstanceBackup());
         installFabric.addActionListener(e->installFabric(instance));
         exportBackup.addActionListener(e->exportInstanceBackup(instance));
         launch.addActionListener(e->error("Minecraft launching requires an authenticated Minecraft account. Local profiles are launcher profiles only; Microsoft sign-in is not included in this build."));
@@ -471,7 +472,7 @@ public final class OverdriveLauncher {
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
             }});
-        for(JButton b:List.of(mods,packs,shaders,importFile,importPack,installFabric,exportBackup,launch,delete))panel.add(b);
+        for(JButton b:List.of(mods,packs,shaders,importFile,importPack,importBackup,installFabric,exportBackup,launch,delete))panel.add(b);
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
     private void exportInstanceBackup(String instance) {
@@ -514,6 +515,76 @@ public final class OverdriveLauncher {
             } catch (Exception ex) {
                 try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
                 SwingUtilities.invokeLater(() -> error("Could not export instance backup: " + ex.getMessage()));
+            }
+        });
+    }
+
+    private void importInstanceBackup() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Choose an OverDrive instance backup");
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("OverDrive ZIP backup (*.zip)", "zip"));
+        if (chooser.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+        Path archive = chooser.getSelectedFile().toPath();
+        String suggested = archive.getFileName().toString().replaceFirst("(?i)\.zip$", "").replaceFirst("-overdrive-backup$", "");
+        JTextField name = new JTextField(safeName(suggested), 22);
+        if (JOptionPane.showConfirmDialog(frame, new Object[]{"New instance name", name}, "Import backup", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        String instanceName = name.getText().trim();
+        if (instanceName.isBlank()) { error("Enter a name for the imported instance."); return; }
+        String folderName = safeName(instanceName);
+        if (folderName.isBlank() || folderName.equals(".") || folderName.equals("..")) { error("That instance name is not valid."); return; }
+        Path instances = ROOT.resolve("instances").toAbsolutePath().normalize();
+        Path destination = instances.resolve(folderName).normalize();
+        if (!destination.startsWith(instances) || Files.exists(destination)) { error("An instance with that name already exists."); return; }
+        Path staging = instances.resolve("." + folderName + ".import-" + UUID.randomUUID()).normalize();
+        status.setText("  Importing instance backup…");
+        CompletableFuture.runAsync(() -> {
+            try {
+                Files.createDirectories(staging);
+                long total = 0;
+                int entries = 0;
+                try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(archive))) {
+                    ZipEntry entry;
+                    while ((entry = zip.getNextEntry()) != null) {
+                        if (++entries > 20000) throw new IOException("Backup contains too many files.");
+                        String entryName = entry.getName();
+                        if (entryName.isBlank() || entryName.startsWith("/") || entryName.startsWith("\\") || entryName.contains("\\") || entryName.matches("^[A-Za-z]:.*"))
+                            throw new IOException("Backup contains an unsafe file path.");
+                        Path relative = Path.of(entryName).normalize();
+                        if (relative.isAbsolute() || relative.startsWith("..")) throw new IOException("Backup contains an unsafe file path.");
+                        Path output = staging.resolve(relative).normalize();
+                        if (!output.startsWith(staging)) throw new IOException("Backup contains an unsafe file path.");
+                        if (entry.isDirectory()) Files.createDirectories(output);
+                        else {
+                            Files.createDirectories(output.getParent());
+                            try (var out = Files.newOutputStream(output, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+                                byte[] buffer = new byte[8192];
+                                int count;
+                                while ((count = zip.read(buffer)) != -1) {
+                                    total += count;
+                                    if (total > 1_000_000_000L) throw new IOException("Backup exceeds the 1 GB expanded-size limit.");
+                                    out.write(buffer, 0, count);
+                                }
+                            }
+                        }
+                        zip.closeEntry();
+                    }
+                }
+                Path metadataPath = staging.resolve("instance.json");
+                if (!Files.isRegularFile(metadataPath) || Files.size(metadataPath) > 100_000)
+                    throw new IOException("This ZIP is not a valid OverDrive instance backup.");
+                JsonObject metadata = JsonParser.parseString(Files.readString(metadataPath)).getAsJsonObject();
+                metadata.addProperty("name", instanceName);
+                Files.writeString(metadataPath, metadata.toString());
+                try { Files.move(staging, destination, StandardCopyOption.ATOMIC_MOVE); }
+                catch (AtomicMoveNotSupportedException ignored) { Files.move(staging, destination); }
+                SwingUtilities.invokeLater(() -> {
+                    selectedInstance = folderName;
+                    status.setText("  Imported instance backup: " + folderName);
+                    openPage("Instances");
+                });
+            } catch (Exception ex) {
+                try { deleteTree(staging); } catch (IOException ignored) { }
+                SwingUtilities.invokeLater(() -> error("Could not import instance backup: " + ex.getMessage()));
             }
         });
     }
