@@ -8,6 +8,11 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+
+concurrency:
+  group: launcher-build-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -79,11 +84,17 @@ jobs:
           if ($null -eq $mainJar) { throw 'Launcher main JAR was not produced.' }
           New-Item -ItemType Directory -Force -Path 'launcher/build/installer' | Out-Null
           jpackage --type exe --input $inputDir --dest 'launcher/build/installer' --name OverDrive --app-version 0.1.0 --vendor OGBONEX --description 'OverDrive Minecraft Java Launcher' --main-jar $mainJar.Name --main-class com.overdrive.launcher.OverdriveLauncher --win-menu --win-shortcut --win-dir-chooser --win-per-user-install --win-upgrade-uuid 7f5b90b1-6d6d-4b2d-8c2d-83a53c62d84a
+          $installer = Get-ChildItem 'launcher/build/installer' -Filter '*.exe' | Select-Object -First 1
+          if ($null -eq $installer) { throw 'jpackage did not produce a Windows installer.' }
+          $digest = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -NoNewline -Path ($installer.FullName + '.sha256') -Value ($digest + '  ' + $installer.Name)
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: overdrive-launcher-windows-exe
-          path: launcher/build/installer/*.exe
+          path: |
+            launcher/build/installer/*.exe
+            launcher/build/installer/*.sha256
           if-no-files-found: error
       - name: Upload Windows self-update package
         uses: actions/upload-artifact@v4

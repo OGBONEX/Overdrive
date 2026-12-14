@@ -4,7 +4,7 @@ A standalone Minecraft Java launcher with a Modrinth-inspired workflow and visua
 
 ## Windows installer
 
-The Windows CI job packages the launcher as a per-user Windows installer (OverDrive-0.1.0.exe) using the JDK jpackage tool. The installer bundles its Java runtime, creates Start Menu and optional desktop shortcuts, and does not require the user to install Java separately. The installer is not code-signed yet, so Windows may show an unknown-publisher warning. CI also publishes a Windows app-image ZIP for the in-app updater; the update feed must point to that ZIP and provide its SHA-256 digest. CI also publishes a Windows app-image ZIP for the in-app updater; the update feed must point to that ZIP and provide its SHA-256 digest.
+The Windows CI job packages the launcher as a per-user Windows installer (OverDrive-0.1.0.exe) using the JDK jpackage tool. The installer bundles its Java runtime, creates Start Menu and optional desktop shortcuts, and does not require the user to install Java separately. The installer is not code-signed yet, so Windows may show an unknown-publisher warning. CI also publishes a Windows app-image ZIP for the in-app updater; the update feed must point to that ZIP and provide its SHA-256 digest. The installer artifact includes a `.sha256` checksum file. You can start a fresh package build manually from the GitHub Actions **Launcher build** workflow using **Run workflow**.
 
 ## Minecraft versions
 
