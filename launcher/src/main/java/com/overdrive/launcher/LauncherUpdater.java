@@ -146,7 +146,7 @@ final class LauncherUpdater {
             while((entry=in.getNextEntry())!=null) {
                 if(++entries>20000) throw new IOException("Update archive contains too many entries.");
                 String name=entry.getName();
-                if(name.isBlank() || name.startsWith("/") || name.startsWith("\\\\") || name.contains("\\\\") || name.matches("^[A-Za-z]:.*"))
+                if(name.isBlank() || name.startsWith("/") || name.startsWith("\\") || name.contains("\\") || name.matches("^[A-Za-z]:.*"))
                     throw new IOException("Unsafe path in update archive.");
                 Path relative=Path.of(name).normalize();
                 if(relative.isAbsolute() || relative.startsWith("..")) throw new IOException("Unsafe path in update archive.");
