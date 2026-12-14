@@ -35,3 +35,8 @@ The repository includes an optional `paper-plugin/` companion for servers that w
 ## Launcher updates
 
 The launcher checks the configured OverDrive service's `/v1/launcher/latest` endpoint. Configure `OVERDRIVE_LAUNCHER_VERSION`, `OVERDRIVE_LAUNCHER_URL`, `OVERDRIVE_LAUNCHER_SHA256`, and optionally `OVERDRIVE_LAUNCHER_NOTES` on the backend. Publish the Gradle launcher distribution ZIP over HTTPS and set the exact SHA-256 digest. The launcher verifies the download before staging a restart update. Automatic updating requires the packaged distribution and a deployed update feed; it does not work when running from an IDE.
+
+
+## Discord Rich Presence configuration
+
+When a Discord Application ID is configured, the Fabric client creates `config/overdrive-discord.properties` on first launch. Edit `enabled`, `details`, `menuState`, and `gameState` to customize the activity or disable it without removing the application ID. Set `OVERDRIVE_DISCORD_APP_ID` in the environment or pass `-Doverdrive.discord.appId=...` to the Java process. Presence publishes only a generic menu/game state; it does not expose server addresses or world details.

@@ -9,7 +9,8 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "com.overdrive.client.OverdriveClient"
+      "com.overdrive.client.OverdriveClient",
+      "com.overdrive.client.presence.DiscordPresence"
     ]
   },
   "mixins": [
