@@ -459,8 +459,7 @@ public final class OverdriveLauncher {
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JPanel panel=new JPanel(new GridLayout(0,1,8,8));panel.setBackground(BG);
         JButton mods=actionButton("Open mods folder"), packs=actionButton("Open resource packs folder"), shaders=actionButton("Open shader packs folder");
-        JButton diagnose=actionButton("Diagnose / repair…"), duplicate=actionButton("Duplicate instance…"), importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), importBackup=actionButton("Import backup as new instance…"), installFabric=actionButton("Install Fabric"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
-        diagnose.addActionListener(e->diagnoseInstance(instance));
+        JButton duplicate=actionButton("Duplicate instance…"), importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), importBackup=actionButton("Import backup as new instance…"), installFabric=actionButton("Install Fabric"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
         duplicate.addActionListener(e->duplicateInstance(instance));
         mods.addActionListener(e->openPath(folder.resolve("mods")));
         packs.addActionListener(e->openPath(folder.resolve("resourcepacks")));
@@ -475,76 +474,9 @@ public final class OverdriveLauncher {
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
             }});
-        for(JButton b:List.of(diagnose,duplicate,mods,packs,shaders,importFile,importPack,importBackup,installFabric,exportBackup,launch,delete))panel.add(b);
+        for(JButton b:List.of(duplicate,mods,packs,shaders,importFile,importPack,importBackup,installFabric,exportBackup,launch,delete))panel.add(b);
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
-    private void diagnoseInstance(String instance) {
-        Path instances = ROOT.resolve("instances").toAbsolutePath().normalize();
-        Path folder = instances.resolve(safeName(instance)).normalize();
-        if (!folder.startsWith(instances) || !Files.isDirectory(folder, LinkOption.NOFOLLOW_LINKS)
-                || Files.isSymbolicLink(folder)) {
-            error("The instance folder is missing, unsafe, or is a symbolic link.");
-            return;
-        }
-
-        List<Path> missingFolders = new ArrayList<>();
-        List<String> findings = new ArrayList<>();
-        for (String name : List.of("mods", "config", "resourcepacks", "shaderpacks", "minecraft")) {
-            Path expected = folder.resolve(name);
-            if (Files.isSymbolicLink(expected)) findings.add("Unsafe symbolic link: " + name + " (not changed)");
-            else if (Files.exists(expected, LinkOption.NOFOLLOW_LINKS)) {
-                if (!Files.isDirectory(expected, LinkOption.NOFOLLOW_LINKS))
-                    findings.add("Expected folder is a file: " + name + " (not changed)");
-            } else {
-                missingFolders.add(expected);
-                findings.add("Missing folder: " + name);
-            }
-        }
-
-        Path metadata = folder.resolve("instance.json");
-        boolean metadataValid = false;
-        if (Files.isSymbolicLink(metadata)) findings.add("instance.json is a symbolic link (not changed)");
-        else if (!Files.isRegularFile(metadata, LinkOption.NOFOLLOW_LINKS))
-            findings.add("Missing instance.json metadata (not recreated automatically)");
-        else {
-            try {
-                if (Files.size(metadata) > 100_000) throw new IOException("metadata file is unexpectedly large");
-                JsonObject json = JsonParser.parseString(Files.readString(metadata)).getAsJsonObject();
-                if (!json.has("name") || !json.get("name").isJsonPrimitive()
-                        || !json.has("gameVersion") || !json.get("gameVersion").isJsonPrimitive())
-                    findings.add("instance.json is missing required name/gameVersion fields");
-                else { metadataValid = true; findings.add("Instance metadata: valid"); }
-            } catch (Exception ex) {
-                findings.add("instance.json cannot be read: " + ex.getMessage() + " (not overwritten)");
-            }
-        }
-        if (findings.isEmpty()) findings.add("No issues found.");
-        String report = String.join("\n", findings);
-        if (missingFolders.isEmpty()) {
-            JOptionPane.showMessageDialog(frame, report, "Instance diagnostics — " + instance, JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        int choice = JOptionPane.showConfirmDialog(frame,
-                report + "\n\nCreate only the missing standard folders? Existing files and metadata will not be changed.",
-                "Instance diagnostics — " + instance, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (choice != JOptionPane.YES_OPTION) return;
-        try {
-            for (Path path : missingFolders) {
-                Path normalized = path.toAbsolutePath().normalize();
-                if (!normalized.startsWith(folder) || Files.exists(normalized, LinkOption.NOFOLLOW_LINKS))
-                    throw new IOException("An expected folder changed during repair; no further changes were made.");
-                Files.createDirectory(normalized);
-            }
-            status.setText("  Repaired " + missingFolders.size() + " missing folder(s) in " + instance
-                    + (metadataValid ? "" : " — metadata still needs attention"));
-            JOptionPane.showMessageDialog(frame,
-                    "Created " + missingFolders.size() + " missing standard folder(s).\n"
-                            + "No existing files were deleted or overwritten.\n"
-                            + (metadataValid ? "Instance metadata is valid." : "Review the metadata warning above."),
-                    "Repair complete", JOptionPane.INFORMATION_MESSAGE);
-        } catch (IOException ex) { error("Repair stopped safely: " + ex.getMessage()); }
-    }
-
     private void duplicateInstance(String sourceName) {
         Path instances = ROOT.resolve("instances").toAbsolutePath().normalize();
         Path source = instances.resolve(safeName(sourceName)).normalize();

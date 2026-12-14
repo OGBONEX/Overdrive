@@ -35,10 +35,3 @@ The repository includes an optional `paper-plugin/` companion for servers that w
 ## Launcher updates
 
 The launcher checks the configured OverDrive service's `/v1/launcher/latest` endpoint. Configure `OVERDRIVE_LAUNCHER_VERSION`, `OVERDRIVE_LAUNCHER_URL`, `OVERDRIVE_LAUNCHER_SHA256`, and optionally `OVERDRIVE_LAUNCHER_NOTES` on the backend. Publish the Gradle launcher distribution ZIP over HTTPS and set the exact SHA-256 digest. The launcher verifies the download before staging a restart update. Automatic updating requires the packaged distribution and a deployed update feed; it does not work when running from an IDE.
-
-
-## Discord Rich Presence
-
-The Fabric client can optionally publish a small Discord activity. Create an application in the Discord Developer Portal, copy its **Application ID**, then set the environment variable `OVERDRIVE_DISCORD_APP_ID` before starting Minecraft. You can also pass `-Doverdrive.discord.appId=YOUR_APPLICATION_ID` to the Java process. If the ID is absent or invalid, Discord RPC stays disabled.
-
-Presence uses Discord's local IPC connection; it does not send server addresses, world names, coordinates, chat, or account credentials. Discord must be running on the same computer. The feature retries when Discord is unavailable and does not block game ticks.
