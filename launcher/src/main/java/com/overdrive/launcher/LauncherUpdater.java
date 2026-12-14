@@ -47,6 +47,11 @@ final class LauncherUpdater {
                     }
                     String latest=update.get("version").getAsString();
                     if(!latest.matches("[0-9A-Za-z.+_-]{1,64}")) throw new IOException("The update feed contains an invalid version string.");
+                    String expectedHash=update.get("sha256").getAsString();
+                    if(!expectedHash.matches("(?i)[a-f0-9]{64}")) throw new IOException("The update feed contains an invalid SHA-256 digest.");
+                    URI downloadUri=URI.create(update.get("downloadUrl").getAsString());
+                    if(!"https".equalsIgnoreCase(downloadUri.getScheme()) || downloadUri.getHost()==null || downloadUri.getUserInfo()!=null)
+                        throw new IOException("Update downloads must use a valid HTTPS URL.");
                     String current=OverdriveLauncher.class.getPackage().getImplementationVersion();
                     if(current==null||current.isBlank()) current="0.1.0-alpha";
                     if(compareVersions(latest,current)<=0) {
@@ -55,7 +60,7 @@ final class LauncherUpdater {
                     }
                     String notes=update.has("notes")?update.get("notes").getAsString():"A newer version is available.";
                     int choice=JOptionPane.showConfirmDialog(parent,"OverDrive "+latest+" is available.\n\n"+notes+"\n\nDownload and install now?","OverDrive update",JOptionPane.YES_NO_OPTION,JOptionPane.INFORMATION_MESSAGE);
-                    if(choice==JOptionPane.YES_OPTION) install(parent,latest,update.get("downloadUrl").getAsString(),update.get("sha256").getAsString());
+                    if(choice==JOptionPane.YES_OPTION) install(parent,latest,downloadUri.toString(),expectedHash);
                 } catch(Exception ex) {
                     if(!automatic) JOptionPane.showMessageDialog(parent,"Could not check updates: "+ex.getMessage(),"OverDrive updates",JOptionPane.ERROR_MESSAGE);
                 }
@@ -72,16 +77,27 @@ final class LauncherUpdater {
                     Files.createDirectories(UPDATE_DIR);
                     URI uri=URI.create(url);
                     if(!"https".equalsIgnoreCase(uri.getScheme())) throw new IOException("Update downloads must use HTTPS.");
-                    HttpRequest req=HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(3)).GET().build();
-                    HttpResponse<Path> response=HTTP.send(req,HttpResponse.BodyHandlers.ofFile(UPDATE_DIR.resolve("launcher-"+version+".zip")));
-                    if(response.statusCode()!=200||!"https".equalsIgnoreCase(response.uri().getScheme()))
+                    if(!version.matches("[0-9A-Za-z.+_-]{1,64}") || !expectedHash.matches("(?i)[a-f0-9]{64}"))
+                        throw new IOException("Invalid update metadata.");
+                    HttpRequest req=HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(3)).header("Accept","application/zip").GET().build();
+                    Path partial=UPDATE_DIR.resolve("launcher-"+version+".zip.part");
+                    archive=UPDATE_DIR.resolve("launcher-"+version+".zip");
+                    Files.deleteIfExists(partial);
+                    HttpResponse<Path> response=HTTP.send(req,HttpResponse.BodyHandlers.ofFile(partial));
+                    if(response.statusCode()!=200||!"https".equalsIgnoreCase(response.uri().getScheme())) {
+                        Files.deleteIfExists(partial);
                         throw new IOException("Update download failed (HTTP "+response.statusCode()+").");
-                    archive=response.body();
-                    if(Files.size(archive)>500L*1024*1024) throw new IOException("The update archive is larger than the 500 MB safety limit.");
+                    }
+                    if(Files.size(partial)>500L*1024*1024) throw new IOException("The update archive is larger than the 500 MB safety limit.");
                     MessageDigest digest=MessageDigest.getInstance("SHA-256");
-                    try(InputStream input=Files.newInputStream(archive)){byte[] buffer=new byte[8192];int count;while((count=input.read(buffer))!=-1)digest.update(buffer,0,count);}
+                    try(InputStream input=Files.newInputStream(partial)){byte[] buffer=new byte[8192];int count;while((count=input.read(buffer))!=-1)digest.update(buffer,0,count);}
                     String actual=hex(digest.digest());
-                    if(!actual.equalsIgnoreCase(expectedHash)) throw new IOException("The downloaded update failed SHA-256 verification.");
+                    if(!actual.equalsIgnoreCase(expectedHash)) {
+                        Files.deleteIfExists(partial);
+                        throw new IOException("The downloaded update failed SHA-256 verification.");
+                    }
+                    try { Files.move(partial,archive,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE); }
+                    catch(AtomicMoveNotSupportedException ignored) { Files.move(partial,archive,StandardCopyOption.REPLACE_EXISTING); }
                     Path staged=UPDATE_DIR.resolve("staged-"+version);
                     if(Files.exists(staged)) deleteTree(staged);
                     Files.createDirectories(staged);
@@ -116,21 +132,30 @@ final class LauncherUpdater {
             Path jar=Path.of(OverdriveLauncher.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toAbsolutePath();
             if(!jar.toString().toLowerCase(Locale.ROOT).endsWith(".jar")) return null;
             Path root=jar.getParent()==null?null:jar.getParent().getParent();
-            return root!=null&&Files.isDirectory(root.resolve("bin"))?root:null;
+            return root!=null && (Files.isRegularFile(root.resolve("OverDrive.exe"))
+                    || Files.isRegularFile(root.resolve("bin").resolve("launcher.bat"))
+                    || Files.isRegularFile(root.resolve("bin").resolve("launcher")))?root:null;
         } catch(Exception ex) { return null; }
     }
 
     private static void extractSafely(Path archive,Path target)throws IOException {
         long total=0;
+        int entries=0;
         try(ZipInputStream in=new ZipInputStream(Files.newInputStream(archive))) {
             ZipEntry entry;
             while((entry=in.getNextEntry())!=null) {
-                Path out=target.resolve(entry.getName()).normalize();
+                if(++entries>20000) throw new IOException("Update archive contains too many entries.");
+                String name=entry.getName();
+                if(name.isBlank() || name.startsWith("/") || name.startsWith("\\\\") || name.contains("\\\\") || name.matches("^[A-Za-z]:.*"))
+                    throw new IOException("Unsafe path in update archive.");
+                Path relative=Path.of(name).normalize();
+                if(relative.isAbsolute() || relative.startsWith("..")) throw new IOException("Unsafe path in update archive.");
+                Path out=target.resolve(relative).normalize();
                 if(!out.startsWith(target)) throw new IOException("Unsafe path in update archive.");
                 if(entry.isDirectory()) Files.createDirectories(out);
                 else {
                     Files.createDirectories(out.getParent());
-                    try(OutputStream output=Files.newOutputStream(out,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING)) {
+                    try(OutputStream output=Files.newOutputStream(out,StandardOpenOption.CREATE_NEW,StandardOpenOption.WRITE)) {
                         byte[] buffer=new byte[8192];int count;
                         while((count=in.read(buffer))!=-1){total+=count;if(total>500L*1024*1024)throw new IOException("Expanded update archive exceeds the 500 MB safety limit.");output.write(buffer,0,count);}
                     }
@@ -142,29 +167,36 @@ final class LauncherUpdater {
 
     private static Path findDistribution(Path staged)throws IOException {
         try(var paths=Files.walk(staged,5)) {
-            return paths.filter(Files::isDirectory).filter(p->Files.isRegularFile(p.resolve("bin").resolve(isWindows()?"launcher.bat":"launcher")))
+            return paths.filter(Files::isDirectory).filter(p ->
+                    Files.isRegularFile(p.resolve("OverDrive.exe"))
+                    || Files.isRegularFile(p.resolve("bin").resolve("launcher.bat"))
+                    || Files.isRegularFile(p.resolve("bin").resolve("launcher")))
                     .findFirst().orElse(null);
         }
     }
 
     private static Path createRestartScript(Path target,Path staged)throws IOException {
         long pid=ProcessHandle.current().pid();
-        Path script=UPDATE_DIR.resolve(isWindows()?"apply-update.bat":"apply-update.sh");
+        Path script=UPDATE_DIR.resolve(isWindows()?"apply-update.ps1":"apply-update.sh");
         String t=target.toAbsolutePath().toString(), s=staged.toAbsolutePath().toString(), backup=t+".old";
         if(isWindows()) {
-            String body="@echo off\r\n:wait\r\n tasklist /FI \"PID eq "+pid+"\" | find \""+pid+"\" >nul\r\nif not errorlevel 1 (timeout /t 1 >nul & goto wait)\r\n"
-                    +"if exist \""+backup+"\" rmdir /s /q \""+backup+"\"\r\n"
-                    +"move \""+t+"\" \""+backup+"\" >nul\r\n"
-                    +"move \""+s+"\" \""+t+"\" >nul\r\n"
-                    +"start \"\" \""+t+"\\bin\\launcher.bat\"\r\n"
-                    +"rmdir /s /q \""+backup+"\"\r\n";
+            String launcher=Files.isRegularFile(staged.resolve("OverDrive.exe"))?"OverDrive.exe":"bin\\launcher.bat";
+            String body="$ErrorActionPreference = 'Stop'\r\n"
+                    +"while (Get-Process -Id "+pid+" -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 500 }\r\n"
+                    +"$target = '"+powershellQuote(t)+"'\r\n$staged = '"+powershellQuote(s)+"'\r\n$backup = '"+powershellQuote(backup)+"'\r\n"
+                    +"if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }\r\n"
+                    +"Move-Item -LiteralPath $target -Destination $backup\r\n"
+                    +"try { Move-Item -LiteralPath $staged -Destination $target } catch { Move-Item -LiteralPath $backup -Destination $target; throw }\r\n"
+                    +"Start-Process -FilePath (Join-Path $target '"+powershellQuote(launcher)+"')\r\n"
+                    +"Start-Sleep -Seconds 2\r\nif (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }\r\n";
             Files.writeString(script,body);
         } else {
+            String launcher=t+"/bin/launcher";
             String body="#!/bin/sh\nwhile kill -0 "+pid+" 2>/dev/null; do sleep 1; done\n"
                     +"rm -rf "+shellQuote(backup)+"\n"
                     +"mv "+shellQuote(t)+" "+shellQuote(backup)+"\n"
-                    +"mv "+shellQuote(s)+" "+shellQuote(t)+"\n"
-                    +"nohup "+shellQuote(t+"/bin/launcher")+" >/dev/null 2>&1 &\n"
+                    +"if ! mv "+shellQuote(s)+" "+shellQuote(t)+"; then mv "+shellQuote(backup)+" "+shellQuote(t)+"; exit 1; fi\n"
+                    +"nohup "+shellQuote(launcher)+" >/dev/null 2>&1 &\n"
                     +"rm -rf "+shellQuote(backup)+"\n";
             Files.writeString(script,body);
             script.toFile().setExecutable(true);
@@ -172,8 +204,10 @@ final class LauncherUpdater {
         return script;
     }
 
+    private static String powershellQuote(String value){return value.replace("'","''");}
+
     private static void launchScript(Path script)throws IOException {
-        if(isWindows()) new ProcessBuilder("cmd","/c","start","",script.toString()).start();
+        if(isWindows()) new ProcessBuilder("powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",script.toString()).start();
         else new ProcessBuilder("sh","-c","nohup "+shellQuote(script.toString())+" >/dev/null 2>&1 &").start();
     }
     private static String shellQuote(String value){return "'"+value.replace("'","'\\''")+"'";}
