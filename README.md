@@ -15,7 +15,19 @@ The launcher is built independently from the Fabric client:
 gradle :launcher:run
 ```
 
-It currently includes Modrinth catalogue search and local instance creation. Microsoft authentication, content installation, Fabric setup, and game launching remain planned work and are not yet advertised as complete.
+The launcher currently includes Modrinth discovery, project downloads into instances, instance creation/import/export/duplication/repair, Fabric installation, account/player panels, settings, update checking, and Discord Rich Presence. Full Microsoft/Xbox/Minecraft authentication and end-to-end native Minecraft launching are not complete yet; those features must not be considered ready until the official sign-in flow and launch/session validation are implemented and tested.
+
+### Build the Windows installer
+
+Requirements: Windows 10/11 x64, a full JDK 25 (including `jpackage`), Gradle 9.8.0, and WiX Toolset 3.x.
+
+Open PowerShell in the repository root and run:
+
+```powershell
+.\build-windows-exe.ps1
+```
+
+The script builds the launcher, creates the Windows installer and self-update app-image ZIP, and writes a SHA-256 checksum beside the installer. Output files are placed in `launcher\build\installer\`. It stops with a clear error if a required build tool is missing or a packaging step fails. The GitHub Actions workflow performs the same Windows packaging on a GitHub-hosted Windows runner.
 
 ## Client
 
