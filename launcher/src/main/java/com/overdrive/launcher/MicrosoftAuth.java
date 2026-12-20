@@ -45,6 +45,11 @@ final class MicrosoftAuth {
     static MinecraftAccount currentAccount() { return isSignedIn() ? currentAccount : null; }
 
     static MinecraftAccount signIn(String clientId, Consumer<DeviceCode> showDeviceCode) throws Exception {
+        return signIn(clientId, showDeviceCode, stage -> {});
+    }
+
+    static MinecraftAccount signIn(String clientId, Consumer<DeviceCode> showDeviceCode, Consumer<String> stage) throws Exception {
+        stage.accept("Requesting sign-in code");
         if (clientId == null || clientId.isBlank()) {
             throw new IllegalArgumentException("Enter the Microsoft application client ID first.");
         }
@@ -94,6 +99,7 @@ final class MicrosoftAuth {
         }
         if (tokenResponse == null) throw new IllegalStateException("The sign-in code expired. Please try again.");
 
+        stage.accept("Connecting to Xbox Live");
         String microsoftToken = required(tokenResponse, "access_token");
         JsonObject xbl = new JsonObject();
         JsonObject xblProperties = new JsonObject();
@@ -106,6 +112,7 @@ final class MicrosoftAuth {
         JsonObject xblResponse = postJson("https://user.auth.xboxlive.com/user/authenticate", xbl);
         String xblToken = required(xblResponse, "Token");
 
+        stage.accept("Verifying Xbox session");
         JsonObject xsts = new JsonObject();
         JsonObject xstsProperties = new JsonObject();
         xstsProperties.addProperty("SandboxId", "RETAIL");
@@ -120,18 +127,21 @@ final class MicrosoftAuth {
         JsonArray xui = xstsResponse.getAsJsonObject("DisplayClaims").getAsJsonArray("xui");
         String userHash = xui.get(0).getAsJsonObject().get("uhs").getAsString();
 
+        stage.accept("Connecting to Minecraft Services");
         JsonObject minecraftLogin = new JsonObject();
         minecraftLogin.addProperty("identityToken", "XBL3.0 x=" + userHash + ";" + xstsToken);
         JsonObject minecraftResponse = postJson(
                 "https://api.minecraftservices.com/authentication/login_with_xbox", minecraftLogin);
         String minecraftToken = required(minecraftResponse, "access_token");
 
+        stage.accept("Checking Minecraft ownership");
         JsonObject entitlements = getJson("https://api.minecraftservices.com/entitlements/mcstore", minecraftToken);
         JsonArray items = entitlements.has("items") ? entitlements.getAsJsonArray("items") : new JsonArray();
         if (items.isEmpty()) {
             throw new IllegalStateException("This Microsoft account does not have Minecraft Java Edition entitlement.");
         }
 
+        stage.accept("Loading Minecraft profile");
         JsonObject profile = getJson("https://api.minecraftservices.com/minecraft/profile", minecraftToken);
         String uuid = required(profile, "id");
         String name = required(profile, "name");
