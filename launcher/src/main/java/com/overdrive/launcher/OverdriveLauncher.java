@@ -25,14 +25,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 public final class OverdriveLauncher {
-    private static final Color BG = new Color(19, 21, 24);
-    private static final Color SIDEBAR = new Color(24, 27, 30);
-    private static final Color PANEL = new Color(30, 34, 38);
-    private static final Color PANEL2 = new Color(37, 42, 46);
-    private static final Color BORDER = new Color(54, 61, 65);
-    private static final Color TEXT = new Color(235, 239, 237);
-    private static final Color MUTED = new Color(151, 162, 157);
-    private static final Color GREEN = new Color(30, 190, 115);
+    private static final Color BG = new Color(18, 18, 23);
+    private static final Color SIDEBAR = new Color(24, 24, 31);
+    private static final Color PANEL = new Color(30, 30, 39);
+    private static final Color PANEL2 = new Color(43, 40, 55);
+    private static final Color BORDER = new Color(58, 55, 70);
+    private static final Color TEXT = new Color(242, 240, 248);
+    private static final Color MUTED = new Color(164, 159, 180);
+    private static final Color GREEN = new Color(145, 83, 255);
     private static final Path ROOT = Path.of(System.getProperty("user.home"), ".overdrive");
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
@@ -96,7 +96,7 @@ public final class OverdriveLauncher {
         JLabel sub = label("      MODDED MINECRAFT", 10, MUTED);
         sub.setBorder(new EmptyBorder(0, 10, 26, 8));
         side.add(sub);
-        addNavGroup(side, "BROWSE", List.of("Discover", "Modpacks", "Mods", "Resource Packs", "Shaders"));
+        addNavGroup(side, "BROWSE", List.of("Discover", "Modpacks", "Mods", "Resource Packs", "Shaders", "Data Packs"));
         addNavGroup(side, "LIBRARY", List.of("My Library", "Instances"));
         addNavGroup(side, "ACCOUNT", List.of("Accounts", "Player"));
         addNavGroup(side, "PREFERENCES", List.of("Settings"));
@@ -148,7 +148,7 @@ public final class OverdriveLauncher {
         body.setOpaque(false);
         body.setBorder(new EmptyBorder(0, 30, 24, 30));
         switch (name) {
-            case "Discover", "Mods", "Modpacks", "Resource Packs", "Shaders" -> buildDiscover(body, name);
+            case "Discover", "Mods", "Modpacks", "Resource Packs", "Shaders", "Data Packs" -> buildDiscover(body, name);
             case "Instances" -> buildInstances(body);
             case "My Library" -> buildLibrary(body);
             case "Settings" -> buildSettings(body);
@@ -275,6 +275,7 @@ public final class OverdriveLauncher {
             case "Modpacks" -> "modpack";
             case "Resource Packs" -> "resourcepack";
             case "Shaders" -> "shader";
+            case "Data Packs" -> "datapack";
             default -> "mod";
         };
         final String version = String.valueOf(gameVersionFilter.getSelectedItem());
@@ -332,7 +333,7 @@ public final class OverdriveLauncher {
                         String author = value(project, "author", "Community");
                         String downloads = value(project, "downloads", "0");
                         targetResults.add(projectCard(title, description, author, downloads, slug, type,
-                                value(project, "project_id", "")));
+                                value(project, "project_id", ""), value(project, "icon_url", "")));
                     }
                     if (hits.isEmpty()) targetResults.add(label("No projects found. Try another search.", 13, MUTED));
                     JPanel paging = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
@@ -373,7 +374,7 @@ public final class OverdriveLauncher {
         });
     }
 
-    private JPanel projectCard(String title, String description, String author, String downloads, String slug, String type, String projectId) {
+    private JPanel projectCard(String title, String description, String author, String downloads, String slug, String type, String projectId, String iconUrl) {
         JPanel card = new JPanel(new BorderLayout(8, 10));
         card.setBackground(PANEL);
         card.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 14), new EmptyBorder(14, 14, 14, 14)));
@@ -445,7 +446,7 @@ public final class OverdriveLauncher {
                     if (!Path.of(filename).getFileName().toString().equals(filename)
                             || filename.contains("/") || filename.contains("\\") || filename.equals(".") || filename.equals(".."))
                         throw new IOException("Unsafe file name from project metadata.");
-                    String folder=switch(type){case "resourcepack"->"resourcepacks";case "shader"->"shaderpacks";default->"mods";};
+                    String folder=switch(type){case "resourcepack"->"resourcepacks";case "shader"->"shaderpacks";case "datapack"->"datapacks";default->"mods";};
                     Path destination=ROOT.resolve("instances").resolve(safeName(targetInstance)).resolve(folder).normalize();
                     Files.createDirectories(destination);
                     Path output = destination.resolve(filename).normalize();
