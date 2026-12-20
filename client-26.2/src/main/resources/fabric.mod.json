@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "overdrive",
+  "version": "0.1.0-alpha",
+  "name": "OVERDRIVE Client",
+  "description": "OverDrive Minecraft client port for Minecraft 26.2.",
+  "authors": ["OGBONEX"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.overdrive.client.OverdriveClient",
+      "com.overdrive.client.presence.DiscordPresence"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

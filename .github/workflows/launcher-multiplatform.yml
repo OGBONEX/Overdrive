@@ -1,0 +1,77 @@
+name: Launcher macOS and Linux
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/client-foundation]
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/launcher-multiplatform.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: macos-latest
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot rpm
+      - name: Build launcher
+        run: gradle :launcher:installDist
+      - name: Package macOS downloads
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package
+          MAIN_JAR="$(find launcher/build/install/launcher/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
+          test -n "$MAIN_JAR"
+          MAIN_JAR="$(basename "$MAIN_JAR")"
+          jpackage --type dmg --name OverDrive --app-version 0.1.0 --vendor OGBONEX \
+            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR" \
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package
+          jpackage --type app-image --name OverDrive --app-version 0.1.0 --vendor OGBONEX \
+            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR" \
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package
+          cd package
+          tar -czf "overdrive-macos-$(uname -m).tar.gz" OverDrive.app
+      - name: Package Linux downloads
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package
+          MAIN_JAR="$(find launcher/build/install/launcher/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
+          test -n "$MAIN_JAR"
+          MAIN_JAR="$(basename "$MAIN_JAR")"
+          COMMON=(--name OverDrive --app-version 0.1.0 --vendor OGBONEX
+            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR"
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package)
+          jpackage --type app-image "${COMMON[@]}"
+          cd package
+          tar -czf "overdrive-linux-$(uname -m).tar.gz" OverDrive
+          cd ..
+          jpackage --type deb "${COMMON[@]}"
+          jpackage --type rpm "${COMMON[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-${{ matrix.platform }}-${{ runner.arch }}
+          path: package/*
+          if-no-files-found: error
