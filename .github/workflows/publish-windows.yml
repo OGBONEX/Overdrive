@@ -23,6 +23,38 @@ jobs:
         run: |
           choco install wixtoolset --version=3.14.1 -y --no-progress
           if ($LASTEXITCODE -ne 0) { throw "WiX installation failed" }
+      - name: Choose next version
+        id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tags = gh release list --limit 100 --json tagName | ConvertFrom-Json
+          $versions = @($tags | ForEach-Object { if ($_.tagName -match '^v(\d+\.\d+\.\d+)        shell: pwsh
+        run: ./build-windows-exe.ps1 -Version '${{ steps.version.outputs.version }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-windows
+          path: launcher/build/installer/*
+          if-no-files-found: error
+      - name: Publish GitHub prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          $files = Get-ChildItem launcher/build/installer -File | ForEach-Object { $_.FullName }
+          if (-not $files) { throw "No release files" }
+          gh release create $env:TAG @files --target $env:GITHUB_SHA --title "OverDrive Windows Preview $env:TAG" --notes "Windows installer, checksum and app image. Preview: Microsoft sign-in and native game launching are not yet complete. Unsigned build." --prerelease
+          if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
+) { [version]$Matches[1] } } | Sort-Object -Descending)
+          if ($versions.Count -eq 0) { $next = "0.1.1" }
+          else {
+            $v = $versions[0]
+            if ($v.Build -ge 4) { $next = "$($v.Major).$($v.Minor + 1).1" }
+            else { $next = "$($v.Major).$($v.Minor).$($v.Build + 1)" }
+          }
+          "version=$next" >> $env:GITHUB_OUTPUT
       - name: Build installer
         shell: pwsh
         run: ./build-windows-exe.ps1
