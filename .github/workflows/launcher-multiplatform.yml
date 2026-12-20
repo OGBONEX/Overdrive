@@ -28,22 +28,50 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.0'
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot rpm
       - name: Build launcher
         run: gradle :launcher:installDist
-      - name: Package native app image
+      - name: Package macOS downloads
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p package
-          jpackage --type app-image --name OverDrive --app-version 0.1.0 \
-            --input launcher/build/install/launcher/lib \
-            --main-jar launcher-0.1.0.jar \
-            --main-class com.overdrive.launcher.OverdriveLauncher \
-            --dest package
+          MAIN_JAR="$(find launcher/build/install/launcher/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
+          test -n "$MAIN_JAR"
+          MAIN_JAR="$(basename "$MAIN_JAR")"
+          jpackage --type dmg --name OverDrive --app-version 0.1.0 --vendor OGBONEX \
+            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR" \
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package
+          jpackage --type app-image --name OverDrive --app-version 0.1.0 --vendor OGBONEX \
+            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR" \
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package
           cd package
-          tar -czf "overdrive-${{ matrix.platform }}-$(uname -m).tar.gz" OverDrive*
+          tar -czf "overdrive-macos-$(uname -m).tar.gz" OverDrive.app
+      - name: Package Linux downloads
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package
+          MAIN_JAR="$(find launcher/build/install/launcher/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
+          test -n "$MAIN_JAR"
+          MAIN_JAR="$(basename "$MAIN_JAR")"
+          COMMON=(--name OverDrive --app-version 0.1.0 --vendor OGBONEX
+            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR"
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package)
+          jpackage --type app-image "${COMMON[@]}"
+          cd package
+          tar -czf "overdrive-linux-$(uname -m).tar.gz" OverDrive
+          cd ..
+          jpackage --type deb "${COMMON[@]}"
+          jpackage --type rpm "${COMMON[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: overdrive-${{ matrix.platform }}-${{ runner.arch }}
-          path: package/*.tar.gz
+          path: package/*
           if-no-files-found: error
