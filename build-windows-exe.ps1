@@ -1,5 +1,6 @@
 [CmdletBinding()]
-param([string]$GradleCommand = "gradle")
+param([string]$GradleCommand = "gradle", [string]$Version = "0.1.1")
+if ($Version -notmatch "^\d+\.\d+\.\d+$") { throw "Invalid version: $Version" }
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $launcherDir = Join-Path $root "launcher"
@@ -71,7 +72,7 @@ try {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $icon)) { Fail "Could not generate launcher icon." }
 
     Write-Host "Packaging the self-update app image..." -ForegroundColor Cyan
-    $imageArgs = @("--type","app-image","--input",$installLib,"--dest",$appImageDir,"--name","OverDrive","--app-version","0.1.0","--vendor","OGBONEX","--description","OverDrive Minecraft Java Launcher","--icon",$icon,"--main-jar",$mainJar.Name,"--main-class","com.overdrive.launcher.OverdriveLauncher")
+    $imageArgs = @("--type","app-image","--input",$installLib,"--dest",$appImageDir,"--name","OverDrive","--app-version",$Version,"--vendor","OGBONEX","--description","OverDrive Minecraft Java Launcher","--icon",$icon,"--main-jar",$mainJar.Name,"--main-class","com.overdrive.launcher.OverdriveLauncher")
     & jpackage @imageArgs
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $appImage)) { Fail "jpackage could not create the app image." }
 
@@ -80,7 +81,7 @@ try {
     Compress-Archive -Path $appImage -DestinationPath $updateZip -Force
 
     Write-Host "Creating the Windows installer..." -ForegroundColor Cyan
-    $exeArgs = @("--type","exe","--input",$installLib,"--dest",$outputDir,"--name","OverDrive","--app-version","0.1.0","--vendor","OGBONEX","--description","OverDrive Minecraft Java Launcher","--icon",$icon,"--main-jar",$mainJar.Name,"--main-class","com.overdrive.launcher.OverdriveLauncher","--win-menu","--win-shortcut","--win-dir-chooser","--win-per-user-install","--win-upgrade-uuid","7f5b90b1-6d6d-4b2d-8c2d-83a53c62d84a")
+    $exeArgs = @("--type","exe","--input",$installLib,"--dest",$outputDir,"--name","OverDrive","--app-version",$Version,"--vendor","OGBONEX","--description","OverDrive Minecraft Java Launcher","--icon",$icon,"--main-jar",$mainJar.Name,"--main-class","com.overdrive.launcher.OverdriveLauncher","--win-menu","--win-shortcut","--win-dir-chooser","--win-per-user-install","--win-upgrade-uuid","7f5b90b1-6d6d-4b2d-8c2d-83a53c62d84a")
     & jpackage @exeArgs
     if ($LASTEXITCODE -ne 0) { Fail "jpackage Windows installer creation failed with exit code $LASTEXITCODE." }
 
