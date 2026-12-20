@@ -103,6 +103,72 @@ final class LauncherUi {
                 Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
     }
 
+    /** Fade newly mounted page content without changing its layout. */
+    static JPanel pageTransition(JComponent child) {
+        JPanel wrapper = new JPanel(new BorderLayout()) {
+            float opacity = 0f;
+            @Override protected void paintChildren(Graphics graphics) {
+                Graphics2D g = (Graphics2D) graphics.create();
+                g.setComposite(AlphaComposite.SrcOver.derive(opacity));
+                super.paintChildren(g);
+                g.dispose();
+            }
+            void progress(float value) { opacity = value; repaint(); }
+            @Override public void addNotify() {
+                super.addNotify();
+                final long start = System.nanoTime();
+                javax.swing.Timer timer = new javax.swing.Timer(16, null);
+                timer.addActionListener(e -> {
+                    if (!isDisplayable()) { timer.stop(); return; }
+                    float t = Math.min(1f, (System.nanoTime() - start) / 180_000_000f);
+                    progress(t * t * (3f - 2f * t));
+                    if (t >= 1f) timer.stop();
+                });
+                timer.start();
+            }
+        };
+        wrapper.setOpaque(false);
+        wrapper.add(child, BorderLayout.CENTER);
+        return wrapper;
+    }
+
+    /** Highlight a card only while the pointer is over it or its children. */
+    static void animateCard(JPanel card, Color normal, Color highlight) {
+        final float[] amount = {0f}, from = {0f}, target = {0f};
+        final long[] start = {0L};
+        javax.swing.Timer timer = new javax.swing.Timer(16, null);
+        timer.addActionListener(e -> {
+            if (!card.isDisplayable()) { timer.stop(); return; }
+            float t = Math.min(1f, (System.nanoTime() - start[0]) / 160_000_000f);
+            float eased = t * t * (3f - 2f * t);
+            amount[0] = from[0] + (target[0] - from[0]) * eased;
+            card.setBorder(BorderFactory.createCompoundBorder(
+                    roundedBorder(blend(normal, highlight, amount[0]), 14),
+                    BorderFactory.createEmptyBorder(14, 14, 14, 14)));
+            if (t >= 1f) timer.stop();
+        });
+        java.awt.event.MouseAdapter listener = new java.awt.event.MouseAdapter() {
+            private void move(float value) {
+                if (target[0] == value) return;
+                from[0] = amount[0]; target[0] = value;
+                start[0] = System.nanoTime(); timer.restart();
+            }
+            @Override public void mouseEntered(java.awt.event.MouseEvent e) { move(1f); }
+            @Override public void mouseExited(java.awt.event.MouseEvent e) {
+                Point p = SwingUtilities.convertPoint(e.getComponent(), e.getPoint(), card);
+                if (!card.contains(p)) move(0f);
+            }
+        };
+        installCardListener(card, listener);
+        card.addHierarchyListener(e -> { if (!card.isDisplayable()) timer.stop(); });
+    }
+
+    private static void installCardListener(Component component, java.awt.event.MouseListener listener) {
+        component.addMouseListener(listener);
+        if (component instanceof Container container)
+            for (Component child : container.getComponents()) installCardListener(child, listener);
+    }
+
     static void styleField(JTextField field, Color background, Color foreground, Color border) {
         field.setBackground(background);
         field.setForeground(foreground);
