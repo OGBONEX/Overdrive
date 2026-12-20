@@ -11,7 +11,7 @@
 <section class="card"><h2>Linux</h2><p>Choose the package format for your distribution.</p><select aria-label="Linux architecture" id="linuxarch"><option value="x64">x64</option><option value="arm64">ARM64</option></select><button class="button" data-menu="linux" aria-expanded="false" aria-controls="linux-menu">Download for Linux ▾</button><div class="format-menu" id="linux-menu"><button class="format-option" data-os="linux" data-format="tar.gz">.tar.gz — Portable archive</button><button class="format-option" data-os="linux" data-format="deb">.deb — Debian / Ubuntu</button><button class="format-option" data-os="linux" data-format="rpm">.rpm — Fedora / RHEL / openSUSE</button></div></section>
 </div><p id="status" role="status" aria-live="polite"></p><p><a href="https://github.com/OGBONEX/Overdrive/releases">All releases</a> · <a href="index.html">Back to home</a></p>
 </main><script>
-const api='https://api.github.com/repos/OGBONEX/Overdrive/releases/latest';
+const api='https://api.github.com/repos/OGBONEX/Overdrive/releases?per_page=30';
 const statusEl=document.getElementById('status');
 document.querySelectorAll('[data-menu]').forEach(button=>button.addEventListener('click',()=>{
  const menu=document.getElementById(button.dataset.menu+'-menu');
@@ -46,8 +46,8 @@ async function download(os,format,button){
   if(response.status===404)throw Error('No published release is available yet.');
   if(response.status===403||response.status===429)throw Error('GitHub is rate limiting requests. Please try again later.');
   if(!response.ok)throw Error('Could not check GitHub releases. Please try again later.');
-  const release=await response.json();
-  const asset=(release.assets||[]).find(a=>platformMatches(a.name,os,format)&&architectureMatches(a.name,arch,format));
+  const releases=await response.json();
+  const asset=releases.filter(r=>!r.draft).flatMap(r=>r.assets||[]).find(a=>platformMatches(a.name,os,format)&&architectureMatches(a.name,arch,format));
   if(!asset)throw Error('That package is not available in the latest release yet. Please check All releases later.');
   statusEl.textContent='Starting download: '+asset.name;
   window.location.assign(asset.browser_download_url);
