@@ -107,7 +107,7 @@ final class AccountManagerPanel extends JPanel {
         String name = user.getText().trim();
         char[] chars = pass.getPassword();
         String password = new String(chars);
-        Arrays.fill(chars, '\\0');
+        Arrays.fill(chars, '\0');
         if(name.isBlank()||password.isBlank())return;
         overdriveState.setText(create?"Creating account…":"Signing in…");
         new SwingWorker<Void,Void>(){String failure;
