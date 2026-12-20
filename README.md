@@ -29,6 +29,12 @@ Open PowerShell in the repository root and run:
 
 The script builds the launcher, creates the Windows installer and self-update app-image ZIP, and writes a SHA-256 checksum beside the installer. Output files are placed in `launcher\build\installer\`. It stops with a clear error if a required build tool is missing or a packaging step fails. The GitHub Actions workflow performs the same Windows packaging on a GitHub-hosted Windows runner.
 
+### macOS and Linux packages
+
+The Launcher macOS and Linux GitHub Actions workflow builds native Java app images with bundled runtimes on each platform. Download the matching `overdrive-macos` or `overdrive-linux` artifact from a successful workflow run, extract the archive, and launch OverDrive. The artifact architecture is shown in its name. These builds are unsigned; macOS may require explicit approval to open the app. Native packages must be built on their target OS. Windows packaging remains in the Windows workflow.
+
+These packages cover the launcher UI, not a guarantee of full Minecraft compatibility: Microsoft sign-in and native game launching remain incomplete. Platform smoke tests are still required.
+
 ## Client
 
 Initial build target: Minecraft 1.20.1, Java 17, Fabric.
