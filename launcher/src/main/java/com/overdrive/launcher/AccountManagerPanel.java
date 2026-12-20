@@ -14,6 +14,8 @@ final class AccountManagerPanel extends JPanel {
     private final JLabel overdriveState=new JLabel();
     private final JLabel minecraftState=new JLabel();
     private final JTextField microsoftClientId=new JTextField(36);
+    private final JProgressBar signInProgress=new JProgressBar();
+    private boolean signingIn;
 
     AccountManagerPanel(){
         super(new BorderLayout(0,14));setOpaque(false);
@@ -37,6 +39,7 @@ final class AccountManagerPanel extends JPanel {
         minecraft.add(microsoftClientId);minecraft.add(Box.createVerticalStrut(8));
         JPanel microsoftActions=new JPanel(new FlowLayout(FlowLayout.LEFT,8,0));microsoftActions.setOpaque(false);microsoftActions.add(saveClient);microsoftActions.add(signInMinecraft);microsoftActions.add(signOutMinecraft);
         minecraft.add(microsoftActions);minecraft.add(Box.createVerticalStrut(10));minecraft.add(minecraftState);
+        signInProgress.setIndeterminate(true);signInProgress.setForeground(GREEN);signInProgress.setBackground(BORDER);signInProgress.setVisible(false);minecraft.add(signInProgress);
 
         JPanel overdrive=card();
         JLabel title=heading("OverDrive account");
@@ -71,8 +74,9 @@ final class AccountManagerPanel extends JPanel {
         String clientId=microsoftClientId.getText().trim();
         if(clientId.isBlank()){JOptionPane.showMessageDialog(this,"Add the Microsoft application client ID first. It is configured by the OverDrive app owner.","Microsoft sign-in setup",JOptionPane.INFORMATION_MESSAGE);return;}
         PREFS.put("microsoftClientId",clientId);
-        minecraftState.setText("Waiting for Microsoft sign-in…");
-        new SwingWorker<MicrosoftAuth.MinecraftAccount,Void>(){
+        if(signingIn)return;
+        signingIn=true;signInProgress.setVisible(true);minecraftState.setText("Waiting for Microsoft sign-in…");
+        new SwingWorker<MicrosoftAuth.MinecraftAccount,String>(){
             String failure;
             protected MicrosoftAuth.MinecraftAccount doInBackground()throws Exception{
                 return MicrosoftAuth.signIn(clientId,code->{
@@ -83,16 +87,18 @@ final class AccountManagerPanel extends JPanel {
                             try{if(Desktop.isDesktopSupported())Desktop.getDesktop().browse(URI.create(code.verificationUri()));}catch(Exception ignored){}
                         });
                     }catch(Exception ex){throw new IllegalStateException("Could not display Microsoft sign-in instructions.",ex);}
-                });
+                }, this::publish);
             }
+            protected void process(java.util.List<String> stages){if(!stages.isEmpty())minecraftState.setText(stages.get(stages.size()-1)+"…");}
             protected void done(){
+                signingIn=false;signInProgress.setVisible(false);
                 try{MicrosoftAuth.MinecraftAccount account=get();minecraftState.setText("Signed in as "+account.username()+" ("+account.uuid()+")");}
                 catch(Exception ex){Throwable cause=ex.getCause();minecraftState.setText("Sign-in failed: "+(cause==null?ex.getMessage():cause.getMessage()));}
             }
         }.execute();
     }
 
-    private void refreshMinecraft(){minecraftState.setText(MicrosoftAuth.isSignedIn()?"Minecraft account authenticated in this session":"Not signed in to Minecraft");}
+    private void refreshMinecraft(){MicrosoftAuth.MinecraftAccount account=MicrosoftAuth.currentAccount();minecraftState.setText(account!=null?"Signed in as "+account.username():"Not signed in to Minecraft");}
 
     private void credentials(boolean create){
         JTextField user=new JTextField(18);JPasswordField pass=new JPasswordField(18);
