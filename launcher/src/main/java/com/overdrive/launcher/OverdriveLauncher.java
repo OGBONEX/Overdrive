@@ -164,7 +164,7 @@ public final class OverdriveLauncher {
             case "Player" -> body.add(new PlayerPanel(), BorderLayout.CENTER);
             default -> buildDiscover(body, "Discover");
         }
-        content.add(body, BorderLayout.CENTER);
+        content.add(LauncherUi.pageTransition(body), BorderLayout.CENTER);
         content.revalidate();
         content.repaint();
         frame.revalidate();
@@ -448,6 +448,7 @@ public final class OverdriveLauncher {
         JButton open=actionButton("Details"); open.addActionListener(e->showProjectDetails(title,description,author,downloads,slug,type,projectId));
         actions.add(save); actions.add(open);
         card.add(heading,BorderLayout.NORTH); card.add(desc,BorderLayout.CENTER); card.add(actions,BorderLayout.SOUTH);
+        LauncherUi.animateCard(card, BORDER, new Color(150, 49, 61));
         return card;
     }
 
