@@ -295,7 +295,18 @@ public final class OverdriveLauncher {
 
         targetResults.removeAll();
         targetResults.setLayout(new BorderLayout());
-        targetResults.add(label("  Searching Modrinth…", 13, MUTED), BorderLayout.NORTH);
+        JPanel loading = new JPanel(new BorderLayout(0, 10));
+        loading.setOpaque(false);
+        loading.setBorder(new EmptyBorder(12, 8, 12, 8));
+        loading.add(label("Searching Modrinth…", 13, MUTED), BorderLayout.NORTH);
+        JProgressBar progress = new JProgressBar();
+        progress.setIndeterminate(true);
+        progress.setForeground(GREEN);
+        progress.setBackground(PANEL2);
+        progress.setBorderPainted(false);
+        progress.setPreferredSize(new Dimension(180, 3));
+        loading.add(progress, BorderLayout.CENTER);
+        targetResults.add(loading, BorderLayout.NORTH);
         targetResults.revalidate();
         targetResults.repaint();
 
