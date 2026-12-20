@@ -609,15 +609,6 @@ public final class OverdriveLauncher {
         String token=MicrosoftAuth.accessTokenForLaunch();
         if(account==null||token==null){error("Sign in under Accounts before launching Minecraft.");return;}
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
-        // Fabric profiles require their own inherited libraries and launch arguments.
-        Path fabricVersions=folder.resolve("minecraft").resolve("versions");
-        try {
-            if(Files.isDirectory(fabricVersions))try(var paths=Files.list(fabricVersions)){
-                if(paths.anyMatch(p->p.getFileName().toString().startsWith("fabric-loader-"))){
-                    error("This instance has Fabric installed. Fabric launch integration is not yet available; no vanilla game was started.");return;
-                }
-            }
-        } catch(IOException ex){error("Could not inspect instance: "+ex.getMessage());return;}
         JDialog dialog=new JDialog(frame,"Starting Minecraft",false);
         JPanel panel=new JPanel(new BorderLayout(10,12));panel.setBackground(PANEL);
         panel.setBorder(new EmptyBorder(22,24,22,24));
