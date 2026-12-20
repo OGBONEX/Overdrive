@@ -68,7 +68,39 @@ final class LauncherUi {
         button.setOpaque(false);
         button.setRolloverEnabled(true);
         button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        animateHover(button);
         return button;
+    }
+
+    /** Short, eased transitions; timers stop as soon as the target is reached. */
+    static void animateHover(AbstractButton button) {
+        Color base = button.getBackground();
+        Color hover = blend(base, Color.WHITE, 0.12f);
+        final Color[] from = {base}, target = {base};
+        final long[] start = {0L};
+        javax.swing.Timer timer = new javax.swing.Timer(16, null);
+        timer.addActionListener(e -> {
+            if (!button.isDisplayable()) { timer.stop(); return; }
+            float t = Math.min(1f, (System.nanoTime() - start[0]) / 150_000_000f);
+            float eased = t * t * (3f - 2f * t);
+            button.setBackground(blend(from[0], target[0], eased));
+            if (t >= 1f) timer.stop();
+        });
+        button.getModel().addChangeListener(e -> {
+            Color next = button.isEnabled() && button.getModel().isRollover() ? hover : base;
+            if (next.equals(target[0])) return;
+            from[0] = button.getBackground();
+            target[0] = next;
+            start[0] = System.nanoTime();
+            timer.restart();
+        });
+        button.addHierarchyListener(e -> { if (!button.isDisplayable()) timer.stop(); });
+    }
+
+    private static Color blend(Color a, Color b, float t) {
+        return new Color(Math.round(a.getRed() + (b.getRed() - a.getRed()) * t),
+                Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * t),
+                Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * t));
     }
 
     static void styleField(JTextField field, Color background, Color foreground, Color border) {
