@@ -1,0 +1,49 @@
+name: Launcher macOS and Linux
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/client-foundation]
+    paths:
+      - 'launcher/**'
+      - '.github/workflows/launcher-multiplatform.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: macos-latest
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+      - name: Build launcher
+        run: gradle :launcher:installDist
+      - name: Package native app image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package
+          jpackage --type app-image --name OverDrive --app-version 0.1.0 \
+            --input launcher/build/install/launcher/lib \
+            --main-jar launcher-0.1.0.jar \
+            --main-class com.overdrive.launcher.OverdriveLauncher \
+            --dest package
+          cd package
+          tar -czf "overdrive-${{ matrix.platform }}-$(uname -m).tar.gz" OverDrive*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-${{ matrix.platform }}-${{ runner.arch }}
+          path: package/*.tar.gz
+          if-no-files-found: error
