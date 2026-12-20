@@ -35,12 +35,11 @@ jobs:
   build:
     needs: version
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
             platform: windows-x64
-          - os: windows-11-arm
-            platform: windows-arm64
           - os: macos-15-intel
             platform: macos-intel-x64
           - os: macos-15
