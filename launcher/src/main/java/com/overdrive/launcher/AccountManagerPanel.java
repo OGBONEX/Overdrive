@@ -10,7 +10,7 @@ import java.util.prefs.Preferences;
 
 final class AccountManagerPanel extends JPanel {
     private static final Preferences PREFS=Preferences.userRoot().node("com/overdrive/launcher");
-    private static final Color PANEL=new Color(30,34,38), BORDER=new Color(54,61,65), TEXT=new Color(235,239,237), MUTED=new Color(151,162,157), GREEN=new Color(30,190,115);
+    private static final Color PANEL=new Color(24, 24, 28), BORDER=new Color(49, 45, 48), TEXT=new Color(245, 242, 243), MUTED=new Color(166, 158, 163), GREEN=new Color(222, 42, 55);
     private final JLabel overdriveState=new JLabel();
     private final JLabel minecraftState=new JLabel();
     private final JTextField microsoftClientId=new JTextField(36);
@@ -24,7 +24,7 @@ final class AccountManagerPanel extends JPanel {
         JLabel minecraftDescription=muted("<html>Sign in with your Microsoft account using Microsoft's official device-code page. OverDrive never asks for your Microsoft password.</html>");
         minecraftState.setForeground(GREEN);minecraftState.setFont(new Font("Dialog",Font.BOLD,13));
         microsoftClientId.setText(PREFS.get("microsoftClientId",System.getenv().getOrDefault("OVERDRIVE_MICROSOFT_CLIENT_ID","")));
-        LauncherUi.styleField(microsoftClientId,new Color(37,42,46),TEXT,BORDER);
+        LauncherUi.styleField(microsoftClientId,new Color(35, 32, 35),TEXT,BORDER);
         microsoftClientId.setMaximumSize(new Dimension(560,34));
         JButton saveClient=button("Save client ID");
         saveClient.addActionListener(e->{String id=microsoftClientId.getText().trim();if(id.isBlank()){JOptionPane.showMessageDialog(this,"Enter the Microsoft application client ID.","Missing client ID",JOptionPane.WARNING_MESSAGE);return;}PREFS.put("microsoftClientId",id);minecraftState.setText("Client ID saved. Ready to sign in.");});
@@ -49,7 +49,7 @@ final class AccountManagerPanel extends JPanel {
 
         JPanel endpoint=card();
         endpoint.add(heading("OverDrive player service"));
-        JTextField url=new JTextField(OverDriveApi.baseUrlValue());LauncherUi.styleField(url,new Color(37,42,46),TEXT,BORDER);
+        JTextField url=new JTextField(OverDriveApi.baseUrlValue());LauncherUi.styleField(url,new Color(35, 32, 35),TEXT,BORDER);
         JButton saveUrl=button("Save URL");
         saveUrl.addActionListener(e->{try{OverDriveApi.setBaseUrl(url.getText());JOptionPane.showMessageDialog(this,"Service URL saved. Sign in again if you changed services.");}catch(Exception ex){JOptionPane.showMessageDialog(this,ex.getMessage(),"Invalid URL",JOptionPane.WARNING_MESSAGE);}});
         JPanel urlRow=new JPanel(new BorderLayout(8,0));urlRow.setOpaque(false);urlRow.add(url,BorderLayout.CENTER);urlRow.add(saveUrl,BorderLayout.EAST);
