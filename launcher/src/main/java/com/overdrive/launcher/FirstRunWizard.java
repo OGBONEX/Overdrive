@@ -6,10 +6,10 @@ import java.awt.*;
 import java.util.List;
 
 final class FirstRunWizard {
-    private static final Color BG = new Color(19,21,24);
-    private static final Color PANEL = new Color(30,34,38);
-    private static final Color TEXT = new Color(235,239,237);
-    private static final Color MUTED = new Color(151,162,157);
+    private static final Color BG = new Color(13, 13, 15);
+    private static final Color PANEL = new Color(24, 24, 28);
+    private static final Color TEXT = new Color(245, 242, 243);
+    private static final Color MUTED = new Color(166, 158, 163);
 
     static void show(JFrame owner, Runnable completed) {
         List<String> titles = List.of("Welcome to OverDrive", "Discover Minecraft content", "Organise your instances", "Manage your accounts", "You're ready to go");
@@ -28,7 +28,7 @@ final class FirstRunWizard {
         JTextArea description = new JTextArea(); description.setWrapStyleWord(true); description.setLineWrap(true); description.setEditable(false); description.setOpaque(false); description.setForeground(MUTED); description.setFont(new Font("Dialog",Font.PLAIN,14));
         content.add(step,BorderLayout.NORTH); content.add(title,BorderLayout.CENTER); content.add(description,BorderLayout.SOUTH);
         JPanel footer = new JPanel(new BorderLayout()); footer.setBackground(PANEL); footer.setBorder(new EmptyBorder(14,22,14,22));
-        JButton next = LauncherUi.button("Next", new Color(30,190,115), new Color(12,28,20));
+        JButton next = LauncherUi.button("Next", new Color(222, 42, 55), new Color(12,28,20));
         footer.add(new JLabel("  OverDrive setup"),BorderLayout.WEST); footer.add(next,BorderLayout.EAST);
         final int[] index={0};
         Runnable render=()->{step.setText("STEP "+(index[0]+1)+" OF "+titles.size());title.setText(titles.get(index[0]));description.setText(descriptions.get(index[0]));next.setText(index[0]==titles.size()-1?"Finish":"Next");};
