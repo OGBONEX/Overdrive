@@ -1,4 +1,4 @@
-name: Publish portable desktop builds
+name: Publish portable desktop builds (multi-architecture)
 on:
   push:
     branches: [main]
