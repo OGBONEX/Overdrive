@@ -127,6 +127,7 @@ public final class OverdriveLauncher {
                     new EmptyBorder(9, active ? 17 : 20, 9, 8)));
             button.setFocusPainted(false);
             button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+            LauncherUi.animateHover(button);
             button.addActionListener(e -> openPage(item));
             side.add(button);
         }
