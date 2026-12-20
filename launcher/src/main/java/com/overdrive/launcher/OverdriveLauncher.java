@@ -596,7 +596,7 @@ public final class OverdriveLauncher {
         importBackup.addActionListener(e->importInstanceBackup());
         installFabric.addActionListener(e->installFabric(instance));
         exportBackup.addActionListener(e->exportInstanceBackup(instance));
-        launch.addActionListener(e->{ feedback.notify("Sign-in required to launch"); error("Minecraft launching requires an authenticated Minecraft account. Local profiles are launcher profiles only; Microsoft sign-in is not included in this build."); });
+        launch.addActionListener(e->{ ((Window)SwingUtilities.getWindowAncestor(panel)).dispose(); launchInstance(instance); });
         delete.addActionListener(e->{if(instance.equals("Default")){error("The Default instance cannot be deleted.");return;}
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
@@ -604,6 +604,51 @@ public final class OverdriveLauncher {
         for(JButton b:List.of(duplicate,mods,packs,shaders,importFile,importPack,importBackup,installFabric,exportBackup,launch,delete))panel.add(b);
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
+    private void launchInstance(String instance) {
+        var account=MicrosoftAuth.currentAccount();
+        String token=MicrosoftAuth.accessTokenForLaunch();
+        if(account==null||token==null){error("Sign in under Accounts before launching Minecraft.");return;}
+        Path folder=ROOT.resolve("instances").resolve(safeName(instance));
+        // Fabric profiles require their own inherited libraries and launch arguments.
+        Path fabricVersions=folder.resolve("minecraft").resolve("versions");
+        try {
+            if(Files.isDirectory(fabricVersions))try(var paths=Files.list(fabricVersions)){
+                if(paths.anyMatch(p->p.getFileName().toString().startsWith("fabric-loader-"))){
+                    error("This instance has Fabric installed. Fabric launch integration is not yet available; no vanilla game was started.");return;
+                }
+            }
+        } catch(IOException ex){error("Could not inspect instance: "+ex.getMessage());return;}
+        JDialog dialog=new JDialog(frame,"Starting Minecraft",false);
+        JPanel panel=new JPanel(new BorderLayout(10,12));panel.setBackground(PANEL);
+        panel.setBorder(new EmptyBorder(22,24,22,24));
+        JLabel message=label("Preparing Minecraft…",14,TEXT);
+        JProgressBar bar=new JProgressBar();bar.setIndeterminate(true);bar.setForeground(GREEN);
+        panel.add(message,BorderLayout.NORTH);panel.add(bar,BorderLayout.CENTER);
+        dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        dialog.setContentPane(panel);dialog.setSize(390,110);dialog.setLocationRelativeTo(frame);dialog.setVisible(true);
+        String version=instanceVersion(instance);
+        String javaExe=PREFS.get("javaPath","").trim();
+        if(javaExe.isEmpty())javaExe=Path.of(System.getProperty("java.home"),"bin",System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win")?"java.exe":"java").toString();
+        final String executable=javaExe;
+        int memory=PREFS.getInt("memoryGb",4);
+        CompletableFuture.runAsync(()->{
+            try{
+                Process game=MinecraftLaunch.launch(version,folder.resolve("minecraft").toAbsolutePath(),
+                    ROOT.resolve("game").toAbsolutePath(),executable,memory,account.username(),account.uuid(),token,
+                    text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);}));
+                SwingUtilities.invokeLater(()->{
+                    dialog.dispose();status.setText("  Minecraft started");feedback.notify("Minecraft started");
+                    if(PREFS.getBoolean("closeAfterLaunch",false))frame.dispose();
+                });
+                int exit=game.waitFor();
+                SwingUtilities.invokeLater(()->{
+                    status.setText("  Minecraft exited ("+exit+")");
+                    if(exit!=0&&frame.isDisplayable())error("Minecraft exited with code "+exit+". See "+folder.resolve("minecraft/logs/overdrive-launch.log"));
+                });
+            }catch(Exception ex){SwingUtilities.invokeLater(()->{dialog.dispose();error("Could not launch Minecraft: "+ex.getMessage());});}
+        });
+    }
+
     private void duplicateInstance(String sourceName) {
         Path instances = ROOT.resolve("instances").toAbsolutePath().normalize();
         Path source = instances.resolve(safeName(sourceName)).normalize();
