@@ -307,13 +307,7 @@ public final class OverdriveLauncher {
         loading.setOpaque(false);
         loading.setBorder(new EmptyBorder(12, 8, 12, 8));
         loading.add(label("Searching Modrinth…", 13, MUTED), BorderLayout.NORTH);
-        JProgressBar progress = new JProgressBar();
-        progress.setIndeterminate(true);
-        progress.setForeground(GREEN);
-        progress.setBackground(PANEL2);
-        progress.setBorderPainted(false);
-        progress.setPreferredSize(new Dimension(180, 3));
-        loading.add(progress, BorderLayout.CENTER);
+        loading.add(LauncherUi.loadingSkeleton(PANEL, new Color(75, 65, 70)), BorderLayout.CENTER);
         targetResults.add(loading, BorderLayout.NORTH);
         targetResults.revalidate();
         targetResults.repaint();
@@ -602,7 +596,7 @@ public final class OverdriveLauncher {
         importBackup.addActionListener(e->importInstanceBackup());
         installFabric.addActionListener(e->installFabric(instance));
         exportBackup.addActionListener(e->exportInstanceBackup(instance));
-        launch.addActionListener(e->error("Minecraft launching requires an authenticated Minecraft account. Local profiles are launcher profiles only; Microsoft sign-in is not included in this build."));
+        launch.addActionListener(e->{ feedback.notify("Sign-in required to launch"); error("Minecraft launching requires an authenticated Minecraft account. Local profiles are launcher profiles only; Microsoft sign-in is not included in this build."); });
         delete.addActionListener(e->{if(instance.equals("Default")){error("The Default instance cannot be deleted.");return;}
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
@@ -657,7 +651,7 @@ public final class OverdriveLauncher {
                     Files.move(staging, destination);
                 }
                 SwingUtilities.invokeLater(() -> {
-                    status.setText("  Instance duplicated: " + folderName);
+                    status.setText("  Instance duplicated: " + folderName); feedback.notify("Instance duplicated: " + folderName);
                     openPage("Instances");
                 });
             } catch (Exception ex) {
@@ -1009,6 +1003,7 @@ public final class OverdriveLauncher {
 
     private void styleCombo(JComboBox<?> combo) {
         combo.setBackground(PANEL); combo.setForeground(TEXT); combo.setFont(new Font("Dialog", Font.PLAIN, 12));
+        LauncherUi.animateCombo(combo, BORDER, GREEN);
     }
 
     private JButton actionButton(String text) {
