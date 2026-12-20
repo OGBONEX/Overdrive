@@ -1,0 +1,43 @@
+name: Publish Windows installer
+on:
+  push:
+    branches: [feature/client-foundation]
+    paths: ['.github/workflows/publish-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+      - name: Install WiX
+        shell: pwsh
+        run: |
+          choco install wixtoolset --version=3.14.1 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "WiX installation failed" }
+      - name: Build installer
+        shell: pwsh
+        run: ./build-windows-exe.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: overdrive-windows
+          path: launcher/build/installer/*
+          if-no-files-found: error
+      - name: Publish GitHub prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: windows-preview-${{ github.run_number }}
+        run: |
+          $files = Get-ChildItem launcher/build/installer -File | ForEach-Object { $_.FullName }
+          if (-not $files) { throw "No release files" }
+          gh release create $env:TAG @files --target $env:GITHUB_SHA --title "OverDrive Windows Preview $env:TAG" --notes "Windows installer, checksum and app image. Preview: Microsoft sign-in and native game launching are not yet complete. Unsigned build." --prerelease
+          if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
