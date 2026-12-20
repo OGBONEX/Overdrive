@@ -56,3 +56,7 @@ Discord Rich Presence uses the configured application ID `1577832070099509268` b
 The client creates `config/overdrive-discord.properties` on first launch. The `serverIconAsset`, `singleplayerIconAsset`, and `menuIconAsset` values are Discord Developer Portal Rich Presence asset keys. Discord only accepts assets uploaded to the application; Minecraft server icons cannot be uploaded dynamically through local RPC, so `server_icon` is a configurable shared image rather than each server's actual favicon. Use an asset key you have uploaded to the application's Rich Presence Art Assets.
 
 You can still override the application ID using `OVERDRIVE_DISCORD_APP_ID` or `-Doverdrive.discord.appId=...`. The activity does not share world names, chat, coordinates, or account credentials.
+
+## Discovery icon smoke test
+
+After building the launcher, open Discover and search for Sodium. Verify that the official green-and-white project icon appears. Repeat in Mods, Modpacks, Resource Packs, Data Packs, and Shaders. Check that missing icons show a fallback and that search remains responsive while icons load.
