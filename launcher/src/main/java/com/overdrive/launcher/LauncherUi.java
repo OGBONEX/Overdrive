@@ -169,6 +169,57 @@ final class LauncherUi {
             for (Component child : container.getComponents()) installCardListener(child, listener);
     }
 
+    /** Animated placeholder while search results are being fetched. */
+    static JComponent loadingSkeleton(Color base, Color shine) {
+        return new JComponent() {
+            private final long start = System.nanoTime();
+            private final javax.swing.Timer timer = new javax.swing.Timer(30, e -> repaint());
+            { setPreferredSize(new Dimension(320, 210)); }
+            @Override public void addNotify() { super.addNotify(); timer.start(); }
+            @Override public void removeNotify() { timer.stop(); super.removeNotify(); }
+            @Override protected void paintComponent(Graphics graphics) {
+                Graphics2D g = (Graphics2D) graphics.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                float phase = (float)((System.nanoTime()-start)%1400000000L)/1400000000f;
+                int w = Math.max(40, (getWidth()-16)/2);
+                for (int i=0; i<4; i++) {
+                    int x=(i%2)*(w+16), y=(i/2)*104;
+                    g.setColor(base); g.fillRoundRect(x,y,w,88,14,14);
+                    g.setColor(blend(base,shine,(float)(0.25+0.25*Math.sin(phase*Math.PI*2))));
+                    g.fillRoundRect(x+12,y+12,38,38,9,9);
+                    g.fillRoundRect(x+60,y+15,Math.max(8,w-78),9,6,6);
+                    g.fillRoundRect(x+60,y+33,Math.max(8,(w-78)/2),7,5,5);
+                    g.fillRoundRect(x+12,y+61,Math.max(8,w-24),7,5,5);
+                }
+                g.dispose();
+            }
+        };
+    }
+
+    /** Animate the combo's outline while its popup opens and closes. */
+    static void animateCombo(JComboBox<?> combo, Color normal, Color highlight) {
+        final float[] amount={0}, from={0}, target={0};
+        final long[] start={0};
+        javax.swing.Timer timer=new javax.swing.Timer(16,null);
+        timer.addActionListener(e->{
+            if (!combo.isDisplayable()) { timer.stop(); return; }
+            float t=Math.min(1f,(System.nanoTime()-start[0])/140_000_000f);
+            float eased=t*t*(3f-2f*t);
+            amount[0]=from[0]+(target[0]-from[0])*eased;
+            combo.setBorder(roundedBorder(blend(normal,highlight,amount[0]),10));
+            if(t>=1f) timer.stop();
+        });
+        combo.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            private void move(float value) {
+                from[0]=amount[0]; target[0]=value; start[0]=System.nanoTime(); timer.restart();
+            }
+            public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) { move(1f); }
+            public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) { move(0f); }
+            public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) { move(0f); }
+        });
+        combo.addHierarchyListener(e->{ if(!combo.isDisplayable()) timer.stop(); });
+    }
+
     static void styleField(JTextField field, Color background, Color foreground, Color border) {
         field.setBackground(background);
         field.setForeground(foreground);
