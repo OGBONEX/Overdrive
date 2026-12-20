@@ -60,6 +60,18 @@ final class MinecraftLaunch {
         for(JsonElement e:json(MANIFEST).getAsJsonArray("versions")){JsonObject o=e.getAsJsonObject();if(version.equals(str(o,"id",""))){entry=o;break;}}
         if(entry==null)throw new IOException("Official version not found: "+version);
         JsonObject meta=json(entry.get("url").getAsString());
+        JsonObject fabric=null;
+        Path profiles=game.resolve("versions");
+        if(Files.isDirectory(profiles))try(var dirs=Files.list(profiles)){
+            for(Path p:dirs.filter(Files::isDirectory).sorted().toList()){
+                String id=p.getFileName().toString();
+                if(!id.startsWith("fabric-loader-"))continue;
+                Path profile=p.resolve(id+".json");
+                if(!Files.isRegularFile(profile))continue;
+                JsonObject candidate=JsonParser.parseString(Files.readString(profile)).getAsJsonObject();
+                if(version.equals(str(candidate,"inheritsFrom","")))fabric=candidate;
+            }
+        }
         Files.createDirectories(game);Files.createDirectories(cache);
         Path versionDir=safe(cache.resolve("versions"),version);
         JsonObject client=meta.getAsJsonObject("downloads").getAsJsonObject("client");
@@ -91,6 +103,19 @@ final class MinecraftLaunch {
                 }
             }
         }
+        if(fabric!=null){
+            progress.accept("Preparing Fabric libraries");
+            if(fabric.has("libraries"))for(JsonElement e:fabric.getAsJsonArray("libraries")){
+                JsonObject lib=e.getAsJsonObject();if(!allowed(lib))continue;
+                String[] parts=str(lib,"name","").split(":");
+                if(parts.length<3)throw new IOException("Invalid Fabric library");
+                String rel=parts[0].replace('.','/')+"/"+parts[1]+"/"+parts[2]+"/"+parts[1]+"-"+parts[2]+(parts.length>3?"-"+parts[3]:"")+".jar";
+                Path file=safe(libraries,rel);
+                String base=str(lib,"url","https://maven.fabricmc.net/");
+                if(!base.endsWith("/"))base+="/";
+                download(file,base+rel,"");cp.add(file.toString());
+            }
+        }
         cp.add(jar.toString());
         progress.accept("Preparing game assets");
         JsonObject index=meta.getAsJsonObject("assetIndex");
@@ -109,7 +134,7 @@ final class MinecraftLaunch {
         Map<String,String> vars=new HashMap<>();
         vars.put("auth_player_name",username);vars.put("auth_uuid",uuid);vars.put("auth_access_token",token);
         vars.put("auth_session",token);vars.put("user_type","msa");vars.put("user_properties","{}");
-        vars.put("version_name",version);vars.put("version_type",str(meta,"type","release"));
+        vars.put("version_name",fabric==null?version:str(fabric,"id",version));vars.put("version_type",str(meta,"type","release"));
         vars.put("game_directory",game.toAbsolutePath().toString());vars.put("assets_root",assets.toAbsolutePath().toString());
         vars.put("assets_index_name",indexId);vars.put("natives_directory",natives.toAbsolutePath().toString());
         vars.put("launcher_name","OverDrive");vars.put("launcher_version","0.1.0");
@@ -119,8 +144,16 @@ final class MinecraftLaunch {
         if(!meta.has("arguments"))throw new IOException("This version uses unsupported legacy arguments.");
         JsonObject args=meta.getAsJsonObject("arguments");
         append(cmd,args.getAsJsonArray("jvm"),vars);
-        cmd.add(meta.get("mainClass").getAsString());
+        if(fabric!=null&&fabric.has("arguments")){
+            JsonObject extra=fabric.getAsJsonObject("arguments");
+            if(extra.has("jvm"))append(cmd,extra.getAsJsonArray("jvm"),vars);
+        }
+        cmd.add(fabric==null?meta.get("mainClass").getAsString():str(fabric,"mainClass",meta.get("mainClass").getAsString()));
         append(cmd,args.getAsJsonArray("game"),vars);
+        if(fabric!=null&&fabric.has("arguments")){
+            JsonObject extra=fabric.getAsJsonObject("arguments");
+            if(extra.has("game"))append(cmd,extra.getAsJsonArray("game"),vars);
+        }
         progress.accept("Starting Minecraft");
         ProcessBuilder pb=new ProcessBuilder(cmd).directory(game.toFile()).redirectErrorStream(true);
         Files.createDirectories(game.resolve("logs"));
