@@ -11,7 +11,7 @@ import java.util.concurrent.ExecutionException;
 
 final class PlayerPanel extends JPanel {
     private static final Path FILES=Path.of(System.getProperty("user.home"),".overdrive","skins-and-capes");
-    private static final Color PANEL=new Color(30,34,38),PANEL2=new Color(37,42,46),BORDER=new Color(54,61,65),TEXT=new Color(235,239,237),MUTED=new Color(151,162,157),GREEN=new Color(30,190,115);
+    private static final Color PANEL=new Color(24, 24, 28),PANEL2=new Color(35, 32, 35),BORDER=new Color(49, 45, 48),TEXT=new Color(245, 242, 243),MUTED=new Color(166, 158, 163),GREEN=new Color(222, 42, 55);
     private final JLabel skinPreview=preview(),capePreview=preview(),accountState=new JLabel();
     PlayerPanel(){super(new BorderLayout(14,14));setOpaque(false);
         JPanel top=new JPanel(new BorderLayout(14,0));top.setOpaque(false);top.add(profileCard(),BorderLayout.CENTER);top.add(previews(),BorderLayout.EAST);add(top,BorderLayout.NORTH);
