@@ -23,20 +23,26 @@ final class MicrosoftAuth {
             .connectTimeout(Duration.ofSeconds(15))
             .build();
     private static volatile String minecraftAccessToken;
+    private static volatile MinecraftAccount currentAccount;
+    private static volatile long expiresAtMillis;
 
     private MicrosoftAuth() {}
 
     static boolean isSignedIn() {
-        return minecraftAccessToken != null && !minecraftAccessToken.isBlank();
+        return minecraftAccessToken != null && !minecraftAccessToken.isBlank() && System.currentTimeMillis() < expiresAtMillis;
     }
 
     static void signOut() {
         minecraftAccessToken = null;
+        currentAccount = null;
+        expiresAtMillis = 0;
     }
 
     static String accessTokenForLaunch() {
-        return minecraftAccessToken;
+        return isSignedIn() ? minecraftAccessToken : null;
     }
+
+    static MinecraftAccount currentAccount() { return isSignedIn() ? currentAccount : null; }
 
     static MinecraftAccount signIn(String clientId, Consumer<DeviceCode> showDeviceCode) throws Exception {
         if (clientId == null || clientId.isBlank()) {
@@ -129,8 +135,11 @@ final class MicrosoftAuth {
         JsonObject profile = getJson("https://api.minecraftservices.com/minecraft/profile", minecraftToken);
         String uuid = required(profile, "id");
         String name = required(profile, "name");
+        long lifetime = minecraftResponse.has("expires_in") ? minecraftResponse.get("expires_in").getAsLong() : 3600;
+        expiresAtMillis = System.currentTimeMillis() + Math.max(0, lifetime - 60) * 1000L;
+        currentAccount = new MinecraftAccount(name, uuid);
         minecraftAccessToken = minecraftToken;
-        return new MinecraftAccount(name, uuid);
+        return currentAccount;
     }
 
     private static JsonObject postForm(String url, String body) throws Exception {
