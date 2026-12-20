@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Download OverDrive</title><link rel="icon" href="overdrive-logo.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101019;color:#f4f0ff;font:16px/1.55 system-ui,sans-serif}a{color:#d4adff}main{max-width:1000px;margin:0 auto;padding:40px 20px}header{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:800}header img{width:38px}h1{font-size:clamp(36px,6vw,64px);line-height:1.1;margin:55px 0 12px}p{color:#b7aec8}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:32px 0}.card{background:#1b1827;border:1px solid #393047;border-radius:20px;padding:24px}.card h2{margin:0}.button{display:inline-block;border:0;background:#9145f5;color:white;border-radius:12px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}.button:disabled{opacity:.55;cursor:wait}#status{min-height:2em}select{display:block;width:100%;margin:12px 0;padding:8px;background:#101019;color:white;border:1px solid #57416e;border-radius:8px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style></head><body><main><header><a href="index.html"><img src="overdrive-logo.svg" alt="OverDrive home"></a> OverDrive</header>
+<h1>Download OverDrive</h1><p>Choose your operating system and architecture. The latest available release will download when you select a package.</p>
+<div class="grid">
+<section class="card"><h2>Windows</h2><p>Windows installer (.exe)</p><button class="button" data-os="windows">Download Windows</button></section>
+<section class="card"><h2>macOS</h2><p>macOS app archive (.tar.gz), or .dmg if published.</p><select aria-label="Mac architecture" id="macarch"><option value="arm64">Apple silicon</option><option value="x64">Intel</option></select><button class="button" data-os="macos">Download macOS</button></section>
+<section class="card"><h2>Linux</h2><p>Linux app archive (.tar.gz), or native package if published.</p><select aria-label="Linux architecture" id="linuxarch"><option value="x64">x64</option><option value="arm64">ARM64</option></select><button class="button" data-os="linux">Download Linux</button></section>
+</div><p id="status" role="status" aria-live="polite"></p><p><a href="https://github.com/OGBONEX/Overdrive/releases">All releases</a> · <a href="index.html">Back to home</a></p>
+</main><script>
+const api='https://api.github.com/repos/OGBONEX/Overdrive/releases/latest';
+const status=document.getElementById('status');
+function matches(a,os,arch){
+ const n=a.name.toLowerCase();
+ if(!/(\.exe|\.dmg|\.tar\.gz|\.zip|\.deb|\.rpm)$/.test(n)||/app-image|source|sha256|checksum/.test(n))return false;
+ const platform=os==='windows'?(/windows|win64|win32/.test(n)||(/\.exe$/.test(n)&&!/mac|linux/.test(n))):os==='macos'?/macos|mac-|darwin|\.dmg$/.test(n):/linux|\.deb$|\.rpm$/.test(n);
+ if(!platform)return false;
+ if(os==='windows')return /\.exe$/.test(n);
+ const arm=/arm64|aarch64/.test(n),x64=/x64|x86_64|amd64/.test(n);
+ return arch==='arm64'?arm:x64;
+}
+document.querySelectorAll('button[data-os]').forEach(b=>b.addEventListener('click',async()=>{
+ const os=b.dataset.os,arch=os==='macos'?document.getElementById('macarch').value:os==='linux'?document.getElementById('linuxarch').value:'x64';
+ b.disabled=true;status.textContent='Looking for the latest release…';
+ try{
+  const r=await fetch(api,{headers:{Accept:'application/vnd.github+json'}});
+  if(!r.ok)throw Error('No published release available right now.');
+  const release=await r.json();
+  const asset=(release.assets||[]).find(a=>matches(a,os,arch));
+  if(!asset)throw Error('No published package for this selection yet.');
+  status.textContent='Starting download: '+asset.name;
+  window.location.href=asset.browser_download_url;
+ }catch(e){status.textContent=e.message+' Check All releases for available downloads.';}
+ finally{b.disabled=false;}
+}));
+</script></body></html>
