@@ -605,9 +605,6 @@ public final class OverdriveLauncher {
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
     private void launchInstance(String instance) {
-        var account=MicrosoftAuth.currentAccount();
-        String token=MicrosoftAuth.accessTokenForLaunch();
-        if(account==null||token==null){error("Sign in under Accounts before launching Minecraft.");return;}
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JDialog dialog=new JDialog(frame,"Starting Minecraft",false);
         JPanel panel=new JPanel(new BorderLayout(10,12));panel.setBackground(PANEL);
@@ -624,6 +621,9 @@ public final class OverdriveLauncher {
         int memory=PREFS.getInt("memoryGb",4);
         CompletableFuture.runAsync(()->{
             try{
+                var account=MicrosoftAuth.refreshForLaunch(text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);}));
+                String token=MicrosoftAuth.accessTokenForLaunch();
+                if(account==null||token==null)throw new IllegalStateException("Sign in under Accounts before launching Minecraft.");
                 Process game=MinecraftLaunch.launch(version,folder.resolve("minecraft").toAbsolutePath(),
                     ROOT.resolve("game").toAbsolutePath(),executable,memory,account.username(),account.uuid(),token,
                     text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);}));
