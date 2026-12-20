@@ -57,6 +57,7 @@ public final class OverdriveLauncher {
     }
 
     private void show() {
+        frame.setIconImages(List.of(BrandIcon.image(32), BrandIcon.image(64), BrandIcon.image(128), BrandIcon.image(256)));
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() { @Override public void windowClosed(WindowEvent e) { discordPresence.close(); } });
         discordPresence.start();
@@ -88,7 +89,8 @@ public final class OverdriveLauncher {
         side.setPreferredSize(new Dimension(220, 0));
         side.setBorder(new MatteBorder(0, 0, 0, 1, BORDER));
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        JLabel brand = label("  ◈  OverDrive", 21, TEXT);
+        JLabel brand = label("  OverDrive", 21, TEXT);
+        brand.setIcon(new ImageIcon(BrandIcon.image(32)));
         brand.setBorder(new EmptyBorder(24, 10, 5, 8));
         side.add(brand);
         JLabel sub = label("      MODDED MINECRAFT", 10, MUTED);
