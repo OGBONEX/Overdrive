@@ -38,11 +38,17 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            platform: windows
-          - os: macos-latest
-            platform: macos
+            platform: windows-x64
+          - os: windows-11-arm
+            platform: windows-arm64
+          - os: macos-15-intel
+            platform: macos-intel-x64
+          - os: macos-15
+            platform: macos-arm64
           - os: ubuntu-latest
-            platform: linux
+            platform: linux-x64
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +60,7 @@ jobs:
         with:
           gradle-version: '9.8.0'
       - name: Build portable Windows app
-        if: matrix.platform == 'windows'
+        if: startsWith(matrix.platform, 'windows-')
         shell: pwsh
         run: |
           gradle :launcher:installDist --no-daemon
@@ -65,9 +71,9 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           jpackage --type app-image --input $lib --dest dist --name OverDrive --app-version "${{ needs.version.outputs.version }}" --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher
           if ($LASTEXITCODE -ne 0) { throw "jpackage failed" }
-          Compress-Archive -Path dist/OverDrive -DestinationPath "OverDrive-${{ needs.version.outputs.version }}-windows.zip"
+          Compress-Archive -Path dist/OverDrive -DestinationPath "OverDrive-${{ needs.version.outputs.version }}-${{ matrix.platform }}.zip"
       - name: Build portable macOS or Linux app
-        if: matrix.platform != 'windows'
+        if: ${{ !startsWith(matrix.platform, 'windows-') }}
         shell: bash
         run: |
           set -euo pipefail
