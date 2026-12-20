@@ -1,4 +1,4 @@
-name: Publish Windows installer
+name: Publish portable desktop builds
 on:
   push:
     branches: [main]
@@ -7,11 +7,43 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: windows-release
+  group: desktop-release
   cancel-in-progress: false
 jobs:
-  release:
-    runs-on: windows-latest
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          tags=json.loads(subprocess.check_output(['gh','release','list','--limit','100','--json','tagName']))
+          versions=[tuple(map(int,m.groups())) for t in tags if (m:=re.fullmatch(r'v(\d+)\.(\d+)\.(\d+)',t['tagName']))]
+          if versions:
+              a,b,c=max(versions)
+              a,b,c=(a,b+1,1) if c>=4 else (a,b,c+1)
+          else:
+              a,b,c=0,1,1
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write(f'version={a}.{b}.{c}\n')
+          PY
+  build:
+    needs: version
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: macos-latest
+            platform: macos
+          - os: ubuntu-latest
+            platform: linux
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,41 +53,54 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.0'
-      - name: Install WiX
+      - name: Build portable Windows app
+        if: matrix.platform == 'windows'
         shell: pwsh
         run: |
-          choco install wixtoolset --version=3.14.1 -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw "WiX installation failed" }
-      - name: Choose next version
-        id: version
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
+          gradle :launcher:installDist --no-daemon
+          if ($LASTEXITCODE -ne 0) { throw "Gradle failed" }
+          $lib = "launcher/build/install/launcher/lib"
+          $jar = Get-ChildItem $lib -Filter "launcher-*.jar" | Select-Object -First 1
+          if (-not $jar) { throw "Missing launcher jar" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          jpackage --type app-image --input $lib --dest dist --name OverDrive --app-version "${{ needs.version.outputs.version }}" --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher
+          if ($LASTEXITCODE -ne 0) { throw "jpackage failed" }
+          Compress-Archive -Path dist/OverDrive -DestinationPath "OverDrive-${{ needs.version.outputs.version }}-windows.zip"
+      - name: Build portable macOS or Linux app
+        if: matrix.platform != 'windows'
+        shell: bash
         run: |
-          $tags = gh release list --limit 100 --json tagName | ConvertFrom-Json
-          $versions = @($tags | ForEach-Object { if ($_.tagName -match '^v(\d+\.\d+\.\d+)$') { [version]$Matches[1] } } | Sort-Object -Descending)
-          if ($versions.Count -eq 0) { $next = "0.1.1" }
-          else {
-            $v = $versions[0]
-            if ($v.Build -ge 4) { $next = "$($v.Major).$($v.Minor + 1).1" }
-            else { $next = "$($v.Major).$($v.Minor).$($v.Build + 1)" }
-          }
-          "version=$next" >> $env:GITHUB_OUTPUT
-      - name: Build installer
-        shell: pwsh
-        run: ./build-windows-exe.ps1 -Version '${{ steps.version.outputs.version }}'
+          set -euo pipefail
+          gradle :launcher:installDist --no-daemon
+          lib=launcher/build/install/launcher/lib
+          jar=$(find "$lib" -maxdepth 1 -name 'launcher-*.jar' | head -n 1)
+          test -n "$jar"
+          mkdir -p dist
+          jpackage --type app-image --input "$lib" --dest dist --name OverDrive --app-version "${{ needs.version.outputs.version }}" --main-jar "$(basename "$jar")" --main-class com.overdrive.launcher.OverdriveLauncher
+          tar -czf "OverDrive-${{ needs.version.outputs.version }}-${{ matrix.platform }}.tar.gz" -C dist .
       - uses: actions/upload-artifact@v4
         with:
-          name: overdrive-windows
-          path: launcher/build/installer/*
+          name: overdrive-${{ matrix.platform }}
+          path: |
+            OverDrive-*.zip
+            OverDrive-*.tar.gz
           if-no-files-found: error
-      - name: Publish GitHub prerelease
-        shell: pwsh
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ steps.version.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        shell: bash
         run: |
-          $files = Get-ChildItem launcher/build/installer -File | ForEach-Object { $_.FullName }
-          if (-not $files) { throw "No release files" }
-          gh release create $env:TAG @files --target $env:GITHUB_SHA --title "OverDrive Windows Preview $env:TAG" --notes "Windows installer, checksum and app image. Preview: Microsoft sign-in and native game launching are not yet complete. Unsigned build." --prerelease
-          if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
+          set -euo pipefail
+          cd release
+          sha256sum OverDrive-* > SHA256SUMS.txt
+          gh release create "v$VERSION" ./* --target "$GITHUB_SHA" --title "OverDrive $VERSION" --notes "Portable Windows, macOS and Linux app bundles. Extract the archive before running. Unsigned preview." --prerelease
