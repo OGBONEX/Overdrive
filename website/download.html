@@ -24,7 +24,7 @@ a:not(.button):hover{color:#b90d29}
 </div><p id="status" role="status" aria-live="polite"></p><p><a href="https://github.com/OGBONEX/Overdrive/releases">All releases</a> · <a href="index.html">Back to home</a></p>
 </main><script>
 const api='https://api.github.com/repos/OGBONEX/Overdrive/releases/latest';
-const status=document.getElementById('status');
+const statusEl=document.getElementById('status');
 document.querySelectorAll('[data-menu]').forEach(button=>button.addEventListener('click',()=>{
  const menu=document.getElementById(button.dataset.menu+'-menu');
  const opening=!menu.classList.contains('open');
@@ -35,10 +35,10 @@ document.querySelectorAll('[data-menu]').forEach(button=>button.addEventListener
 function platformMatches(name,os,format){
  const n=name.toLowerCase();
  if(format==='exe')return /\.exe$/.test(n);
- if(format==='dmg')return /\.dmg$/.test(n);
- if(format==='deb')return /\.deb$/.test(n);
- if(format==='rpm')return /\.rpm$/.test(n);
- if(format==='tar.gz')return /\.tar\.gz$/.test(n)&&n.includes(os);
+ if(format==='dmg')return os==='macos'&&/\.dmg$/.test(n);
+ if(format==='deb')return os==='linux'&&/\.deb$/.test(n);
+ if(format==='rpm')return os==='linux'&&/\.rpm$/.test(n);
+ if(format==='tar.gz')return /\.tar\.gz$/.test(n)&&(os==='macos'?/mac|darwin|osx/.test(n):/linux/.test(n));
  return false;
 }
 function architectureMatches(name,arch,format){
@@ -47,22 +47,35 @@ function architectureMatches(name,arch,format){
  const n=name.toLowerCase();
  const arm=/arm64|aarch64/.test(n),x64=/x64|x86_64|amd64/.test(n);
  // Some release assets may omit architecture in their names; accept those as universal/unspecified.
- if(!arm&&!x64)return true;
+ if(!arm&&!x64)return /universal/.test(n);
  return arch==='arm64'?arm:x64;
 }
 async function download(os,format,button){
  const arch=os==='macos'?document.getElementById('macarch').value:os==='linux'?document.getElementById('linuxarch').value:'x64';
- button.disabled=true;status.textContent='Checking the latest OverDrive release…';
+ button.disabled=true;statusEl.textContent='Checking the latest OverDrive release…';
  try{
   const response=await fetch(api,{headers:{Accept:'application/vnd.github+json'}});
-  if(!response.ok)throw Error('There is no published release yet.');
+  if(response.status===404)throw Error('No published release is available yet.');
+  if(response.status===403||response.status===429)throw Error('GitHub is rate limiting requests. Please try again later.');
+  if(!response.ok)throw Error('Could not check GitHub releases. Please try again later.');
   const release=await response.json();
   const asset=(release.assets||[]).find(a=>platformMatches(a.name,os,format)&&architectureMatches(a.name,arch,format));
   if(!asset)throw Error('That package is not available in the latest release yet. Please check All releases later.');
-  status.textContent='Starting download: '+asset.name;
+  statusEl.textContent='Starting download: '+asset.name;
   window.location.assign(asset.browser_download_url);
- }catch(error){status.textContent=error.message;}
+ }catch(error){statusEl.textContent=error instanceof TypeError?'Network error. Check your connection and try again.':error.message;}
  finally{button.disabled=false;}
 }
+function closeMenus(){
+ document.querySelectorAll('.format-menu').forEach(m=>m.classList.remove('open'));
+ document.querySelectorAll('[data-menu]').forEach(b=>b.setAttribute('aria-expanded','false'));
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  const active=document.querySelector('[data-menu][aria-expanded="true"]');
+  if(active){closeMenus();active.focus();}
+ }
+});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-menu],.format-menu'))closeMenus();});
 document.querySelectorAll('[data-os]').forEach(button=>button.addEventListener('click',()=>download(button.dataset.os,button.dataset.format||'exe',button)));
 </script></body></html>
