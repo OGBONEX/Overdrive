@@ -25,14 +25,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 public final class OverdriveLauncher {
-    private static final Color BG = new Color(18, 18, 23);
-    private static final Color SIDEBAR = new Color(24, 24, 31);
-    private static final Color PANEL = new Color(30, 30, 39);
-    private static final Color PANEL2 = new Color(43, 40, 55);
-    private static final Color BORDER = new Color(58, 55, 70);
-    private static final Color TEXT = new Color(242, 240, 248);
-    private static final Color MUTED = new Color(164, 159, 180);
-    private static final Color GREEN = new Color(145, 83, 255);
+    private static final Color BG = new Color(13, 13, 15);
+    private static final Color SIDEBAR = new Color(19, 19, 22);
+    private static final Color PANEL = new Color(24, 24, 28);
+    private static final Color PANEL2 = new Color(35, 32, 35);
+    private static final Color BORDER = new Color(49, 45, 48);
+    private static final Color TEXT = new Color(245, 242, 243);
+    private static final Color MUTED = new Color(166, 158, 163);
+    private static final Color GREEN = new Color(222, 42, 55);
     private static final Path ROOT = Path.of(System.getProperty("user.home"), ".overdrive");
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
@@ -74,7 +74,7 @@ public final class OverdriveLauncher {
         footer.setBorder(new EmptyBorder(9, 18, 9, 18));
         status.setForeground(MUTED);
         footer.add(status, BorderLayout.WEST);
-        JLabel footerRight = label("OverDrive  •  MODRINTH-INSPIRED", 11, MUTED);
+        JLabel footerRight = label("OverDrive", 11, MUTED);
         footer.add(footerRight, BorderLayout.EAST);
         frame.add(footer, BorderLayout.SOUTH);
         openPage("Discover");
@@ -86,14 +86,14 @@ public final class OverdriveLauncher {
     private JPanel sidebar() {
         JPanel side = new JPanel();
         side.setBackground(SIDEBAR);
-        side.setPreferredSize(new Dimension(220, 0));
+        side.setPreferredSize(new Dimension(232, 0));
         side.setBorder(new MatteBorder(0, 0, 0, 1, BORDER));
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
         JLabel brand = label("  OverDrive", 21, TEXT);
         brand.setIcon(new ImageIcon(BrandIcon.image(32)));
         brand.setBorder(new EmptyBorder(24, 10, 5, 8));
         side.add(brand);
-        JLabel sub = label("      MODDED MINECRAFT", 10, MUTED);
+        JLabel sub = label("      Minecraft launcher", 11, MUTED);
         sub.setBorder(new EmptyBorder(0, 10, 26, 8));
         side.add(sub);
         addNavGroup(side, "BROWSE", List.of("Discover", "Modpacks", "Mods", "Resource Packs", "Shaders", "Data Packs"));
@@ -113,11 +113,18 @@ public final class OverdriveLauncher {
         side.add(heading);
         for (String item : items) {
             JButton button = new JButton(item);
+            boolean active = item.equals(page);
+            button.setIcon(NavigationIcons.forPage(item, active ? TEXT : MUTED));
+            button.setIconTextGap(12);
+            button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            button.setRolloverEnabled(true);
             button.setHorizontalAlignment(SwingConstants.LEFT);
-            button.setFont(new Font("Dialog", Font.PLAIN, 13));
+            button.setFont(new Font("Dialog", Font.PLAIN, 14));
             button.setForeground(item.equals(page) ? TEXT : MUTED);
-            button.setBackground(item.equals(page) ? PANEL2 : SIDEBAR);
-            button.setBorder(new EmptyBorder(10, 20, 10, 8));
+            button.setBackground(item.equals(page) ? new Color(77, 25, 32) : SIDEBAR);
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    new MatteBorder(0, active ? 3 : 0, 0, 0, active ? GREEN : SIDEBAR),
+                    new EmptyBorder(9, active ? 17 : 20, 9, 8)));
             button.setFocusPainted(false);
             button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
             button.addActionListener(e -> openPage(item));
