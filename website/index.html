@@ -205,6 +205,28 @@ body.night .mode{background:rgba(255,255,255,.12)}body.night .mode i{background:
   .grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.nav a.link{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+
+/* Overdrive cherry-blossom visual system */
+:root{--navy:#f8f5ff;--soft:#e4dced;--green:#c965f4;--greenD:#c965f4;--under:#171321}
+body{background:#171321;color:#f8f5ff}
+.hero{background:#34253f url('cherry-landscape.svg') center center/cover no-repeat!important;min-height:100svh;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(23,15,36,.84),rgba(29,18,40,.48) 43%,transparent 78%),linear-gradient(0deg,rgba(21,15,30,.55),transparent 32%)}
+.hero .sky,.hero .stage,#ter{display:none!important}
+.hwrap{display:flex;align-items:center;max-width:1240px;min-height:100svh;padding:130px 40px 150px;text-align:left}
+.hwrap>div:first-child{max-width:660px}
+.nav{background:rgba(34,24,49,.68);border:1px solid rgba(255,255,255,.22);color:white;border-radius:24px;box-shadow:0 12px 36px #160c292b}
+.nav a.link{color:#f1e7fa}.nav a.link:hover{background:#ffffff19}
+.logo{color:white;font-size:1.3rem}.logo i{width:40px;height:40px;background:url('overdrive-logo.svg') center/contain no-repeat!important;image-rendering:auto;box-shadow:none;border-radius:0}
+h1{font-size:clamp(3.3rem,7.2vw,6.8rem);line-height:1.02;color:white;letter-spacing:-.055em;text-shadow:0 3px 24px #21112b66}
+.lead{color:#f0e8f6!important;font-size:clamp(1.05rem,1.6vw,1.3rem);max-width:35em;text-shadow:0 2px 8px #23132b}
+.pill,.dlp{background:#392841b8;color:#f6eafa;border:1px solid #ffffff35;box-shadow:none}
+.btn{color:white;background:linear-gradient(115deg,#ed469f,#8954ff);box-shadow:0 8px 26px #b73de755,inset 0 1px 0 #ffffff66;border:1px solid #ffffff40;border-radius:999px}
+.btn:hover{box-shadow:0 12px 30px #b73de777;transform:translateY(-2px)}
+.btn::after{display:none}.ghost{color:white;background:#302238a8;border:1px solid #ffffff66;border-radius:999px;box-shadow:none}
+.ghost:hover{background:#49324f}.mode{background:#ffffff22}.mode i{background:#f4b1ed}
+.petal{z-index:2;background:#ffadd4}.under{background:#171321}.stat{background:#ffffff0c}.card{background:#ffffff0b}
+.modal{background:#282039;color:#fff}.opt{background:#392d4c;color:#fff}.opt small,.note{color:#d5c6e1}.opt .go{background:#8055ff}.opt.off{background:#392d4c!important}
+@media(max-width:860px){.hwrap{padding:120px 24px 100px}.hero::before{background:linear-gradient(90deg,#21152fce,#21152f55),linear-gradient(0deg,#21152f66,transparent)}.nav{gap:6px}.nav .btn.sm{padding:10px 14px}}
 </style>
 </head>
 <body>
@@ -221,8 +243,8 @@ body.night .mode{background:rgba(255,255,255,.12)}body.night .mode i{background:
   <div class="hwrap">
     <div>
       <span class="pill in"><i class="dot"></i><span id="ver">Checking latest version…</span></span>
-      <h1 class="in">Launch Minecraft your way.</h1>
-      <p class="lead in">The Overdrive launcher download page. Available builds are listed from GitHub releases.</p>
+      <h1 class="in">Play Minecraft <span style="color:#f17bd4">better.</span></h1>
+      <p class="lead in">Meet Overdrive, a modern Minecraft launcher built for performance, customization and a smoother experience.</p>
       <div class="cta in">
         <button class="btn" type="button" data-open>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"/></svg>Download launcher
@@ -310,9 +332,9 @@ T.clogtop=mk(x=>{noise(x,['#b9788a','#c48a98','#ad6e80']);x.fillStyle='#4a2f3a';
 T.water=mk(x=>{noise(x,['#3d6fe0','#3d6fe0','#4a7cf0','#3566d4']);sp(x,'#8cb0ff',5,3,1)});
 const U={};for(const k in T)U[k]=T[k].toDataURL();
 document.documentElement.style.setProperty('--stone',`url(${U.stone})`);
-$('lg').style.backgroundImage=`url(${U.side})`;
+$('lg').style.backgroundImage="url('overdrive-logo.svg')";
 document.querySelectorAll('.ic').forEach(e=>e.style.backgroundImage=`url(${U[e.dataset.t]})`);
-const fav=document.createElement('link');fav.rel='icon';fav.href=U.side;document.head.appendChild(fav);
+const fav=document.createElement('link');fav.rel='icon';fav.href='overdrive-logo.svg';document.head.appendChild(fav);
 
 /* ---------- 3D blocks ---------- */
 function cube(s,top,side,bot,rev,spd){
