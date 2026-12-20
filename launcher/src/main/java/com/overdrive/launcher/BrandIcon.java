@@ -16,11 +16,11 @@ public final class BrandIcon {
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.scale(size / 1024.0, size / 1024.0);
-        g.setColor(new Color(18, 20, 31));
+        g.setColor(new Color(18, 18, 21));
         g.fill(new RoundRectangle2D.Double(0, 0, 1024, 1024, 440, 440));
         g.translate(138, 180.5);
         g.scale(17, 17);
-        g.setColor(new Color(157, 45, 255));
+        g.setColor(new Color(222, 42, 55));
         g.fillPolygon(new int[]{14,28,14,21,13,2}, new int[]{3,3,21,22,35,20}, 6);
         g.fillPolygon(new int[]{32,43,30,15,30,24}, new int[]{3,20,37,37,20,18}, 6);
         g.dispose();
