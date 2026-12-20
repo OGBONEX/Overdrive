@@ -37,6 +37,9 @@ public final class OverdriveLauncher {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     private final JFrame frame = new JFrame("OverDrive");
+    private final LauncherFeedback feedback = new LauncherFeedback(frame);
+    private final JProgressBar transferProgress = new JProgressBar(0, 100);
+    private final AtomicLong transferId = new AtomicLong();
     private final JPanel content = new JPanel(new BorderLayout(0, 18));
     private JPanel sidebarPanel;
     private JComboBox<String> gameVersionFilter, loaderFilter, sortFilter;
@@ -74,6 +77,11 @@ public final class OverdriveLauncher {
         footer.setBorder(new EmptyBorder(9, 18, 9, 18));
         status.setForeground(MUTED);
         footer.add(status, BorderLayout.WEST);
+        transferProgress.setPreferredSize(new Dimension(160, 5));
+        transferProgress.setForeground(GREEN);
+        transferProgress.setBorderPainted(false);
+        transferProgress.setVisible(false);
+        footer.add(transferProgress, BorderLayout.CENTER);
         JLabel footerRight = label("OverDrive", 11, MUTED);
         footer.add(footerRight, BorderLayout.EAST);
         frame.add(footer, BorderLayout.SOUTH);
@@ -521,17 +529,63 @@ public final class OverdriveLauncher {
                     Path output = destination.resolve(filename).normalize();
                     if (!output.startsWith(destination)) throw new IOException("Unsafe download destination.");
                     HttpRequest req=HttpRequest.newBuilder(downloadUri).timeout(Duration.ofMinutes(2)).header("User-Agent","OGBONEX/Overdrive/0.1.0").GET().build();
-                    HttpResponse<Path> res=HTTP.send(req,HttpResponse.BodyHandlers.ofFile(output));
-                    if(res.statusCode()!=200) {
-                        Files.deleteIfExists(output);
-                        throw new IOException("Download failed with HTTP "+res.statusCode());
-                    }
-                    SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");status.setText("  Installed "+filename+" into "+targetInstance);});
+                    downloadProject(req, output, filename);
+                    SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");status.setText("  Installed "+filename+" into "+targetInstance);feedback.notify("Installed "+filename);});
                 }catch(Exception ex){SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");error("Install failed: "+ex.getMessage());});}
             });
         });
         load.doClick();
         JOptionPane.showMessageDialog(frame,panel,"Project details — "+title,JOptionPane.PLAIN_MESSAGE);
+    }
+
+    /** Stream downloads to a temporary file; publish progress on the Swing EDT. */
+    private void downloadProject(HttpRequest request, Path output, String filename) throws Exception {
+        long id = transferId.incrementAndGet();
+        SwingUtilities.invokeLater(() -> {
+            if (transferId.get() != id) return;
+            transferProgress.setVisible(true);
+            transferProgress.setIndeterminate(true);
+            transferProgress.setValue(0);
+            status.setText("  Downloading " + filename + "…");
+        });
+        Path temporary = Files.createTempFile(output.getParent(), ".overdrive-", ".part");
+        try {
+            HttpResponse<java.io.InputStream> response = HTTP.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            try (var input = response.body()) {
+                if (response.statusCode() != 200) throw new IOException("Download failed with HTTP " + response.statusCode());
+                long length = response.headers().firstValueAsLong("Content-Length").orElse(-1);
+                long received = 0, lastUpdate = 0;
+                byte[] buffer = new byte[16384];
+                try (var out = Files.newOutputStream(temporary)) {
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        out.write(buffer, 0, count);
+                        received += count;
+                        long now = System.nanoTime();
+                        if (now - lastUpdate >= 100_000_000L) {
+                            int percent = length > 0 ? (int)Math.min(100, received * 100.0 / length) : 0;
+                            SwingUtilities.invokeLater(() -> {
+                                if (transferId.get() != id) return;
+                                transferProgress.setIndeterminate(length <= 0);
+                                transferProgress.setValue(percent);
+                                status.setText("  Downloading " + filename + (length > 0 ? " · " + percent + "%" : "…"));
+                            });
+                            lastUpdate = now;
+                        }
+                    }
+                }
+                if (length >= 0 && received != length) throw new IOException("Incomplete download.");
+            }
+            Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+            SwingUtilities.invokeLater(() -> {
+                if (transferId.get() == id) {
+                    transferProgress.setIndeterminate(false);
+                    transferProgress.setVisible(false);
+                }
+            });
+        }
     }
 
     private void manageInstance(String instance) {
@@ -845,7 +899,7 @@ public final class OverdriveLauncher {
             row.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 14), new EmptyBorder(16, 16, 16, 16)));
             row.add(label("▣   " + instance, 15, TEXT), BorderLayout.CENTER);
             JButton select = actionButton(instance.equals(selectedInstance) ? "Selected" : "Select");
-            select.addActionListener(e -> { selectedInstance = instance; status.setText("  Active instance: " + instance); openPage("Instances"); });
+            select.addActionListener(e -> { selectedInstance = instance; status.setText("  Active instance: " + instance); feedback.notify("Selected "+instance); openPage("Instances"); });
             JButton manage=actionButton("Manage"); manage.addActionListener(e->manageInstance(instance));
             JPanel controls=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0));controls.setOpaque(false);controls.add(select);controls.add(manage);
             row.add(controls,BorderLayout.EAST);
@@ -889,7 +943,7 @@ public final class OverdriveLauncher {
             JsonObject metadata=new JsonObject();metadata.addProperty("name",instanceName);metadata.addProperty("gameVersion",version);metadata.addProperty("loader","Fabric");
             Files.writeString(folder.resolve("instance.json"),metadata.toString());
             selectedInstance=folder.getFileName().toString();PREFS.put("defaultVersion",version);
-            status.setText("  Created "+selectedInstance+" for Minecraft "+version);openPage("Instances");
+            status.setText("  Created "+selectedInstance+" for Minecraft "+version);feedback.notify("Instance created: "+selectedInstance);openPage("Instances");
         } catch(IOException ex){error("Could not create instance: "+ex.getMessage());}
     }
 
@@ -919,6 +973,7 @@ public final class OverdriveLauncher {
         if(id==null||id.isBlank())return;JsonObject all=savedProjects();
         if(all.has(id))all.remove(id);else{JsonObject p=new JsonObject();p.addProperty("title",title);p.addProperty("slug",slug);p.addProperty("type",type);all.add(id,p);}
         PREFS.put("savedProjects",all.toString());status.setText(all.has(id)?"  Saved "+title+" to library":"  Removed "+title+" from library");
+        feedback.notify(all.has(id)?"Saved "+title+" to library":"Removed "+title+" from library");
     }
     private void browse(String url){try{Desktop.getDesktop().browse(URI.create(url));}catch(Exception ex){status.setText("  Could not open link");}}
 
