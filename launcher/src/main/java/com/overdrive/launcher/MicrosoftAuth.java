@@ -25,6 +25,8 @@ final class MicrosoftAuth {
     private static volatile String minecraftAccessToken;
     private static volatile MinecraftAccount currentAccount;
     private static volatile long expiresAtMillis;
+    private static String refreshToken;
+    private static String refreshClientId;
 
     private MicrosoftAuth() {}
 
@@ -32,7 +34,9 @@ final class MicrosoftAuth {
         return minecraftAccessToken != null && !minecraftAccessToken.isBlank() && System.currentTimeMillis() < expiresAtMillis;
     }
 
-    static void signOut() {
+    static synchronized void signOut() {
+        refreshToken = null;
+        refreshClientId = null;
         minecraftAccessToken = null;
         currentAccount = null;
         expiresAtMillis = 0;
@@ -99,6 +103,10 @@ final class MicrosoftAuth {
         }
         if (tokenResponse == null) throw new IllegalStateException("The sign-in code expired. Please try again.");
 
+        return completeLogin(clientId.trim(), tokenResponse, stage);
+    }
+
+    private static MinecraftAccount completeLogin(String clientId, JsonObject tokenResponse, Consumer<String> stage) throws Exception {
         stage.accept("Connecting to Xbox Live");
         String microsoftToken = required(tokenResponse, "access_token");
         JsonObject xbl = new JsonObject();
@@ -147,9 +155,30 @@ final class MicrosoftAuth {
         String name = required(profile, "name");
         long lifetime = minecraftResponse.has("expires_in") ? minecraftResponse.get("expires_in").getAsLong() : 3600;
         expiresAtMillis = System.currentTimeMillis() + Math.max(0, lifetime - 60) * 1000L;
+        if (tokenResponse.has("refresh_token")) refreshToken = tokenResponse.get("refresh_token").getAsString();
+        refreshClientId = clientId;
         currentAccount = new MinecraftAccount(name, uuid);
         minecraftAccessToken = minecraftToken;
         return currentAccount;
+    }
+
+    // Refresh only within this launcher session; never persist tokens to disk.
+    static synchronized MinecraftAccount refreshForLaunch(Consumer<String> stage) throws Exception {
+        if (isSignedIn()) return currentAccount;
+        if (refreshToken == null || refreshClientId == null)
+            throw new IllegalStateException("Sign in under Accounts before launching Minecraft.");
+        stage.accept("Refreshing Microsoft session");
+        try {
+            JsonObject response = postForm(
+                    "https://login.microsoftonline.com/consumers/oauth2/v2.0/token",
+                    "grant_type=refresh_token&client_id=" + form(refreshClientId)
+                            + "&refresh_token=" + form(refreshToken)
+                            + "&scope=" + form("XboxLive.signin offline_access"));
+            return completeLogin(refreshClientId, response, stage);
+        } catch (Exception ex) {
+            signOut();
+            throw new IllegalStateException("Session refresh failed. Sign in again under Accounts.", ex);
+        }
     }
 
     private static JsonObject postForm(String url, String body) throws Exception {
