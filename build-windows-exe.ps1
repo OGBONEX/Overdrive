@@ -80,22 +80,15 @@ try {
     if (Test-Path $updateZip) { Remove-Item -Force $updateZip }
     Compress-Archive -Path $appImage -DestinationPath $updateZip -Force
 
-    Write-Host "Creating the Windows installer..." -ForegroundColor Cyan
-    $exeArgs = @("--type","exe","--input",$installLib,"--dest",$outputDir,"--name","OverDrive","--app-version",$Version,"--vendor","OGBONEX","--description","OverDrive Minecraft Java Launcher","--icon",$icon,"--main-jar",$mainJar.Name,"--main-class","com.overdrive.launcher.OverdriveLauncher","--win-menu","--win-shortcut","--win-dir-chooser","--win-per-user-install","--win-upgrade-uuid","7f5b90b1-6d6d-4b2d-8c2d-83a53c62d84a")
-    & jpackage @exeArgs
-    if ($LASTEXITCODE -ne 0) { Fail "jpackage Windows installer creation failed with exit code $LASTEXITCODE." }
-
-    $installer = Get-ChildItem $outputDir -Filter "*.exe" -File |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $installer) { Fail "No Windows installer EXE was produced." }
-
-    $digest = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-    Set-Content -NoNewline -Encoding ascii -Path ($installer.FullName + ".sha256") -Value ($digest + "  " + $installer.Name)
+    $exe = Join-Path $appImage "OverDrive.exe"
+    if (-not (Test-Path $exe)) { Fail "Portable executable was not produced." }
+    $digest = (Get-FileHash -LiteralPath $updateZip -Algorithm SHA256).Hash.ToLowerInvariant()
+    Set-Content -NoNewline -Encoding ascii -Path ($updateZip + ".sha256") -Value ($digest + "  " + (Split-Path $updateZip -Leaf))
 
     Write-Host ""
     Write-Host "Build completed successfully." -ForegroundColor Green
-    Write-Host "Installer: $($installer.FullName)"
-    Write-Host "SHA-256:   $($installer.FullName).sha256"
+    Write-Host "Portable executable: $exe"
+    Write-Host "SHA-256: $updateZip.sha256"
     Write-Host "Update:    $updateZip"
 } finally {
     Pop-Location
