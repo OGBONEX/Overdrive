@@ -381,6 +381,52 @@ public final class OverdriveLauncher {
         });
     }
 
+    // Modrinth search hits contain the official project icon URL. Load it off the EDT.
+    private static final ConcurrentMap<String, CompletableFuture<ImageIcon>> PROJECT_ICONS = new ConcurrentHashMap<>();
+
+    private static JLabel projectIcon(String iconUrl) {
+        JLabel label = new JLabel();
+        label.setPreferredSize(new Dimension(48, 48));
+        label.setHorizontalAlignment(SwingConstants.CENTER);
+        label.setVerticalAlignment(SwingConstants.CENTER);
+        label.setText("◇");
+        label.setForeground(MUTED);
+        label.setToolTipText("Project icon");
+        if (iconUrl == null || iconUrl.isBlank()) return label;
+        CompletableFuture<ImageIcon> icon = PROJECT_ICONS.computeIfAbsent(iconUrl, url ->
+            CompletableFuture.supplyAsync(() -> {
+                try {
+                    URI uri = URI.create(url);
+                    if (!"https".equalsIgnoreCase(uri.getScheme())) return null;
+                    HttpRequest req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(12))
+                            .header("User-Agent", "OGBONEX/Overdrive/0.1.0 (launcher)").GET().build();
+                    HttpResponse<byte[]> res = HTTP.send(req, HttpResponse.BodyHandlers.ofByteArray());
+                    if (res.statusCode() != 200 || res.body().length > 8_000_000) return null;
+                    java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(res.body()));
+                    if (image == null) return null;
+                    int w = image.getWidth(), h = image.getHeight();
+                    double scale = Math.min(48.0 / w, 48.0 / h);
+                    int sw = Math.max(1, (int)Math.round(w * scale)), sh = Math.max(1, (int)Math.round(h * scale));
+                    java.awt.image.BufferedImage scaled = new java.awt.image.BufferedImage(48, 48, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                    Graphics2D g = scaled.createGraphics();
+                    g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                    g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+                    g.drawImage(image, (48-sw)/2, (48-sh)/2, sw, sh, null);
+                    g.dispose();
+                    return new ImageIcon(scaled);
+                } catch (Exception ex) {
+                    if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
+                    return null;
+                }
+            })
+        );
+        icon.thenAccept(image -> SwingUtilities.invokeLater(() -> {
+            if (image != null) { label.setText(""); label.setIcon(image); }
+            else PROJECT_ICONS.remove(iconUrl, icon); // allow a later search to retry
+        }));
+        return label;
+    }
+
     private JPanel projectCard(String title, String description, String author, String downloads, String slug, String type, String projectId, String iconUrl) {
         JPanel card = new JPanel(new BorderLayout(8, 10));
         card.setBackground(PANEL);
@@ -391,7 +437,10 @@ public final class OverdriveLauncher {
         desc.setWrapStyleWord(true); desc.setLineWrap(true); desc.setEditable(false);
         desc.setOpaque(false); desc.setForeground(MUTED); desc.setFont(new Font("Dialog", Font.PLAIN, 11));
         JPanel heading = new JPanel(new BorderLayout()); heading.setOpaque(false);
-        heading.add(name, BorderLayout.NORTH); heading.add(meta, BorderLayout.SOUTH);
+        JPanel titleText = new JPanel(new BorderLayout(0, 2)); titleText.setOpaque(false);
+        titleText.add(name, BorderLayout.NORTH); titleText.add(meta, BorderLayout.SOUTH);
+        heading.add(projectIcon(iconUrl), BorderLayout.WEST);
+        heading.add(titleText, BorderLayout.CENTER);
         JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0)); actions.setOpaque(false);
         JButton save=actionButton(isSaved(projectId)?"★ Saved":"☆ Save");
         save.addActionListener(e->{toggleSaved(projectId,title,slug,type);save.setText(isSaved(projectId)?"★ Saved":"☆ Save");});
