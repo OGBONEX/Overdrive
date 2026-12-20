@@ -7,13 +7,13 @@ import java.nio.file.*;
 import java.util.prefs.Preferences;
 
 final class LauncherSettingsPanel extends JPanel {
-    private static final Color BG = new Color(19, 21, 24);
-    private static final Color PANEL = new Color(30, 34, 38);
-    private static final Color PANEL2 = new Color(37, 42, 46);
-    private static final Color BORDER = new Color(54, 61, 65);
-    private static final Color TEXT = new Color(235, 239, 237);
-    private static final Color MUTED = new Color(151, 162, 157);
-    private static final Color GREEN = new Color(30, 190, 115);
+    private static final Color BG = new Color(13, 13, 15);
+    private static final Color PANEL = new Color(24, 24, 28);
+    private static final Color PANEL2 = new Color(35, 32, 35);
+    private static final Color BORDER = new Color(49, 45, 48);
+    private static final Color TEXT = new Color(245, 242, 243);
+    private static final Color MUTED = new Color(166, 158, 163);
+    private static final Color GREEN = new Color(222, 42, 55);
     private static final Preferences PREFS = Preferences.userRoot().node("com/overdrive/launcher");
     private final JTextField gameDirectory = field();
     private final JTextField javaPath = field();
