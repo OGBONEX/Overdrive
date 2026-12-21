@@ -51,7 +51,7 @@ public final class OverdriveTitleScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
+        renderBackground(context);
         context.fill(0, 0, width, height, BACKDROP);
 
         int panelWidth = Math.min(560, width - 32);
