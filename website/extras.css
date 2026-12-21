@@ -10,3 +10,14 @@ html[data-theme=dark] .button,html[data-theme=dark] .nav-download{background:#b5
 .demo-window{background:var(--paper);min-height:160px}
 .demo-window h3{font-size:28px;margin:8px 0}
 @media(max-width:760px){nav{gap:10px}nav a,#theme-toggle{font-size:14px}}
+
+.gallery-open{display:block;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface);margin-top:18px;cursor:zoom-in;max-width:680px}
+.gallery-open img,#gallery-dialog img{display:block;width:100%;height:auto}
+#gallery-dialog{width:min(90vw,1000px);border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:16px}
+#gallery-dialog::backdrop{background:#000a}
+#gallery-close,#refresh-status{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:8px 16px;cursor:pointer;margin:8px 0}
+#health-status[data-state=ok]::before{content:"● ";color:#16834a}
+#health-status[data-state=error]::before{content:"● ";color:#b51230}
+body.page-loading::before{content:"";position:fixed;top:0;left:0;height:3px;width:100%;background:var(--accent);z-index:1000;transform-origin:left;animation:load-progress 1s ease-out both}
+@keyframes load-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){body.page-loading::before{animation:none}}
