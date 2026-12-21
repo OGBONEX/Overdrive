@@ -1,0 +1,10 @@
+# Private ticket setup
+
+The website ticket UI and API require Cloudflare Pages Functions, D1, R2 and Cloudflare Access. They are not enabled by a GitHub push alone.
+
+1. Create a D1 database and an R2 bucket (keep the bucket private). In the Pages project Settings > Bindings, bind D1 as TICKETS_DB and R2 as TICKET_FILES for the production environment. Apply website/tickets.sql to the D1 database using the D1 console or Wrangler.
+2. Configure a Cloudflare Access self-hosted application for the staff page (/staff and /staff.html) and /api/staff/* on the production hostname. Allow only the owner and approved staff email addresses. Configure an identity provider or one-time PIN. Do not use an Everyone allow policy.
+3. Set Pages environment variables ACCESS_TEAM_DOMAIN (e.g. team-name.cloudflareaccess.com, without https://), ACCESS_AUD (the Access application's audience tag), and STAFF_EMAILS (comma-separated approved email addresses). Use the same Access application audience for staff page and API. If Access uses separate applications, the API application's audience must be used here. API verifies the signed Access JWT and email allowlist; all listed staff currently have the same ticket permissions.
+4. Deploy with the Pages Functions directory included. Functions must be in the Pages project root; if your build configuration does not detect website/functions, adjust the project root/build setup accordingly. Test on the production hostname. Protect or disable preview deployment hostnames too; do not bind production resources to untrusted previews.
+5. Visit /staff to view reports, download attachments and change status. Submit a test report from /support. Verify an unauthenticated browser cannot access staff APIs. Reports return 503 until storage is configured.
+6. Before public launch, configure Cloudflare rate limiting and bot protection for POST /api/tickets, upload limits, monitoring, retention and deletion policies. Reports may contain personal data; limit staff access and review uploads carefully. The API currently supports up to 3 PNG/JPEG/WebP/MP4/WebM files of 10 MB each. There is no automatic notification or ticket reply system yet.
