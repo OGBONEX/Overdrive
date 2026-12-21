@@ -184,7 +184,7 @@ public final class OverdriveLauncher {
             case "Instances" -> "Separate game installations, versions, and mod collections.";
             case "My Library" -> "Your saved projects and recently viewed content.";
             case "Settings" -> "Configure game paths, memory, and launcher preferences.";
-            case "Player" -> "Manage your player profile and local skin and cape files.";
+            case "Player" -> "View your player cosmetics or manage them on the OverDrive website.";
             default -> "Find, organise, and manage " + name.toLowerCase(Locale.ROOT) + " for your game.";
         };
     }
