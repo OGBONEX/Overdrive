@@ -19,3 +19,10 @@ const status=document.getElementById('health-status'), refresh=document.getEleme
 async function check(){if(!status)return;status.textContent='Checking release API...';if(refresh)refresh.disabled=true;try{const r=await fetch('https://api.github.com/repos/OGBONEX/Overdrive/releases/latest',{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();status.textContent='Release API reachable. Latest: '+data.tag_name;status.dataset.state='ok';}catch(e){status.textContent='Release API unavailable or rate limited. Try again later.';status.dataset.state='error';}finally{if(refresh)refresh.disabled=false;}}
 refresh?.addEventListener('click',check);if(status)check();
 })();
+
+(() => {
+if(document.readyState==='complete')return;
+document.body.classList.add('page-loading');
+const finish=()=>document.body.classList.remove('page-loading');
+window.addEventListener('load',finish,{once:true});setTimeout(finish,1500);
+})();
