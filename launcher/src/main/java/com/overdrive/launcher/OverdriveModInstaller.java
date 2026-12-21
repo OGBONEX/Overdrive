@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 
 /** Resolves separately published client mods. Never installs a different loader or game version. */
 final class OverdriveModInstaller {
-    private static final String RELEASE = "https://api.github.com/repos/OGBONEX/Overdrive/releases/latest";
+    private static final String RELEASE = "https://api.github.com/repos/OGBONEX/Overdrive/releases/tags/fabric-distribution";
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(20)).followRedirects(HttpClient.Redirect.NORMAL).build();
 
