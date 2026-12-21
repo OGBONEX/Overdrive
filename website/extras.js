@@ -10,3 +10,12 @@ document.querySelectorAll('[data-screen]').forEach(b=>b.addEventListener('click'
 const status=document.getElementById('release-status');
 if(status){fetch('https://api.github.com/repos/OGBONEX/Overdrive/releases/latest',{headers:{Accept:'application/vnd.github+json'}}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(r=>{status.textContent='Latest published release: '+r.tag_name;const n=(r.assets||[]).reduce((a,x)=>a+(x.download_count||0),0);document.getElementById('release-stats').textContent=n.toLocaleString()+' asset downloads across this release.';}).catch(()=>{status.textContent='Release information unavailable. Visit the release page for updates.';});}
 })();
+(() => {
+const dialog=document.getElementById('gallery-dialog');
+document.querySelector('.gallery-open')?.addEventListener('click',()=>{if(dialog?.showModal)dialog.showModal();else if(dialog)dialog.setAttribute('open','');});
+document.getElementById('gallery-close')?.addEventListener('click',()=>{if(dialog?.close)dialog.close();else dialog?.removeAttribute('open');});
+dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close?.();});
+const status=document.getElementById('health-status'), refresh=document.getElementById('refresh-status');
+async function check(){if(!status)return;status.textContent='Checking release API...';if(refresh)refresh.disabled=true;try{const r=await fetch('https://api.github.com/repos/OGBONEX/Overdrive/releases/latest',{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();status.textContent='Release API reachable. Latest: '+data.tag_name;status.dataset.state='ok';}catch(e){status.textContent='Release API unavailable or rate limited. Try again later.';status.dataset.state='error';}finally{if(refresh)refresh.disabled=false;}}
+refresh?.addEventListener('click',check);if(status)check();
+})();
