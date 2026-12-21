@@ -73,7 +73,7 @@ public final class OverdriveAccountScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
+        renderBackground(context);
         int center = width / 2;
         int top = height / 2 - 116;
         context.fill(center - 170, top, center + 170, top + 268, 0xE811161E);
