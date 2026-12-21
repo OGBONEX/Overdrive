@@ -1,0 +1,61 @@
+const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+const types=['image/png','image/jpeg','image/webp','video/mp4','video/webm'];
+const fields=['title','os','launcher','minecraft','loader','frequency','description','steps','expected','error'];
+function ready(e){return e.TICKETS_DB&&e.TICKET_FILES;}
+async function staff(request,e){
+ const token=request.headers.get('Cf-Access-Jwt-Assertion');
+ if(!token||!e.ACCESS_TEAM_DOMAIN||!e.ACCESS_AUD||!e.STAFF_EMAILS)return false;
+ try{
+ const [h,p,s]=token.split('.');const decode=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ const parse=x=>JSON.parse(new TextDecoder().decode(decode(x)));
+ const header=parse(h),claims=parse(p),issuer='https://'+e.ACCESS_TEAM_DOMAIN;
+ if(header.alg!=='RS256'||claims.iss!==issuer||!([claims.aud].flat().includes(e.ACCESS_AUD))||!claims.exp||claims.exp*1000<=Date.now()||(claims.nbf&&claims.nbf*1000>Date.now()))return false;
+ const keys=await fetch(issuer+'/cdn-cgi/access/certs');if(!keys.ok)return false;
+ const jwk=(await keys.json()).keys.find(k=>k.kid===header.kid);if(!jwk)return false;
+ const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
+ if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(s),new TextEncoder().encode(h+'.'+p)))return false;
+ return typeof claims.email==='string'&&e.STAFF_EMAILS.split(',').map(x=>x.trim().toLowerCase()).includes(claims.email.toLowerCase());
+ }catch{return false;}
+}
+export async function onRequest({request,env:e}){
+ const url=new URL(request.url),path=url.pathname;
+ if(!ready(e))return json({error:'Ticket service is not configured yet.'},503);
+ try{
+ if(path==='/api/tickets'&&request.method==='POST'){
+ if(request.headers.get('Origin')!==url.origin)return json({error:'Invalid origin.'},403);
+ if(Number(request.headers.get('Content-Length')||0)>32*1024*1024)return json({error:'Report too large.'},413);
+ const form=await request.formData(),data={};
+ for(const k of fields){const v=form.get(k);data[k]=typeof v==='string'?v.trim():'';if(data[k].length>4000)return json({error:'Field too long.'},400);}
+ if(['title','os','launcher','minecraft','frequency','description'].some(k=>!data[k]))return json({error:'Complete the required fields.'},400);
+ const files=form.getAll('attachments').filter(f=>f instanceof File&&f.size);
+ if(files.length>3||files.some(f=>f.size>10485760||!types.includes(f.type)))return json({error:'Invalid attachments.'},400);
+ const id=crypto.randomUUID(),attachments=[];
+ try{
+ for(const f of files){const key=id+'/'+crypto.randomUUID();await e.TICKET_FILES.put(key,f.stream(),{httpMetadata:{contentType:f.type}});attachments.push({key,name:f.name.slice(0,200),type:f.type,size:f.size});}
+ await e.TICKETS_DB.prepare('INSERT INTO tickets (id,created,status,report,attachments) VALUES (?,?,?,?,?)').bind(id,new Date().toISOString(),'open',JSON.stringify(data),JSON.stringify(attachments)).run();
+ }catch(err){for(const a of attachments)await e.TICKET_FILES.delete(a.key);throw err;}
+ return json({id},201);
+ }
+ if(path.startsWith('/api/staff/')){
+ if(!await staff(request,e))return json({error:'Staff access required.'},403);
+ if(path==='/api/staff/tickets'&&request.method==='GET'){
+ const rows=await e.TICKETS_DB.prepare('SELECT * FROM tickets ORDER BY created DESC LIMIT 200').all();
+ return json({tickets:rows.results.map(r=>({...r,report:JSON.parse(r.report),attachments:JSON.parse(r.attachments)}))});
+ }
+ if(path==='/api/staff/status'&&request.method==='POST'){
+ if(request.headers.get('Origin')!==url.origin)return json({error:'Invalid origin.'},403);
+ const {id,status}=await request.json();if(!['open','in progress','closed'].includes(status))return json({error:'Invalid status.'},400);
+ await e.TICKETS_DB.prepare('UPDATE tickets SET status=? WHERE id=?').bind(status,id).run();return json({ok:true});
+ }
+ if(path==='/api/staff/attachment'&&request.method==='GET'){
+ const id=url.searchParams.get('id'),key=url.searchParams.get('key');
+ const row=await e.TICKETS_DB.prepare('SELECT attachments FROM tickets WHERE id=?').bind(id).first();
+ if(!row)return json({error:'Not found.'},404);
+ const a=JSON.parse(row.attachments).find(x=>x.key===key);if(!a)return json({error:'Not found.'},404);
+ const obj=await e.TICKET_FILES.get(a.key);if(!obj)return json({error:'Not found.'},404);
+ return new Response(obj.body,{headers:{'Content-Type':a.type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment'}});
+ }
+ }
+ return json({error:'Not found.'},404);
+ }catch{return json({error:'Ticket service unavailable. Please try again later.'},500);}
+}
