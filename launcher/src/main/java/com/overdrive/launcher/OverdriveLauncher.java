@@ -621,6 +621,10 @@ public final class OverdriveLauncher {
         int memory=PREFS.getInt("memoryGb",4);
         CompletableFuture.runAsync(()->{
             try{
+                if (usesFabric(folder)) {
+                    OverdriveModInstaller.install(folder.resolve("minecraft"), version, "fabric",
+                        text -> SwingUtilities.invokeLater(() -> { message.setText(text); status.setText("  " + text); }));
+                }
                 var account=MicrosoftAuth.refreshForLaunch(text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);}));
                 String token=MicrosoftAuth.accessTokenForLaunch();
                 if(account==null||token==null)throw new IllegalStateException("Sign in under Accounts before launching Minecraft.");
@@ -973,8 +977,36 @@ public final class OverdriveLauncher {
             JsonObject metadata=new JsonObject();metadata.addProperty("name",instanceName);metadata.addProperty("gameVersion",version);metadata.addProperty("loader","Fabric");
             Files.writeString(folder.resolve("instance.json"),metadata.toString());
             selectedInstance=folder.getFileName().toString();PREFS.put("defaultVersion",version);
+            // The client is a separate mod, not part of the launcher.
+            installOverdriveForInstance(folder, version);
             status.setText("  Created "+selectedInstance+" for Minecraft "+version);feedback.notify("Instance created: "+selectedInstance);openPage("Instances");
         } catch(IOException ex){error("Could not create instance: "+ex.getMessage());}
+    }
+
+    private boolean usesFabric(Path folder) {
+        try {
+            Path versions = folder.resolve("minecraft/versions");
+            if (!Files.isDirectory(versions)) return false;
+            try (var paths = Files.list(versions)) {
+                return paths.anyMatch(p -> p.getFileName().toString().startsWith("fabric-loader-"));
+            }
+        } catch (IOException ex) { return false; }
+    }
+
+    private void installOverdriveForInstance(Path folder, String version) {
+        status.setText("  Checking for compatible OverDrive mod…");
+        CompletableFuture.runAsync(() -> {
+            try {
+                OverdriveModInstaller.install(folder.resolve("minecraft"), version, "fabric",
+                    text -> SwingUtilities.invokeLater(() -> status.setText("  " + text)));
+                SwingUtilities.invokeLater(() -> status.setText("  OverDrive mod installed for " + version));
+            } catch (Exception ex) {
+                SwingUtilities.invokeLater(() -> {
+                    status.setText("  OverDrive mod unavailable for " + version);
+                    error("Instance created, but the OverDrive mod could not be installed: " + ex.getMessage());
+                });
+            }
+        });
     }
 
     private String instanceVersion(String instance) {
