@@ -4,7 +4,7 @@ const fields=['title','os','launcher','minecraft','loader','frequency','descript
 function ready(e){return e.TICKETS_DB&&e.TICKET_FILES;}
 async function staff(request,e){
  const token=request.headers.get('Cf-Access-Jwt-Assertion');
- if(!token||!e.ACCESS_TEAM_DOMAIN||!e.ACCESS_AUD||!e.STAFF_EMAILS)return false;
+ if(!token||!e.ACCESS_TEAM_DOMAIN||!e.ACCESS_AUD)return null;
  try{
  const [h,p,s]=token.split('.');const decode=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
  const parse=x=>JSON.parse(new TextDecoder().decode(decode(x)));
@@ -14,7 +14,7 @@ async function staff(request,e){
  const jwk=(await keys.json()).keys.find(k=>k.kid===header.kid);if(!jwk)return false;
  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
  if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(s),new TextEncoder().encode(h+'.'+p)))return false;
- return typeof claims.email==='string'&&e.STAFF_EMAILS.split(',').map(x=>x.trim().toLowerCase()).includes(claims.email.toLowerCase());
+ return typeof claims.email==='string' ? claims.email.trim().toLowerCase() : null;
  }catch{return false;}
 }
 export async function onRequest({request,env:e}){
@@ -37,7 +37,26 @@ export async function onRequest({request,env:e}){
  return json({id},201);
  }
  if(path.startsWith('/api/staff/')){
- if(!await staff(request,e))return json({error:'Staff access required.'},403);
+ const email=await staff(request,e);
+ const owners=(e.OWNER_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+ const owner=!!email&&owners.includes(email);
+ const member=email?await e.TICKETS_DB.prepare('SELECT role FROM staff_roles WHERE email=?').bind(email).first():null;
+ const role=owner?'owner':member?.role;
+ if(!role)return json({error:'Staff access required.'},403);
+ if(path==='/api/staff/me'&&request.method==='GET')return json({email,role});
+ if(path==='/api/staff/roles'&&request.method==='GET'){
+ if(!owner)return json({error:'Owner access required.'},403);
+ const rows=await e.TICKETS_DB.prepare('SELECT email,role FROM staff_roles ORDER BY email').all();
+ return json({members:rows.results,owners});
+ }
+ if(path==='/api/staff/roles'&&request.method==='POST'){
+ if(!owner||request.headers.get('Origin')!==url.origin)return json({error:'Owner access required.'},403);
+ const body=await request.json();const target=String(body.email||'').trim().toLowerCase(),role=body.role;
+ if(target.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(target)||owners.includes(target)||!['admin','moderator','developer','remove'].includes(role))return json({error:'Invalid email or role. Owners are managed in settings.'},400);
+ if(role==='remove')await e.TICKETS_DB.prepare('DELETE FROM staff_roles WHERE email=?').bind(target).run();
+ else await e.TICKETS_DB.prepare('INSERT INTO staff_roles(email,role) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET role=excluded.role').bind(target,role).run();
+ return json({ok:true});
+ }
  if(path==='/api/staff/tickets'&&request.method==='GET'){
  const rows=await e.TICKETS_DB.prepare('SELECT * FROM tickets ORDER BY created DESC LIMIT 200').all();
  return json({tickets:rows.results.map(r=>({...r,report:JSON.parse(r.report),attachments:JSON.parse(r.attachments)}))});
