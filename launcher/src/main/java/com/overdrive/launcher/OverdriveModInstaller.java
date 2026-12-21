@@ -24,7 +24,7 @@ final class OverdriveModInstaller {
         if (!minecraft.matches("[0-9]+\\.[0-9]+(?:\\.[0-9]+)?")) throw new IOException("Unsupported Minecraft version.");
         String filename = "overdrive-" + normalized + "-" + minecraft + ".jar";
         progress.accept("Checking for compatible OverDrive mod…");
-        var request = HttpRequest.newBuilder(URI.create(RELEASE)).timeout(Duration.ofSeconds(30))
+        var request = HttpRequest.newBuilder(URI.create(normalized.equals("fabric") ? RELEASE : "https://api.github.com/repos/OGBONEX/Overdrive/releases/tags/other-loader-distribution")).timeout(Duration.ofSeconds(30))
                 .header("Accept", "application/vnd.github+json").header("User-Agent", "OverDrive-Launcher").GET().build();
         var response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) throw new IOException("No published OverDrive release available (HTTP " + response.statusCode() + ").");
