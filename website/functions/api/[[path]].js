@@ -2,14 +2,14 @@ const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control
 const types=['image/png','image/jpeg','image/webp','video/mp4','video/webm'];
 const fields=['title','os','launcher','minecraft','loader','frequency','description','steps','expected','error'];
 function ready(e){return e.TICKETS_DB&&e.TICKET_FILES;}
-async function staff(request,e){
+async function staff(request,e,aud=e.ACCESS_AUD){
  const token=request.headers.get('Cf-Access-Jwt-Assertion');
- if(!token||!e.ACCESS_TEAM_DOMAIN||!e.ACCESS_AUD)return null;
+ if(!token||!e.ACCESS_TEAM_DOMAIN||!aud)return null;
  try{
  const [h,p,s]=token.split('.');const decode=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
  const parse=x=>JSON.parse(new TextDecoder().decode(decode(x)));
  const header=parse(h),claims=parse(p),issuer='https://'+e.ACCESS_TEAM_DOMAIN;
- if(header.alg!=='RS256'||claims.iss!==issuer||!([claims.aud].flat().includes(e.ACCESS_AUD))||!claims.exp||claims.exp*1000<=Date.now()||(claims.nbf&&claims.nbf*1000>Date.now()))return false;
+ if(header.alg!=='RS256'||claims.iss!==issuer||!([claims.aud].flat().includes(aud))||!claims.exp||claims.exp*1000<=Date.now()||(claims.nbf&&claims.nbf*1000>Date.now()))return false;
  const keys=await fetch(issuer+'/cdn-cgi/access/certs');if(!keys.ok)return false;
  const jwk=(await keys.json()).keys.find(k=>k.kid===header.kid);if(!jwk)return false;
  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
@@ -19,6 +19,17 @@ async function staff(request,e){
 }
 export async function onRequest({request,env:e}){
  const url=new URL(request.url),path=url.pathname;
+ if(path==='/api/account'&&request.method==='GET'){
+ if(!e.TICKETS_DB||!e.ACCOUNT_ACCESS_AUD)return json({error:'Account service not configured.'},503);
+ const email=await staff(request,e,e.ACCOUNT_ACCESS_AUD);
+ if(!email)return json({error:'Sign in required.'},401);
+ try{
+ await e.TICKETS_DB.prepare('INSERT INTO website_accounts(email,created) VALUES(?,?) ON CONFLICT(email) DO NOTHING').bind(email,new Date().toISOString()).run();
+ const owners=(e.OWNER_EMAILS||'').split(',').map(x=>x.trim().toLowerCase());
+ const member=await e.TICKETS_DB.prepare('SELECT role FROM staff_roles WHERE email=?').bind(email).first();
+ return json({email,role:owners.includes(email)?'owner':member?.role||'member'});
+ }catch{return json({error:'Account service unavailable.'},503);}
+ }
  if(!ready(e))return json({error:'Ticket service is not configured yet.'},503);
  try{
  if(path==='/api/tickets'&&request.method==='POST'){
