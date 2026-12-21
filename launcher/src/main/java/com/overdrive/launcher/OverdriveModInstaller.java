@@ -17,11 +17,12 @@ final class OverdriveModInstaller {
             .connectTimeout(Duration.ofSeconds(20)).followRedirects(HttpClient.Redirect.NORMAL).build();
 
     static void install(Path gameDir, String minecraft, String loader, Consumer<String> progress) throws Exception {
-        if (!"fabric".equalsIgnoreCase(loader)) {
-            throw new IOException("OverDrive is not yet available for " + loader + ".");
+        String normalized = loader.toLowerCase(java.util.Locale.ROOT);
+        if (!java.util.Set.of("fabric", "forge", "neoforge", "quilt").contains(normalized)) {
+            throw new IOException("Unsupported mod loader: " + loader + ".");
         }
         if (!minecraft.matches("[0-9]+\\.[0-9]+(?:\\.[0-9]+)?")) throw new IOException("Unsupported Minecraft version.");
-        String filename = "overdrive-fabric-" + minecraft + ".jar";
+        String filename = "overdrive-" + normalized + "-" + minecraft + ".jar";
         progress.accept("Checking for compatible OverDrive mod…");
         var request = HttpRequest.newBuilder(URI.create(RELEASE)).timeout(Duration.ofSeconds(30))
                 .header("Accept", "application/vnd.github+json").header("User-Agent", "OverDrive-Launcher").GET().build();
@@ -34,7 +35,7 @@ final class OverdriveModInstaller {
             JsonObject candidate = item.getAsJsonObject();
             if (filename.equals(candidate.get("name").getAsString())) { asset = candidate; break; }
         }
-        if (asset == null) throw new IOException("No OverDrive Fabric build published for Minecraft " + minecraft + ".");
+        if (asset == null) throw new IOException("No OverDrive " + normalized + " build published for Minecraft " + minecraft + ".");
         URI url = URI.create(asset.get("browser_download_url").getAsString());
         if (!"https".equals(url.getScheme()) || !"github.com".equals(url.getHost())
                 || !url.getPath().startsWith("/OGBONEX/Overdrive/releases/download/")) throw new IOException("Invalid release URL.");
