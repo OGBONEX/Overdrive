@@ -27,8 +27,23 @@ export async function onRequest({request,env:e}){
  await e.TICKETS_DB.prepare('INSERT INTO website_accounts(email,created) VALUES(?,?) ON CONFLICT(email) DO NOTHING').bind(email,new Date().toISOString()).run();
  const owners=(e.OWNER_EMAILS||'').split(',').map(x=>x.trim().toLowerCase());
  const member=await e.TICKETS_DB.prepare('SELECT role FROM staff_roles WHERE email=?').bind(email).first();
- return json({email,role:owners.includes(email)?'owner':member?.role||'member'});
+ const profile=await e.TICKETS_DB.prepare('SELECT username FROM account_usernames WHERE email=?').bind(email).first();
+ return json({email,username:profile?.username||'',role:owners.includes(email)?'owner':member?.role||'member'});
  }catch{return json({error:'Account service unavailable.'},503);}
+ }
+ if(path==='/api/account/username'&&request.method==='POST'){
+ if(request.headers.get('Origin')!==url.origin)return json({error:'Invalid origin.'},403);
+ if(!e.TICKETS_DB||!e.ACCOUNT_ACCESS_AUD)return json({error:'Account service not configured.'},503);
+ const email=await staff(request,e,e.ACCOUNT_ACCESS_AUD);
+ if(!email)return json({error:'Sign in required.'},401);
+ let body;try{body=await request.json();}catch{return json({error:'Invalid request.'},400);}
+ const username=typeof body.username==='string'?body.username.trim():'';
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(username))return json({error:'Use 3 to 20 letters, numbers or underscores.'},400);
+ try{
+ await e.TICKETS_DB.prepare('INSERT INTO website_accounts(email,created) VALUES(?,?) ON CONFLICT(email) DO NOTHING').bind(email,new Date().toISOString()).run();
+ await e.TICKETS_DB.prepare('INSERT INTO account_usernames(email,username) VALUES(?,?) ON CONFLICT(email) DO UPDATE SET username=excluded.username').bind(email,username).run();
+ return json({username});
+ }catch(err){if(String(err).includes('UNIQUE constraint failed'))return json({error:'That username is already taken.'},409);return json({error:'Could not save username.'},503);}
  }
  if(!ready(e))return json({error:'Ticket service is not configured yet.'},503);
  try{
