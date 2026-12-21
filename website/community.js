@@ -21,3 +21,9 @@ if(lang){const words={en:{features:'Features',docs:'Docs',showcase:'Showcase',ga
  const update=()=>{b.hidden=window.scrollY<600};window.addEventListener('scroll',update,{passive:true});update();
  b.addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
 })();
+
+(() => {
+ const footer=document.querySelector('footer');if(!footer)return;
+ const button=document.createElement('button');button.type='button';button.textContent='Copy page link';button.style.marginLeft='12px';footer.append(button);
+ button.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);button.textContent='Link copied';}catch{button.textContent='Could not copy link';}setTimeout(()=>button.textContent='Copy page link',2500);});
+})();
