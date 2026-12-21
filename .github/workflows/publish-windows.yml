@@ -94,7 +94,11 @@ jobs:
           else
             type=deb
           fi
-          jpackage --type "$type" --input "$lib" --dest dist --name OverDrive --app-version "${{ needs.version.outputs.version }}" --main-jar "$(basename "$jar")" --main-class com.overdrive.launcher.OverdriveLauncher
+          package_version="${{ needs.version.outputs.version }}"
+          if [[ "$type" == dmg && "$package_version" == 0.* ]]; then
+            package_version="1.${package_version#0.}"
+          fi
+          jpackage --type "$type" --input "$lib" --dest dist --name OverDrive --app-version "$package_version" --main-jar "$(basename "$jar")" --main-class com.overdrive.launcher.OverdriveLauncher
           file=$(find dist -maxdepth 1 -name "*.$type" | head -n 1)
           test -n "$file"
           mv "$file" "OverDrive-${{ needs.version.outputs.version }}-${{ matrix.platform }}.$type"
