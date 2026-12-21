@@ -872,7 +872,8 @@ public final class OverdriveLauncher {
         chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Modrinth modpack (*.mrpack)","mrpack"));
         if(chooser.showOpenDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
         Path archive=chooser.getSelectedFile().toPath();
-        Path root=ROOT.resolve("instances").resolve(safeName(instance)).toAbsolutePath().normalize();
+        Path instanceRoot=ROOT.resolve("instances").resolve(safeName(instance)).toAbsolutePath().normalize();
+        Path root=instanceRoot.resolve("minecraft");
         status.setText("  Importing modpack…");
         CompletableFuture.runAsync(()->{
             try(ZipFile zip=new ZipFile(archive.toFile())){
@@ -912,8 +913,23 @@ public final class OverdriveLauncher {
                     try(var in=zip.getInputStream(entry)){byte[] bytes=in.readNBytes(100_000_001);if(bytes.length>100_000_000)throw new IOException("Override exceeds 100 MB.");Files.write(target,bytes);}
                     overrides++;
                 }
+                JsonObject deps=manifest.getAsJsonObject("dependencies");
+                String game=deps==null?"":value(deps,"minecraft","");
+                String loader=deps!=null&&deps.has("fabric-loader")?"Fabric":
+                    deps!=null&&deps.has("neoforge")?"NeoForge":
+                    deps!=null&&deps.has("forge")?"Forge":
+                    deps!=null&&deps.has("quilt-loader")?"Quilt":"Vanilla";
+                if(!game.isBlank()) {
+                    Path meta=instanceRoot.resolve("instance.json");
+                    JsonObject info=Files.isRegularFile(meta)?JsonParser.parseString(Files.readString(meta)).getAsJsonObject():new JsonObject();
+                    info.addProperty("gameVersion",game);info.addProperty("loader",loader);
+                    Files.writeString(meta,info.toString());
+                }
                 int total=count,overrideCount=overrides;
-                SwingUtilities.invokeLater(()->status.setText("  Modpack imported: "+total+" downloads and "+overrideCount+" overrides"));
+                SwingUtilities.invokeLater(()->{
+                    status.setText("  Modpack imported: "+total+" downloads and "+overrideCount+" overrides");
+                    if("Fabric".equals(loader)&&!game.isBlank()) installOverdriveForInstance(instanceRoot,game);
+                });
             }catch(Exception ex){SwingUtilities.invokeLater(()->error("Modpack import failed: "+ex.getMessage()));}
         });
     }
