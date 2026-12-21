@@ -15,3 +15,9 @@ if(lang){const words={en:{features:'Features',docs:'Docs',showcase:'Showcase',ga
  function apply(){const v=words[lang.value]||words.en;document.querySelectorAll('[data-i18n]').forEach(e=>{if(v[e.dataset.i18n])e.textContent=v[e.dataset.i18n];});try{localStorage.setItem('overdrive-language',lang.value)}catch{}}
  try{lang.value=localStorage.getItem('overdrive-language')||'en'}catch{}lang.addEventListener('change',apply);apply();}
 })();
+// Quick navigation back to the top of long pages.
+(() => {
+ const b=document.createElement('button');b.type='button';b.className='back-top';b.textContent='↑ Top';b.setAttribute('aria-label','Back to top');b.hidden=true;document.body.append(b);
+ const update=()=>{b.hidden=window.scrollY<600};window.addEventListener('scroll',update,{passive:true});update();
+ b.addEventListener('click',()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+})();
