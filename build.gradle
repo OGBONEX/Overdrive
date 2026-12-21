@@ -14,3 +14,14 @@ allprojects {
         mavenCentral()
     }
 }
+
+ // Share the generated logo font with each version-specific Fabric module.
+ subprojects {
+     if (name.startsWith('client-')) {
+         plugins.withId('java') {
+             def brandResources = project(':client').layout.buildDirectory.dir('generated/overdrive-brand')
+             sourceSets.main.resources.srcDir(brandResources)
+             tasks.named('processResources') { dependsOn(':client:generateBrandGlyph') }
+         }
+     }
+ }
