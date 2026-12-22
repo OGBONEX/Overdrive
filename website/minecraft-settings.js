@@ -20,6 +20,11 @@ async function upload(file,w,h){
  const i=await image(url);if(i.width!==w||i.height!==h)throw Error('Expected '+w+'×'+h+' PNG.');return url;
 }
 function init(){if(!viewer)viewer=new window.OverdriveSkinViewer(canvas);return viewer;}
+const zoomLevel=$('#mc-zoom-level');
+function setZoom(value){const v=init();v.zoom=Math.max(.65,Math.min(1.5,value));zoomLevel.textContent=Math.round(v.zoom*100)+'%';}
+$('#mc-zoom-in').onclick=()=>setZoom(init().zoom+.15);
+$('#mc-zoom-out').onclick=()=>setZoom(init().zoom-.15);
+canvas.addEventListener('wheel',()=>requestAnimationFrame(()=>{if(viewer)zoomLevel.textContent=Math.round(viewer.zoom*100)+'%';}),{passive:true});
 async function render(){
  const n=++revision;
  try{
@@ -46,7 +51,7 @@ for(const b of document.querySelectorAll('[data-preview-preset]'))b.addEventList
 $('#mc-model').addEventListener('change',render);
 $('#mc-animation').addEventListener('change',render);
 $('#mc-view').addEventListener('change',()=>{const v=init();v.back=false;v.yaw=({front:0,back:Math.PI,side:Math.PI/2})[$('#mc-view').value]||0;v.pitch=.12;});
-$('#mc-reset-view').onclick=()=>{init().reset();$('#mc-view').value='front';$('#mc-animation').value='idle';render();};
+$('#mc-reset-view').onclick=()=>{init().reset();setZoom(1);$('#mc-view').value='front';$('#mc-animation').value='idle';render();};
 $('#mc-form').onsubmit=async e=>{
  e.preventDefault();status.textContent='Saving…';
  try{
