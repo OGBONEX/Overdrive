@@ -40,19 +40,19 @@ window.OverdriveSkinViewer=class {
   const project=([x,y,z])=>{const X=x*cy+z*sy,Z=-x*sy+z*cy;return [W/2+X*s,H/2-(y*cp-Z*sp)*s,y*sp+Z*cp];};
   const faces=[];
   const rot=(pt,pivot,angle)=>{const [x,y,z]=pt,dy=y-pivot[1],dz=z-pivot[2],a=Math.cos(angle),b=Math.sin(angle);return [x,pivot[1]+dy*a-dz*b,pivot[2]+dy*b+dz*a];};
-  const cube=(x,y,z,w,h,d,u,v,tex,pivot,angle=0,inflate=0,parent=null)=>{
+  const cube=(x,y,z,w,h,d,u,v,tex,pivot,angle=0,inflate=0,parent=null,mirror=false)=>{
    if(!tex||('complete' in tex&&(!tex.complete||!tex.naturalWidth)))return;
    const X=x-w/2-inflate,A=x+w/2+inflate,Y=y-h/2-inflate,B=y+h/2+inflate,Z=z-d/2-inflate,C=z+d/2+inflate;
    const face=(verts,uv)=>{
     const q=verts.map(v=>{let a=pivot?rot(v,pivot,angle):v;return project(parent?parent(a):a);});
     const cross=(q[1][0]-q[0][0])*(q[3][1]-q[0][1])-(q[1][1]-q[0][1])*(q[3][0]-q[0][0]);
     if(cross<=0)return;
-    faces.push({q,uv,tex,z:q.reduce((a,b)=>a+b[2],0)/4});
+    faces.push({q,uv,tex,mirror,z:q.reduce((a,b)=>a+b[2],0)/4});
    };
    face([[X,B,C],[A,B,C],[A,Y,C],[X,Y,C]],[u+d,v+d,w,h]);
    face([[A,B,Z],[X,B,Z],[X,Y,Z],[A,Y,Z]],[u+2*d+w,v+d,w,h]);
-   face([[X,B,Z],[X,B,C],[X,Y,C],[X,Y,Z]],[u,v+d,d,h]);
-   face([[A,B,C],[A,B,Z],[A,Y,Z],[A,Y,C]],[u+d+w,v+d,d,h]);
+   face([[X,B,Z],[X,B,C],[X,Y,C],[X,Y,Z]],[mirror?u+d+w:u,v+d,d,h]);
+   face([[A,B,C],[A,B,Z],[A,Y,Z],[A,Y,C]],[mirror?u:u+d+w,v+d,d,h]);
    face([[X,B,Z],[A,B,Z],[A,B,C],[X,B,C]],[u+d,v,w,d]);
    face([[X,Y,C],[A,Y,C],[A,Y,Z],[X,Y,Z]],[u+d+w,v,w,d]);
   };
@@ -83,17 +83,17 @@ window.OverdriveSkinViewer=class {
   if(this.elytra){
    // Two hinged wing boxes, using the vanilla elytra atlas.
    const wing=this.cape&&this.cape.naturalWidth?this.capeWings(this.cape):this.elytraImage;
-   const flap=(pt,side)=>{const [x,y,z]=pt,px=side*1.5,py=8,a=side*.16,dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a),z];};
+   const flap=(pt,side)=>{const [x,y,z]=pt,px=side*2.5,py=8,a=side*.07,dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a),z];};
    for(const side of [-1,1]){
     const parent=pt=>upper(flap(pt,side));
-    cube(side*5.5,-2,-3.2,10,20,2,22,0,wing,[side*1.5,8,-2.5],.26+((walk||run)?Math.abs(stride)*.08:0),0,parent);
+    cube(side*4.5,-2,-3.4,10,20,2,22,0,wing,[side*2.5,8,-2.5],.16+((walk||run)?Math.abs(stride)*.08:0),0,parent,side<0);
    }
   }else if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
    cube(0,0,-3,10,16,1,0,0,this.cape,[0,8,-2.5],.12+((walk||run)?Math.abs(stride)*.22:0),0,upper);
   }
   faces.sort((a,b)=>a.z-b.z);
-  for(const {q,uv,tex} of faces){const [u,v,w,h]=uv;c.save();c.transform((q[1][0]-q[0][0])/w,(q[1][1]-q[0][1])/w,(q[3][0]-q[0][0])/h,(q[3][1]-q[0][1])/h,q[0][0],q[0][1]);c.drawImage(tex,u,v,w,h,0,0,w,h);c.restore();}
+  for(const {q,uv,tex,mirror} of faces){const [u,v,w,h]=uv;c.save();c.transform((q[1][0]-q[0][0])/w,(q[1][1]-q[0][1])/w,(q[3][0]-q[0][0])/h,(q[3][1]-q[0][1])/h,q[0][0],q[0][1]);if(mirror){c.translate(w,0);c.scale(-1,1);}c.drawImage(tex,u,v,w,h,0,0,w,h);c.restore();}
   this.frame=requestAnimationFrame(n=>this.draw(n));
  }
 };
