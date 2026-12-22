@@ -67,7 +67,8 @@ window.OverdriveSkinViewer=class {
    const flap=(pt,side)=>{const [x,y,z]=pt,px=side*1.5,py=8,a=side*.16,dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a),z];};
    for(const side of [-1,1]){
     const parent=pt=>upper(flap(pt,side));
-    cube(side*5,0,-3.2,10,20,2,22,0,wing,[side*1.5,8,-2.5],.16+((walk||run)?Math.abs(stride)*.12:0),0,parent);
+    const capeWing=wing===this.cape;
+    cube(side*5,0,-3.2,10,capeWing?16:20,capeWing?1:2,capeWing?0:22,0,wing,[side*1.5,8,-2.5],.16+((walk||run)?Math.abs(stride)*.12:0),0,parent);
    }
   }else if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
