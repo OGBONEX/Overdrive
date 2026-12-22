@@ -27,11 +27,11 @@ final class LauncherUpdater {
                 try {
                     String base=OverDriveApi.baseUrlValue();
                     if(!base.startsWith("https://")&&!base.equals("http://127.0.0.1:8080")&&!base.equals("http://localhost:8080"))
-                        throw new IOException("Configure an HTTPS OverDrive service URL first.");
+                        throw new IOException("Configure an HTTPS AstraX service URL first.");
                     HttpRequest req=HttpRequest.newBuilder(URI.create(base+"/v1/launcher/latest"))
                             .timeout(Duration.ofSeconds(15)).header("Accept","application/json").GET().build();
                     HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
-                    if(res.statusCode()==404||res.statusCode()==503) throw new IOException("The update feed is not configured on the OverDrive service yet.");
+                    if(res.statusCode()==404||res.statusCode()==503) throw new IOException("The update feed is not configured on the AstraX service yet.");
                     if(res.statusCode()!=200) throw new IOException("Update check failed (HTTP "+res.statusCode()+").");
                     JsonObject obj=JsonParser.parseString(res.body()).getAsJsonObject();
                     if(!obj.has("version")||!obj.has("downloadUrl")||!obj.has("sha256")) throw new IOException("The update feed is incomplete.");
@@ -42,7 +42,7 @@ final class LauncherUpdater {
                 try {
                     JsonObject update=get();
                     if(update==null) {
-                        if(!automatic) JOptionPane.showMessageDialog(parent,failure,"OverDrive updates",JOptionPane.WARNING_MESSAGE);
+                        if(!automatic) JOptionPane.showMessageDialog(parent,failure,"AstraX updates",JOptionPane.WARNING_MESSAGE);
                         return;
                     }
                     String latest=update.get("version").getAsString();
@@ -55,14 +55,14 @@ final class LauncherUpdater {
                     String current=OverdriveLauncher.class.getPackage().getImplementationVersion();
                     if(current==null||current.isBlank()) current="0.1.0-alpha";
                     if(compareVersions(latest,current)<=0) {
-                        if(!automatic) JOptionPane.showMessageDialog(parent,"OverDrive is up to date ("+current+").","OverDrive updates",JOptionPane.INFORMATION_MESSAGE);
+                        if(!automatic) JOptionPane.showMessageDialog(parent,"AstraX is up to date ("+current+").","AstraX updates",JOptionPane.INFORMATION_MESSAGE);
                         return;
                     }
                     String notes=update.has("notes")?update.get("notes").getAsString():"A newer version is available.";
-                    int choice=JOptionPane.showConfirmDialog(parent,"OverDrive "+latest+" is available.\n\n"+notes+"\n\nDownload and install now?","OverDrive update",JOptionPane.YES_NO_OPTION,JOptionPane.INFORMATION_MESSAGE);
+                    int choice=JOptionPane.showConfirmDialog(parent,"AstraX "+latest+" is available.\n\n"+notes+"\n\nDownload and install now?","AstraX update",JOptionPane.YES_NO_OPTION,JOptionPane.INFORMATION_MESSAGE);
                     if(choice==JOptionPane.YES_OPTION) install(parent,latest,downloadUri.toString(),expectedHash);
                 } catch(Exception ex) {
-                    if(!automatic) JOptionPane.showMessageDialog(parent,"Could not check updates: "+ex.getMessage(),"OverDrive updates",JOptionPane.ERROR_MESSAGE);
+                    if(!automatic) JOptionPane.showMessageDialog(parent,"Could not check updates: "+ex.getMessage(),"AstraX updates",JOptionPane.ERROR_MESSAGE);
                 }
             }
         }.execute();
@@ -103,7 +103,7 @@ final class LauncherUpdater {
                     Files.createDirectories(staged);
                     extractSafely(archive,staged);
                     Path distribution=findDistribution(staged);
-                    if(distribution==null) throw new IOException("The update archive is not a valid OverDrive launcher distribution.");
+                    if(distribution==null) throw new IOException("The update archive is not a valid AstraX launcher distribution.");
                     if(!isWindows() && !distribution.resolve("bin/launcher").toFile().setExecutable(true))
                         throw new IOException("Could not mark the updated launcher start script as executable.");
                     Path installRoot=installationRoot();
@@ -117,12 +117,12 @@ final class LauncherUpdater {
                 try {
                     Path script=get();
                     if(script==null) {
-                        JOptionPane.showMessageDialog(parent,"Update could not be installed: "+failure,"OverDrive update",JOptionPane.ERROR_MESSAGE);
+                        JOptionPane.showMessageDialog(parent,"Update could not be installed: "+failure,"AstraX update",JOptionPane.ERROR_MESSAGE);
                     } else {
-                        JOptionPane.showMessageDialog(parent,"Update downloaded and verified. OverDrive will restart to finish installing it.","OverDrive update",JOptionPane.INFORMATION_MESSAGE);
+                        JOptionPane.showMessageDialog(parent,"Update downloaded and verified. AstraX will restart to finish installing it.","AstraX update",JOptionPane.INFORMATION_MESSAGE);
                         System.exit(0);
                     }
-                } catch(Exception ex) { JOptionPane.showMessageDialog(parent,"Update failed: "+ex.getMessage(),"OverDrive update",JOptionPane.ERROR_MESSAGE); }
+                } catch(Exception ex) { JOptionPane.showMessageDialog(parent,"Update failed: "+ex.getMessage(),"AstraX update",JOptionPane.ERROR_MESSAGE); }
             }
         }.execute();
     }
@@ -132,7 +132,7 @@ final class LauncherUpdater {
             Path jar=Path.of(OverdriveLauncher.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toAbsolutePath();
             if(!jar.toString().toLowerCase(Locale.ROOT).endsWith(".jar")) return null;
             Path root=jar.getParent()==null?null:jar.getParent().getParent();
-            return root!=null && (Files.isRegularFile(root.resolve("OverDrive.exe"))
+            return root!=null && (Files.isRegularFile(root.resolve("AstraX.exe"))
                     || Files.isRegularFile(root.resolve("bin").resolve("launcher.bat"))
                     || Files.isRegularFile(root.resolve("bin").resolve("launcher")))?root:null;
         } catch(Exception ex) { return null; }
@@ -168,7 +168,7 @@ final class LauncherUpdater {
     private static Path findDistribution(Path staged)throws IOException {
         try(var paths=Files.walk(staged,5)) {
             return paths.filter(Files::isDirectory).filter(p ->
-                    Files.isRegularFile(p.resolve("OverDrive.exe"))
+                    Files.isRegularFile(p.resolve("AstraX.exe"))
                     || Files.isRegularFile(p.resolve("bin").resolve("launcher.bat"))
                     || Files.isRegularFile(p.resolve("bin").resolve("launcher")))
                     .findFirst().orElse(null);
@@ -180,7 +180,7 @@ final class LauncherUpdater {
         Path script=UPDATE_DIR.resolve(isWindows()?"apply-update.ps1":"apply-update.sh");
         String t=target.toAbsolutePath().toString(), s=staged.toAbsolutePath().toString(), backup=t+".old";
         if(isWindows()) {
-            String launcher=Files.isRegularFile(staged.resolve("OverDrive.exe"))?"OverDrive.exe":"bin\\launcher.bat";
+            String launcher=Files.isRegularFile(staged.resolve("AstraX.exe"))?"AstraX.exe":"bin\\launcher.bat";
             String body="$ErrorActionPreference = 'Stop'\r\n"
                     +"while (Get-Process -Id "+pid+" -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 500 }\r\n"
                     +"$target = '"+powershellQuote(t)+"'\r\n$staged = '"+powershellQuote(s)+"'\r\n$backup = '"+powershellQuote(backup)+"'\r\n"
