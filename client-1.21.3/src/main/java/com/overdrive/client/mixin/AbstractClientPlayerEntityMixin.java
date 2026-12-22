@@ -1,6 +1,7 @@
 package com.overdrive.client.mixin;
 
 import com.overdrive.client.account.OverdriveTextures;
+import com.overdrive.client.account.SharedCosmetics;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.util.SkinTextures;
 import net.minecraft.util.Identifier;
@@ -18,7 +19,9 @@ public abstract class AbstractClientPlayerEntityMixin {
 
         AbstractClientPlayerEntity player = (AbstractClientPlayerEntity) (Object) this;
         Identifier customSkin = OverdriveTextures.skin(player.getUuid());
+        if (customSkin == null) customSkin = SharedCosmetics.skin(player.getGameProfile().getName());
         Identifier customCape = OverdriveTextures.cape(player.getUuid());
+        if (customCape == null) customCape = SharedCosmetics.cape(player.getGameProfile().getName());
         if (customSkin == null && customCape == null) return;
 
         cir.setReturnValue(new SkinTextures(
