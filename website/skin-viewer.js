@@ -81,18 +81,17 @@ window.OverdriveSkinViewer=class {
   part(-4-arm/2,2,0,arm,12,4,40,16,40,32,[-4,8,0],armL,.25,upper);
   part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],armR,.25,upper);
   if(this.elytra){
-   // Folded wings rest together on the back. Crouching opens them at the shoulders.
+   // The folded Elytra hangs from the upper back; crouching spreads both wings.
    const wing=this.cape&&this.cape.naturalWidth?this.capeWings(this.cape):this.elytraImage;
-   const spread=ease('wingSpread',crouch?.55:0);
-   const sweep=ease('wingSweep',crouch?.38:.12);
+   const spread=ease('wingSpread',crouch?.62:.10);
+   const sweep=ease('wingSweep',crouch?.28:.08);
    for(const side of [-1,1]){
-    const hinge=[side*2,8,-2.5];
+    const hinge=[side*1.5,8,-2.6];
     const wingParent=pt=>{
      const [x,y,z]=pt,dx=x-hinge[0],dy=y-hinge[1],a=side*spread;
-     const turned=[hinge[0]+dx*Math.cos(a)-dy*Math.sin(a),hinge[1]+dx*Math.sin(a)+dy*Math.cos(a),z];
-     return upper(turned);
+     return upper([hinge[0]+dx*Math.cos(a)-dy*Math.sin(a),hinge[1]+dx*Math.sin(a)+dy*Math.cos(a),z]);
     };
-    cube(side*4.7,-2,-3.3,10,20,2,22,0,wing,hinge,sweep,0,wingParent,side<0);
+    cube(side*4.5,-2,-3.7,10,20,2,22,0,wing,hinge,sweep,0,wingParent,side<0);
    }
   }else if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
