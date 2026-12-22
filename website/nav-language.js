@@ -2,7 +2,7 @@
 (()=> {
  const translations={
   en:{features:'Features',docs:'Docs',account:'Account',download:'Download',showcase:'Showcase',gallery:'Gallery',faq:'FAQ & help',changelog:'Changelog',support:'Support',github:'GitHub',settings:'Settings',explore:'Explore',menu:'☰ Menu',skip:'Skip to content',language:'Language'},
-  es:{features:'Funciones',docs:'Documentación',account:'Cuenta',download:'Descargar',showcase:'展示',gallery:'Galería',faq:'Preguntas frecuentes',changelog:'Novedades',support:'Ayuda',github:'GitHub',settings:'Ajustes',explore:'Explorar',menu:'☰ Menú',skip:'Saltar al contenido',language:'Idioma'},
+  es:{features:'Funciones',docs:'Documentación',account:'Cuenta',download:'Descargar',showcase:'Vitrina',gallery:'Galería',faq:'Preguntas frecuentes',changelog:'Novedades',support:'Ayuda',github:'GitHub',settings:'Ajustes',explore:'Explorar',menu:'☰ Menú',skip:'Saltar al contenido',language:'Idioma'},
   pt:{features:'Recursos',docs:'Documentação',account:'Conta',download:'Baixar',showcase:'Destaques',gallery:'Galeria',faq:'Perguntas frequentes',changelog:'Novidades',support:'Suporte',github:'GitHub',settings:'Configurações',explore:'Explorar',menu:'☰ Menu',skip:'Ir para o conteúdo',language:'Idioma'}
  };
  const keyFor=a=>{const href=a.getAttribute('href')||'';if(href.startsWith('https://github.com/'))return'github';const path=href.split('?')[0].replace(/\/$/,'');return({'/features':'features','/docs':'docs','/account':'account','/download':'download','/showcase':'showcase','/gallery':'gallery','/faq':'faq','/changelog':'changelog','/support':'support'})[path]||(href.includes('settings=1')?'settings':null)};
