@@ -5,6 +5,8 @@ on:
     branches: [website]
     paths:
       - 'loaders/**'
+      - 'client/src/**'
+      - 'client/build.gradle'
       - '.github/workflows/build-other-loaders.yml'
 permissions:
   contents: write
