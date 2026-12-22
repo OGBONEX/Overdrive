@@ -6,6 +6,6 @@ async function load(){const r=await fetch('/api/account',{credentials:'same-orig
 form.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='Saving…';try{const r=await fetch('/api/account/username',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#username').value})});const a=await r.json();if(!r.ok){msg.textContent=a.error||'Could not save.';return;}$('#account-name').textContent='Username: '+a.username;msg.textContent='Username saved.';}catch{msg.textContent='Could not save. Please try again.';}});
 document.querySelector('#security-session').textContent='Not signed in.';
 if(new URLSearchParams(location.search).has('signedin'))status.textContent='Loading account…';
-if(new URLSearchParams(location.search).has('settings'))dialog.showModal();
+if(document.body.hasAttribute('data-open-settings')||new URLSearchParams(location.search).has('settings'))dialog.showModal();
 try{await load();if(new URLSearchParams(location.search).has('signedin')&&!signed)status.textContent='Account sign-in is unavailable. Please try again.';else if(signed)status.textContent='';}catch{status.textContent='Account service unavailable.';document.querySelector('#security-session').textContent='Account service unavailable.';}
 })();
