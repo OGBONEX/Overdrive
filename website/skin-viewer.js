@@ -2,7 +2,8 @@
  Source: InventivetalentDev/minecraft-assets, 1.20.4, player/wide/steve.png */
 window.OverdriveSkinViewer=class {
  constructor(canvas){
-  this.canvas=canvas;this.ctx=canvas.getContext('2d');this.yaw=-.35;this.pitch=.12;this.zoom=1;this.model='wide';this.mode='idle';this.back=false;this.cape=null;this.skin=null;this.drag=null;
+  this.canvas=canvas;this.ctx=canvas.getContext('2d');this.yaw=-.35;this.pitch=.12;this.zoom=1;this.model='wide';this.mode='idle';this.back=false;this.cape=null;this.elytra=false;this.skin=null;this.drag=null;
+  this.elytraImage=new Image();this.elytraImage.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgBAMAAABQs2O3AAAAIVBMVEUAAAB/j593iJptf5JneIpfb4BYZnVPXGpKVmNGUV1CTFgLTatUAAAAAXRSTlMAQObYZgAAAKFJREFUeNrtzbENwjAQBVArigTpuExAvEG4BQL2ABSYmiaMYG+AU1Jy3sBMCRLQIOunoeQ3V9zT/+orjRCRQhE1F8mSMLiLXBFoniDNAYEgZwkYpBj2ACzzbfIQTCFcTgAsYvRuKL7Wr+PPzm0RGN146Itg9QFH26MGZ5h3qMFYZjhRszWEJmrDG40aqpaIEFCkuzIY3rejVkNQdUTqn1/nAThNI5j05ZvKAAAAAElFTkSuQmCC';
   this.defaultImage=new Image();this.defaultImage.onload=()=>{if(!this.skin)this.skin=this.defaultImage;};this.defaultImage.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAdVBMVEUAAAD///+3g2sAzMyzeV4KvLyqclkAr68ApKSbY0mUYD4ElZWPXj6QWT8FiIiBUzkAf38Denp2SzNVVVV3QjVSPYlqQDBKSkpGOqUAaGhBNZs/Pz86MYk3Nzc/KhVJJRAoKCg0JRIzJBFCHQorHg0mGgokGAjoejraAAAAAXRSTlMAQObYZgAAAtFJREFUeNrtlm132jAMhelKFWuOHdr1hYYkZcbz//+Ju5LjsXRwEujHcSNsOefc50gmEK+KYgyIEJtRq0sVw4AQwBN0DQBmudyTyl0OgDvgcz0g5iZcbuFyQAggxGFoXAO5+nKA7AFUN/m6GAB3BCM29QfU1MuN4kwyDhAIWASZgmZxye7HlEJAwC9XEhxikPvDot6jDLz+tib+qeshBC0D1FmAVpxiZFqviYjVldvQRuYB+vhxorsX4pc7Suz0VkgKCku+/5AYInp9JWIoaf0pCSTOAlJMjuvmu6s/np8PSJqaHW4KIC4BNA5+FuPh44Dv32HBTh7HX9DCX2UH9f1+X9b3xMDSfTeq3K+qyjARnQTs933/B8AO4pMAAvxsBbOABwDmKzjfgpEWPlfQtl273W47TG2L2UKVIWYyVc4NRlgrZJg2kCyOgO4I2ELWe1tVlgij5pDa1Q/A+/sG6REwGtsC8I+P3sAiA3IlWAm1G6sALE4DEI9QMUluxIXPZtQ7JPMEIG0IoYPE5I0C/AiwAmFmJ5cKi2kFCLgVJGV7YxQwtqAFERETY4CboCkAKrOHrJSNbSi5LJkyQgGII6CdAiw8Xso2xkquACMAlTYyqaBTo2CQQdZbhNEiNEMCv2diBUBTwNtbN+pNBZcyYLQiccPvCYBCmAD6HVw/xLqTdJe/DNTjYZMEHSHZZgBnAP8N6PudGHc9hBEA7Wnbep/3BSyMTPDmLVDE6qb/Ug9ZlYEqJKubbvqk2ZetvJOIiCW/5sChAMdEX6jgoSLoKxUYx4taKOeFti0v3Q1UXu2ieUBxdgBB+jpXgo7LAJ0A2iPAZjNiaQUFgKycB4rG/4OiI/DcecGJWC6Vm68AZkgrkJxhzUeDrMtagASgdqUwLd9ESABOASqdFjxE5UlABmnvap8BnDsvFL/YZwCnzwsK4ALgGcCJ8wLnTUCQTP/8Hn4DsAh5tPm8HxQAAAAASUVORK5CYII=';
   canvas.style.touchAction='none';
   canvas.addEventListener('pointerdown',e=>{this.drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
@@ -60,7 +61,15 @@ window.OverdriveSkinViewer=class {
   const armR=ease('armR',crouch?-.25:jump?-.65*air:walk||run?stride:-idle);
   part(-4-arm/2,2,0,arm,12,4,40,16,40,32,[-4,8,0],armL,.25,upper);
   part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],armR,.25,upper);
-  if(this.cape&&this.cape.naturalWidth){
+  if(this.elytra){
+   // Two hinged wing boxes, using the vanilla elytra atlas.
+   const wing=this.cape&&this.cape.naturalWidth?this.cape:this.elytraImage;
+   const flap=(pt,side)=>{const [x,y,z]=pt,px=side*1.5,py=8,a=side*.16,dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a),z];};
+   for(const side of [-1,1]){
+    const parent=pt=>upper(flap(pt,side));
+    cube(side*5,0,-3.2,10,20,2,22,0,wing,[side*1.5,8,-2.5],.16+((walk||run)?Math.abs(stride)*.12:0),0,parent);
+   }
+  }else if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
    cube(0,0,-3,10,16,1,0,0,this.cape,[0,8,-2.5],.12+((walk||run)?Math.abs(stride)*.22:0),0,upper);
   }
