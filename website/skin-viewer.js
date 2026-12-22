@@ -36,16 +36,16 @@ window.OverdriveSkinViewer=class {
    face([[X,Y,C],[A,Y,C],[A,Y,Z],[X,Y,Z]],[u+d+w,v,w,d]);
   };
   const skin=this.skin,arm=this.model==='slim'?3:4,walk=this.mode==='walk'||this.mode==='run',run=this.mode==='run',phase=t*(run?.012:.006),swing=walk?Math.sin(phase)*(run?1.05:.65):0;
-  const crouch=this.mode==='crouch',jump=this.mode==='jump',hit=this.mode==='swing',bob=walk?Math.abs(Math.sin(phase))*.25:0;
+  const crouch=this.mode==='crouch',jump=this.mode==='jump',hit=this.mode==='swing',idle=Math.sin(t*.002)*.035,bob=walk?Math.abs(Math.sin(phase))*.25:0;
   const part=(x,y,z,w,h,d,u,v,ou,ov,pivot,angle,outer)=>{cube(x,y+bob,z,w,h,d,u,v,skin,pivot,angle);cube(x,y+bob,z,w,h,d,ou,ov,skin,pivot,angle,outer);};
-  part(0,12,0,8,8,8,0,0,32,0,[0,8,0],0,.5);
+  part(0,12,0,8,8,8,0,0,32,0,[0,8,0],crouch?.12:0,.5);
   part(0,2,0,8,12,4,16,16,16,32,[0,8,0],crouch?.22:0,.25);
   const legAngle=crouch?-.35:jump?-.25:swing;
   part(-2,-10,0,4,12,4,0,16,0,32,[-2,-4,0],legAngle,.25);
   part(2,-10,0,4,12,4,16,48,0,48,[2,-4,0],crouch?-.35:jump?.25:-swing,.25);
-  const a=hit?Math.sin(t*.012)*1.3:jump?-.5:-swing;
+  const a=hit?Math.sin(t*.012)*1.3:jump?-.5:crouch?-.35:walk?-swing:idle;
   part(-4-arm/2,2,0,arm,12,4,40,16,40,32,[-4,8,0],a,.25);
-  part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],swing,.25);
+  part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],crouch?-.35:walk?swing:-idle,.25);
   if(this.cape&&this.cape.naturalWidth){
    // Cape atlas: 10x16 front/back, 1px thick; hinge at shoulders.
    cube(0,0,-3,10,16,1,0,0,this.cape,[0,8,-2.5],-.12-(walk?Math.abs(swing)*.18:0));
