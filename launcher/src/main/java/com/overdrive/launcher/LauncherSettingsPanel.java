@@ -13,7 +13,7 @@ final class LauncherSettingsPanel extends JPanel {
     private static final Color BORDER = new Color(49, 45, 48);
     private static final Color TEXT = new Color(245, 242, 243);
     private static final Color MUTED = new Color(166, 158, 163);
-    private static final Color GREEN = new Color(222, 42, 55);
+    private static final Color GREEN = new Color(134, 24, 237);
     private static final Preferences PREFS = Preferences.userRoot().node("com/overdrive/launcher");
     private final JTextField gameDirectory = field();
     private final JTextField javaPath = field();
@@ -47,7 +47,7 @@ final class LauncherSettingsPanel extends JPanel {
         )));
         tabs.addTab("Appearance", scroll(form(
                 row("Theme", theme),
-                note("OverDrive currently uses a dark interface. Theme selection is saved; additional theme rendering will be added with the appearance system.")
+                note("AstraX currently uses a dark interface. Theme selection is saved; additional theme rendering will be added with the appearance system.")
         )));
         tabs.addTab("Minecraft", scroll(form(
                 row("Game directory", withBrowse(gameDirectory, false)),
@@ -61,12 +61,12 @@ final class LauncherSettingsPanel extends JPanel {
         )));
         tabs.addTab("Accounts", scroll(form(
                 note("Minecraft sign-in is available from the Accounts page. Set the Microsoft application client ID there, then use the official device-code flow."),
-                note("OverDrive account sign-in is separate and is used for shared skins and capes. Never enter your Microsoft password into OverDrive.")
+                note("AstraX account sign-in is separate and is used for shared skins and capes. Never enter your Microsoft password into AstraX.")
         )));
         tabs.addTab("Updates", scroll(form(
                 row("Update preferences", checkUpdates),
                 row("Update actions", updateButton()),
-                note("OverDrive checks its configured HTTPS update feed. Downloads are SHA-256 verified before the launcher stages a restart update.")
+                note("AstraX checks its configured HTTPS update feed. Downloads are SHA-256 verified before the launcher stages a restart update.")
         )));
         tabs.addTab("Privacy", scroll(form(
                 row("Diagnostics", telemetry),
