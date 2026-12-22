@@ -15,12 +15,12 @@
   document.documentElement.lang=lang;
   controls.forEach(x=>{x.value=lang});
   const t=translations[lang];
-  document.querySelectorAll('.upgraded-nav a[href]').forEach(a=>{const key=keyFor(a);if(key)a.textContent=t[key]});
+  document.querySelectorAll('.upgraded-nav a[href],.site-footer a[href]').forEach(a=>{const key=keyFor(a);if(key)a.textContent=t[key]});
   document.querySelectorAll('.upgraded-nav .nav-more>summary').forEach(x=>x.textContent=t.explore);
   document.querySelectorAll('.upgraded-nav .nav-mobile>summary').forEach(x=>x.textContent=t.menu);
   document.querySelectorAll('.skip-link').forEach(x=>x.textContent=t.skip);
   document.querySelectorAll('.site-tools label[for="site-language"]').forEach(x=>x.textContent=t.language);
-  document.querySelectorAll('.language-control label').forEach(x=>x.textContent=t.language);
+  document.querySelectorAll('.language-control label,.nav-language span,.site-tools label[for="site-language"]').forEach(x=>x.textContent=t.language);
  }
  controls.forEach(x=>x.addEventListener('change',()=>apply(x.value)));
  apply(prefs.language||(()=>{try{return localStorage.getItem('overdrive-language')}catch{return null}})()||initial);
