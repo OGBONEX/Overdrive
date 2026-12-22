@@ -14,11 +14,11 @@ public final class OverdriveAccountScreen extends Screen {
     private TextFieldWidget serviceUrl;
     private TextFieldWidget username;
     private TextFieldWidget password;
-    private String message = "Sign in with your OverDrive account. Minecraft accounts are separate.";
+    private String message = "Sign in with your AstraX account. Minecraft accounts are separate.";
     private boolean busy;
 
     public OverdriveAccountScreen(Screen parent) {
-        super(Text.literal("OverDrive Account"));
+        super(Text.literal("AstraX Account"));
         this.parent = parent;
     }
 
@@ -52,7 +52,7 @@ public final class OverdriveAccountScreen extends Screen {
     private void signIn() {
         if (busy) return;
         if (username.getText().isBlank() || password.getText().isBlank()) {
-            message = "Enter your OverDrive username and password.";
+            message = "Enter your AstraX username and password.";
             return;
         }
         busy = true;
@@ -77,9 +77,9 @@ public final class OverdriveAccountScreen extends Screen {
         int center = width / 2;
         int top = height / 2 - 116;
         context.fill(center - 170, top, center + 170, top + 268, 0xE811161E);
-        context.fill(center - 170, top, center + 170, top + 2, 0xFF30BE73);
+        context.fill(center - 170, top, center + 170, top + 2, 0xFF8618ED);
         context.drawCenteredTextWithShadow(textRenderer, title, center, top + 14, 0xFFF1F4F8);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal("OverDrive account"), center, top + 34, 0xFF9AA6B5);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("AstraX account"), center, top + 34, 0xFF9AA6B5);
         context.drawTextWithShadow(textRenderer, Text.literal("Service URL"), center - 145, top + 53, 0xFF9AA6B5);
         context.drawTextWithShadow(textRenderer, Text.literal("Username"), center - 145, top + 82, 0xFF9AA6B5);
         context.drawTextWithShadow(textRenderer, Text.literal("Password"), center - 145, top + 111, 0xFF9AA6B5);
