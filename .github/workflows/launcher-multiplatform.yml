@@ -46,10 +46,10 @@ jobs:
           MAIN_JAR="$(basename "$MAIN_JAR")"
           jpackage --type dmg --name AstraX --app-version 0.1.0 --vendor OGBONEX \
             --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR" \
-            --main-class com.astrax.launcher.OverdriveLauncher --dest package
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package
           jpackage --type app-image --name AstraX --app-version 0.1.0 --vendor OGBONEX \
             --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR" \
-            --main-class com.astrax.launcher.OverdriveLauncher --dest package
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package
           cd package
           tar -czf "astrax-macos-$(uname -m).tar.gz" AstraX.app
       - name: Package Linux downloads
@@ -63,7 +63,7 @@ jobs:
           MAIN_JAR="$(basename "$MAIN_JAR")"
           COMMON=(--name AstraX --app-version 0.1.0 --vendor OGBONEX
             --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR"
-            --main-class com.astrax.launcher.OverdriveLauncher --dest package)
+            --main-class com.overdrive.launcher.OverdriveLauncher --dest package)
           jpackage --type app-image "${COMMON[@]}"
           cd package
           tar -czf "astrax-linux-$(uname -m).tar.gz" AstraX
