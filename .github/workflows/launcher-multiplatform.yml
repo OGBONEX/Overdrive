@@ -48,7 +48,7 @@ jobs:
           jpackage --type dmg --name AstraX --app-version 0.1.0 --vendor OGBONEX --icon package/astrax.icns \
             --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR" \
             --main-class com.overdrive.launcher.OverdriveLauncher --dest package
-          jpackage --type app-image --name AstraX --app-version 0.1.0 --vendor OGBONEX \
+          jpackage --type app-image --name AstraX --app-version 0.1.0 --vendor OGBONEX --icon package/astrax.icns \
             --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR" \
             --main-class com.overdrive.launcher.OverdriveLauncher --dest package
           cd package
