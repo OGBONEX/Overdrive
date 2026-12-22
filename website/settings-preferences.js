@@ -17,4 +17,10 @@ function show(name){for(const p of panels)$('#'+p+'-panel').hidden=p!==name;docu
 document.querySelectorAll('[data-settings]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.settings)));
 $('#settings-account').addEventListener('click',()=>show('account'));$('#settings-minecraft').addEventListener('click',()=>show('minecraft'));
 sync();apply();
+const requested=new URLSearchParams(location.search).get('panel');
+if(panels.includes(requested)){
+ if(requested==='minecraft')$('#settings-minecraft').click();
+ else if(requested==='account')$('#settings-account').click();
+ else show(requested);
+}
 })();
