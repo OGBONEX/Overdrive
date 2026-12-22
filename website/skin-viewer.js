@@ -83,10 +83,10 @@ window.OverdriveSkinViewer=class {
   if(this.elytra){
    // Two hinged wing boxes, using the vanilla elytra atlas.
    const wing=this.cape&&this.cape.naturalWidth?this.capeWings(this.cape):this.elytraImage;
-   const flap=(pt,side)=>{const [x,y,z]=pt,px=side*2.5,py=8,a=side*.07,dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a),z];};
+   const flap=(pt,side)=>{const [x,y,z]=pt,px=side*2.5,py=8,a=-side*.16,dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a),z];};
    for(const side of [-1,1]){
     const parent=pt=>upper(flap(pt,side));
-    cube(side*4.5,-2,-3.4,10,20,2,22,0,wing,[side*2.5,8,-2.5],.16+((walk||run)?Math.abs(stride)*.08:0),0,parent,side<0);
+    cube(side*4.8,-2,-3.5,10,20,2,22,0,wing,[side*2.5,8,-2.5],.10+((walk||run)?Math.abs(stride)*.06:0),0,parent,side<0);
    }
   }else if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
