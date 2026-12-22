@@ -11,3 +11,7 @@
 .mc-controls select,.mc-controls button{width:100%;min-width:0;border-radius:10px;padding:9px;cursor:pointer}
 .mc-controls label{font-size:12px;font-weight:600}
 @media(max-width:520px){.mc-stage{border-radius:18px}.mc-controls{grid-template-columns:1fr 1fr}.mc-stage-label,.mc-stage-hint{font-size:10px}}
+
+.mc-presets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.mc-presets button{border:1px solid var(--line,#8886);border-radius:999px;padding:8px 16px;background:var(--paper,#8881);color:inherit;cursor:pointer;font:inherit}
+.mc-presets button:hover,.mc-presets button:focus-visible{border-color:#c8102e;outline:2px solid #c8102e55;outline-offset:2px}
