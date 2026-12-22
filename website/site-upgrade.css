@@ -74,3 +74,37 @@ button,select,input{accent-color:var(--accent)}
  .card{padding:20px}
 }
 @media(prefers-reduced-motion:reduce){.preview,.finder-links a{transition:none!important}}
+
+/* Final responsive refinements */
+.upgraded-nav a[aria-current="page"]{color:var(--accent)!important;font-weight:800}
+.upgraded-nav .nav-menu a[aria-current="page"]{background:#fbedef}
+main{min-width:0}
+img,svg,video{max-width:100%}
+input,select,textarea{max-width:100%}
+button{touch-action:manipulation}
+#faq details[open]{border-color:#d9b7be;box-shadow:0 7px 20px #42151b0b}
+#faq summary:focus-visible{outline-offset:-4px}
+.download-page .grid .card{display:flex;flex-direction:column;align-items:stretch}
+.download-page .grid .card .button{width:100%;margin-top:auto}
+.download-page .grid .card .button+.button{margin-top:10px}
+.download-page>p{margin-top:16px}
+.download-heading{margin-top:30px}
+@media(max-width:760px){
+ .upgraded-nav .settings-open{display:none!important}
+ .upgraded-nav .brand{font-size:17px}
+ .upgraded-nav .brand img{width:29px;height:29px}
+ .upgraded-nav .nav-mobile{margin-left:auto}
+ .download-page{width:92%}
+ .download-page .grid .card{min-width:0}
+ .extra-section{margin-block:48px}
+}
+@media(max-width:380px){
+ .upgraded-nav .brand{font-size:15px;gap:5px}
+ .upgraded-nav .brand img{width:25px;height:25px}
+ .upgraded-nav .nav-mobile summary{padding:7px 9px;font-size:13px}
+}
+@media(min-width:761px) and (max-width:980px){
+ .upgraded-nav{gap:7px;padding-inline:10px}
+ .upgraded-nav>a:not(.brand):not(.nav-download){font-size:12px}
+ .upgraded-nav .brand{font-size:16px}
+}
