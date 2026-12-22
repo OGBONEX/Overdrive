@@ -13,7 +13,7 @@ if(search){const items=[...document.querySelectorAll('#faq details')];const coun
 const lang=document.getElementById('site-language');
 if(lang){const words={en:{features:'Features',docs:'Docs',showcase:'Showcase',gallery:'Gallery',faq:'FAQ',download:'Download'},es:{features:'Funciones',docs:'Guías',showcase:'Vista previa',gallery:'Galería',faq:'Preguntas',download:'Descargar'},pt:{features:'Recursos',docs:'Guias',showcase:'Prévia',gallery:'Galeria',faq:'Perguntas',download:'Baixar'}};
  function apply(){const v=words[lang.value]||words.en;document.querySelectorAll('[data-i18n]').forEach(e=>{if(v[e.dataset.i18n])e.textContent=v[e.dataset.i18n];});try{localStorage.setItem('overdrive-language',lang.value)}catch{}}
- try{lang.value=localStorage.getItem('overdrive-language')||'en'}catch{}lang.addEventListener('change',apply);apply();}
+ try{const saved=localStorage.getItem('overdrive-language');lang.value=Object.prototype.hasOwnProperty.call(words,saved)?saved:'en'}catch{lang.value='en'}lang.addEventListener('change',apply);apply();}
 })();
 // Quick navigation back to the top of long pages.
 (() => {
