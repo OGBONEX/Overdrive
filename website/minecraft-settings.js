@@ -1,8 +1,9 @@
 (()=>{
 const $=s=>document.querySelector(s), panel=$('#minecraft-panel'), account=$('#account-panel'), canvas=$('#mc-preview'), status=$('#mc-status');
 const key='overdrive-local-minecraft-v1';
-let profile={name:'',skin:'',cape:'',model:'wide'},draft={skin:null,cape:null},viewer=null,revision=0;
+let profile={name:'',skin:'',cape:'',model:'wide',wearCape:true,elytra:false},draft={skin:null,cape:null},viewer=null,revision=0;
 try{profile={...profile,...JSON.parse(localStorage.getItem(key)||'{}')};}catch{}
+$('#mc-wear-cape').checked=profile.wearCape!==false;$('#mc-elytra').checked=!!profile.elytra;
 $('#mc-name').value=profile.name||'';$('#mc-model').value=profile.model==='slim'?'slim':'wide';
 const previewStatus=document.createElement('p');previewStatus.setAttribute('role','status');canvas.after(previewStatus);
 function show(mc){
@@ -27,7 +28,7 @@ async function render(){
   const cape=draft.cape!==null?draft.cape:($('#mc-remove-cape').checked?'':profile.cape);
   const [s,c]=await Promise.all([skin?image(skin):Promise.resolve(null),cape?image(cape):Promise.resolve(null)]);
   if(n!==revision)return;
-  v.skin=s||v.defaultSkin();v.cape=c;v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
+  v.skin=s||v.defaultSkin();v.cape=$('#mc-wear-cape').checked?c:null;v.elytra=$('#mc-elytra').checked;v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
   previewStatus.textContent='Drag to rotate. Scroll to zoom.';
  }catch(e){if(n===revision)previewStatus.textContent=e.message||'Preview failed.';}
 }
@@ -40,6 +41,7 @@ for(const [id,kind,w,h] of [['mc-skin','skin',64,64],['mc-cape','cape',64,32]]){
  });
  $('#mc-remove-'+kind).addEventListener('change',()=>{++seq;draft[kind]=null;$('#'+id).value='';render();});
 }
+$('#mc-wear-cape').addEventListener('change',render);$('#mc-elytra').addEventListener('change',render);
 $('#mc-model').addEventListener('change',render);
 $('#mc-animation').addEventListener('change',render);
 $('#mc-view').addEventListener('change',()=>{const v=init();v.back=false;v.yaw=({front:0,back:Math.PI,side:Math.PI/2})[$('#mc-view').value]||0;v.pitch=.12;});
@@ -47,7 +49,7 @@ $('#mc-reset-view').onclick=()=>{init().reset();$('#mc-view').value='front';$('#
 $('#mc-form').onsubmit=async e=>{
  e.preventDefault();status.textContent='Saving…';
  try{
-  const next={...profile,name:$('#mc-name').value.trim(),model:$('#mc-model').value};
+  const next={...profile,name:$('#mc-name').value.trim(),model:$('#mc-model').value,wearCape:$('#mc-wear-cape').checked,elytra:$('#mc-elytra').checked};
   for(const kind of ['skin','cape']){
    if($('#mc-remove-'+kind).checked)next[kind]='';
    if(draft[kind]!==null)next[kind]=draft[kind];
