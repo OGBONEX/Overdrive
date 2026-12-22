@@ -34,7 +34,7 @@ async function render(){
   const cape=draft.cape!==null?draft.cape:($('#mc-remove-cape').checked?'':profile.cape);
   const [s,c]=await Promise.all([skin?image(skin):Promise.resolve(null),cape?image(cape):Promise.resolve(null)]);
   if(n!==revision)return;
-  v.skin=s||v.defaultSkin();v.cape=$('#mc-wear-cape').checked?(c||v.sampleCape()):null;
+  v.skin=s||v.defaultSkin();v.cape=$('#mc-wear-cape').checked?c:null;
   syncGear();v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
   previewStatus.textContent='Drag to rotate. Scroll to zoom.';
  }catch(e){if(n===revision)previewStatus.textContent=e.message||'Preview failed.';}
@@ -112,6 +112,13 @@ $('#mc-lookup').onclick=async()=>{
  if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){status.textContent='Enter a valid Minecraft name first.';return;}
  status.textContent='Looking up profile…';
  try{
+  const local=JSON.parse(localStorage.getItem(key)||'null');
+  if(local&&local.name?.toLowerCase()===name.toLowerCase()){
+   profile={...profile,...local};draft={skin:null,cape:null};
+   $('#mc-model').value=profile.model==='slim'?'slim':'wide';$('#mc-wear-cape').checked=profile.wearCape!==false;
+   for(const kind of ['skin','cape']){$('#mc-'+kind).value='';$('#mc-remove-'+kind).checked=false;}
+   status.textContent='Your saved profile is loaded.';render();return;
+  }
   const r=await fetch('/api/profiles?name='+encodeURIComponent(name),{cache:'no-store'});
   if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Shared storage is unavailable.');
   const data=await r.json();if(!r.ok)throw Error(data.error||'Profile not found.');
