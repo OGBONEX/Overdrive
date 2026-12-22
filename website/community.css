@@ -6,3 +6,8 @@
 
 .back-top{position:fixed;right:18px;bottom:18px;z-index:20;border:1px solid var(--line);border-radius:999px;padding:10px 16px;background:var(--surface);color:var(--ink);box-shadow:0 4px 18px #0002;font-weight:700}.back-top:hover{color:var(--accent)}
 .release-entry a,.extra-section a:not(.button){color:var(--accent)}
+
+/* Keep the language picker readable on the light site, including native options. */
+.site-tools #site-language{color-scheme:light;background:#fff;color:#21191b;border:1px solid #bdaeb2;min-width:9rem;cursor:pointer}
+.site-tools #site-language option{background:#fff;color:#21191b}
+.site-tools #site-language:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
