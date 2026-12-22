@@ -53,3 +53,14 @@ footer{padding:36px 0;font-size:14px}
 #faq summary{cursor:pointer;font-weight:700}
 #faq details p{margin-top:10px}
 #faq a{text-decoration:underline;color:var(--accent)}
+
+/* Compact navigation, with Settings kept prominent. */
+nav{width:min(1500px,96%);gap:clamp(8px,1.05vw,16px);padding:10px 14px}
+nav a:not(.brand),nav #theme-toggle{font-size:14px;white-space:nowrap}
+nav .brand{font-size:19px;gap:7px;flex-shrink:0}
+nav .brand img{width:32px;height:32px}
+nav #theme-toggle{padding:7px 9px;white-space:nowrap}
+nav a[aria-label="Open settings"],nav .settings-open{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-height:44px;padding:10px 18px;border-radius:12px;background:var(--accent);color:#fff!important;font-size:16px;font-weight:750;white-space:nowrap}
+nav a[aria-label="Open settings"]:hover,nav .settings-open:hover{filter:brightness(1.12)}
+@media(min-width:761px) and (max-width:1100px){nav{gap:9px;padding:8px 10px}nav a:not(.brand),nav #theme-toggle{font-size:12px}nav .brand{font-size:16px}nav .brand img{width:27px;height:27px}nav a[aria-label="Open settings"],nav .settings-open{padding:8px 10px;font-size:14px}}
+@media(max-width:760px){nav{width:92%;gap:10px}nav.menu-open a[aria-label="Open settings"]{width:100%;text-align:center}}
