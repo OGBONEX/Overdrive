@@ -12,7 +12,7 @@ refresh().catch(()=>{});
 async function upload(file,w,h){if(!file)return null;if(file.type!=='image/png'||file.size>1048576)throw Error('Choose a PNG under 1 MB.');const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});const i=await img(url);if(i.width!==w||i.height!==h)throw Error('Expected '+w+'×'+h+' PNG.');return url;}
 $('#mc-form').onsubmit=async e=>{e.preventDefault();status.textContent='Saving…';try{const next={...profile,name:$('#mc-name').value.trim()};if($('#mc-remove-skin').checked)next.skin='';if($('#mc-remove-cape').checked)next.cape='';const s=await upload($('#mc-skin').files[0],64,64),c=await upload($('#mc-cape').files[0],64,32);if(s)next.skin=s;if(c)next.cape=c;localStorage.setItem(key,JSON.stringify(next));profile=next;await refresh();$('#mc-skin').value='';$('#mc-cape').value='';$('#mc-remove-skin').checked=false;$('#mc-remove-cape').checked=false;status.textContent='Local profile saved.';}catch(err){status.textContent=err.message||'Could not save profile.';}};
 
-let viewer, library, generation=0;
+let viewer, library, generation=0, draftSkin=null, draftCape=null;
 const previewStatus=document.createElement('p');previewStatus.setAttribute('role','status');canvas.after(previewStatus);
 const defaultSkin='https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.20.4/assets/minecraft/textures/entity/player/wide/steve.png';
 async function initViewer(){
@@ -29,13 +29,13 @@ async function render(){
  try{
   await initViewer();if(n!==generation)return;
   const mod=await library;
-  await viewer.loadSkin(profile.skin||defaultSkin,{model:'wide'});
+  await viewer.loadSkin(draftSkin||profile.skin||defaultSkin,{model:'wide'});
   if(n!==generation)return;
-  await viewer.loadCape(profile.cape||null);
+  await viewer.loadCape(draftCape||profile.cape||null);
   viewer.animation=null;
   if($('#mc-running').checked){viewer.animation=new mod.RunningAnimation();}
   else if($('#mc-moving').checked){viewer.animation=new mod.WalkingAnimation();}
-  if(viewer.playerObject?.cape) viewer.playerObject.cape.visible=!$('#mc-elytra').checked&&!!profile.cape;
+  if(viewer.playerObject?.cape) viewer.playerObject.cape.visible=!$('#mc-elytra').checked&&!!(draftCape||profile.cape);
   if(viewer.playerObject?.elytra) viewer.playerObject.elytra.visible=$('#mc-elytra').checked;
   viewer.camera.position.set(0,0,$('#mc-back').checked?-60:60);
   viewer.controls.target.set(0,0,0);viewer.controls.update();
@@ -47,13 +47,13 @@ for(const [id,w,h] of [['mc-skin',64,64],['mc-cape',64,32]]){
  $('#'+id).addEventListener('change',async()=>{
   try{const data=await upload($('#'+id).files[0],w,h);if(!data)return;
    await initViewer();
-   if(id==='mc-skin')await viewer.loadSkin(data,{model:'wide'});
-   else await viewer.loadCape(data);
+   if(id==='mc-skin')draftSkin=data; else draftCape=data;
+   await render();
    previewStatus.textContent='Preview updated. Save local profile to keep changes.';
   }catch(e){status.textContent=e.message||'Preview failed.';}
  });
 }
 const oldSubmit=$('#mc-form').onsubmit;
-$('#mc-form').onsubmit=async e=>{await oldSubmit(e);if(status.textContent==='Local profile saved.')render();};
+$('#mc-form').onsubmit=async e=>{await oldSubmit(e);if(status.textContent==='Local profile saved.'){draftSkin=null;draftCape=null;render();}};
 m.addEventListener('click',render);
 })();
