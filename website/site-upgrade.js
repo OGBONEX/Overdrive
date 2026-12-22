@@ -1,6 +1,8 @@
 /* Accessible navigation and FAQ search/sorting. */
 (()=> {
  const menus=[...document.querySelectorAll('.upgraded-nav details')];
+ const current=location.pathname.replace(/\\/$/,'')||'/';
+ document.querySelectorAll('.upgraded-nav a[href]').forEach(a=>{try{const u=new URL(a.href,location.href);const path=u.pathname.replace(/\\/$/,'')||'/';if(path===current&&u.origin===location.origin){a.setAttribute('aria-current','page');}}catch{}});
  document.addEventListener('click',e=>{menus.forEach(m=>{if(!m.contains(e.target))m.open=false;});});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')menus.forEach(m=>m.open=false);});
  const section=document.querySelector('#faq'); if(!section)return;
