@@ -1,6 +1,7 @@
 (()=>{
 const $=s=>document.querySelector(s), panel=$('#minecraft-panel'), account=$('#account-panel'), canvas=$('#mc-preview'), status=$('#mc-status');
 const key='overdrive-local-minecraft-v1';
+let cloudReady=false;
 let profile={name:'',skin:'',cape:'',model:'wide',wearCape:true},draft={skin:null,cape:null},viewer=null,revision=0;
 try{profile={...profile,...JSON.parse(localStorage.getItem(key)||'{}')};}catch{}
 $('#mc-wear-cape').checked=profile.wearCape!==false;
@@ -76,10 +77,25 @@ $('#mc-form').onsubmit=async e=>{
    if($('#mc-remove-'+kind).checked)next[kind]='';
    if(draft[kind]!==null)next[kind]=draft[kind];
   }
+  if(!cloudReady){status.textContent='Sign in to your website account to save a shared profile.';return;}
+  const response=await fetch('/api/account/cosmetics',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:next.name,skin:next.skin,cape:next.cape,model:next.model})});
+  const result=await response.json();if(!response.ok)throw Error(result.error||'Could not save shared profile.');
   localStorage.setItem(key,JSON.stringify(next));profile=next;draft={skin:null,cape:null};
   for(const kind of ['skin','cape']){$('#mc-'+kind).value='';$('#mc-remove-'+kind).checked=false;}
-  status.textContent='Local profile saved.';render();
- }catch(e){status.textContent='Could not save locally. Browser storage may be full.';}
+  status.textContent='Shared profile saved.';render();
+ }catch(e){status.textContent=e.message||'Could not save shared profile.';}
 };
-render();
+async function loadShared(){
+ try{
+  const r=await fetch('/api/account/cosmetics',{cache:'no-store'});
+  if(!r.ok){status.textContent=r.status===401?'Sign in to save a shared profile.':'Shared profiles are unavailable. Check website setup.';return;}
+  const data=await r.json();cloudReady=true;
+  if(data.name){
+   profile={...profile,...data};$('#mc-name').value=profile.name;$('#mc-model').value=profile.model==='slim'?'slim':'wide';
+   draft={skin:null,cape:null};await render();
+  }
+  status.textContent='Shared profile ready.';
+ }catch{status.textContent='Could not load shared profile.';}
+}
+render();loadShared();
 })();
