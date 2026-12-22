@@ -41,10 +41,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p package
+          java launcher/src/main/java/com/overdrive/launcher/BrandIcon.java package/astrax.icns
           MAIN_JAR="$(find launcher/build/install/AstraX/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
           test -n "$MAIN_JAR"
           MAIN_JAR="$(basename "$MAIN_JAR")"
-          jpackage --type dmg --name AstraX --app-version 0.1.0 --vendor OGBONEX \
+          jpackage --type dmg --name AstraX --app-version 0.1.0 --vendor OGBONEX --icon package/astrax.icns \
             --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR" \
             --main-class com.overdrive.launcher.OverdriveLauncher --dest package
           jpackage --type app-image --name AstraX --app-version 0.1.0 --vendor OGBONEX \
@@ -58,10 +59,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p package
+          java launcher/src/main/java/com/overdrive/launcher/BrandIcon.java package/astrax.png
           MAIN_JAR="$(find launcher/build/install/AstraX/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
           test -n "$MAIN_JAR"
           MAIN_JAR="$(basename "$MAIN_JAR")"
-          COMMON=(--name AstraX --app-version 0.1.0 --vendor OGBONEX
+          COMMON=(--name AstraX --app-version 0.1.0 --vendor OGBONEX --icon package/astrax.png
             --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR"
             --main-class com.overdrive.launcher.OverdriveLauncher --dest package)
           jpackage --type app-image "${COMMON[@]}"
