@@ -18,3 +18,14 @@ dependencies {
 }
 java { toolchain.languageVersion = JavaLanguageVersion.of(17) }
 tasks.withType(JavaCompile).configureEach { options.release = 17 }
+
+// Quilt can load the shared Fabric-compatible client implementation.
+sourceSets.main.java.setSrcDirs([file('../../../client/src/main/java')])
+sourceSets.main.resources.setSrcDirs([file('../../../client/src/main/resources')])
+// Use the same generated brand assets as the Fabric client.
+def brandResources = file('../../../client/build/generated/overdrive-brand')
+sourceSets.main.resources.srcDir(brandResources)
+tasks.named('processResources') {
+    inputs.property('version', project.version)
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
