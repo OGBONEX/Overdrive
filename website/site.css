@@ -1,5 +1,5 @@
-/* OverDrive: shared editorial system */
-:root{--ink:#21191b;--muted:#705e62;--accent:#c8102e;--line:#eadde0;--paper:#fffafa;--surface:#fff;--radius:18px;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:light}
+/* AstraX: shared editorial system */
+:root{--ink:#211a2b;--muted:#665b72;--accent:#8618ed;--line:#e4d9ef;--paper:#fcfaff;--surface:#fff;--radius:18px;--ease:cubic-bezier(.2,.7,.2,1);color-scheme:light}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:100px}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
@@ -16,16 +16,16 @@ nav a:hover,footer a:hover{color:var(--accent)}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(44px,6.4vw,86px);line-height:1.02;letter-spacing:-.065em;margin:16px 0 20px;font-weight:780}
 h1 span{color:var(--accent)}p{color:var(--muted)}.hero p{max-width:48ch;font-size:18px}
 .button,.format-option{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:white;border:1px solid transparent;border-radius:10px;padding:12px 20px;font-weight:700;transition:background .18s,transform .18s,box-shadow .18s}
-.button{margin-top:22px}.button:hover,.format-option:hover{background:#a60d26;box-shadow:0 5px 16px #c8102e25;transform:translateY(-2px)}
+.button{margin-top:22px}.button:hover,.format-option:hover{background:#6d22d8;box-shadow:0 5px 16px #8618ed25;transform:translateY(-2px)}
 .button:active,.format-option:active{transform:translateY(0)}button:disabled{opacity:.55;cursor:wait}
 .preview{position:relative;padding:18px;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px #6c253017,0 3px 12px #6c25300c}
 .preview header{display:flex;align-items:center;gap:10px;font-weight:750;font-size:15px;padding:2px 4px 14px;border-bottom:1px solid var(--line)}
 .preview header img{width:32px;height:32px}
-.screen{margin-top:14px;border-radius:13px;background:linear-gradient(125deg,#fbe4e7,#fff6f6);padding:clamp(20px,3vw,36px);min-height:200px;display:flex;flex-direction:column;justify-content:center}
+.screen{margin-top:14px;border-radius:13px;background:linear-gradient(125deg,#eee2fb,#faf6ff);padding:clamp(20px,3vw,36px);min-height:200px;display:flex;flex-direction:column;justify-content:center}
 .screen strong{font-size:30px;letter-spacing:-.04em;line-height:1.2;margin:8px 0}
 .features,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .card{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:24px;transition:transform .2s var(--ease),box-shadow .2s,border-color .2s}
-.card:hover{border-color:#dcb4bc;box-shadow:0 10px 25px #6420300d;transform:translateY(-3px)}
+.card:hover{border-color:#c9a7e8;box-shadow:0 10px 25px #6420300d;transform:translateY(-3px)}
 .card h2{font-size:21px;letter-spacing:-.03em;margin-bottom:8px}.card p+p{margin-top:6px}
 .section-label{margin:8px 0 18px;font-size:14px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
 footer{padding:36px 0;font-size:14px}
@@ -35,7 +35,7 @@ footer{padding:36px 0;font-size:14px}
 .download-page .button{width:100%;margin-top:16px}
 .download-page select{display:block;width:100%;margin:12px 0 0;padding:10px;background:white;color:var(--ink);border:1px solid var(--line);border-radius:8px}
 .format-menu{display:none;gap:8px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff}
-.format-menu.open{display:grid}.format-option{background:#f8eff1;color:var(--ink);text-align:left;justify-content:flex-start;padding:10px}
+.format-menu.open{display:grid}.format-option{background:#f3ebfc;color:var(--ink);text-align:left;justify-content:flex-start;padding:10px}
 .format-option:hover{color:white}.download-links a{text-decoration:underline;text-underline-offset:3px}
 #status{min-height:1.6em;margin:12px 0}
 @media(hover:none){.card:hover,.button:hover,.format-option:hover{transform:none}}
@@ -45,7 +45,7 @@ footer{padding:36px 0;font-size:14px}
 
 /* Homepage guide and help center */
 .nav-download{background:var(--accent);color:white!important;padding:8px 16px;border-radius:10px;font-weight:700}
-.nav-download:hover{background:#a60d26}
+.nav-download:hover{background:#6d22d8}
 .extra-section{margin:64px 0}
 .extra-section>h2{font-size:clamp(28px,4vw,46px);letter-spacing:-.045em;line-height:1.15;margin:8px 0 22px}
 .step{font-size:28px;font-weight:800;color:var(--accent);margin-bottom:8px}
