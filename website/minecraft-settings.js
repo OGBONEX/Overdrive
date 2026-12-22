@@ -7,7 +7,7 @@ $('#mc-wear-cape').checked=profile.wearCape!==false;$('#mc-elytra').checked=!!pr
 $('#mc-name').value=profile.name||'';$('#mc-model').value=profile.model==='slim'?'slim':'wide';
 const previewStatus=document.createElement('p');previewStatus.setAttribute('role','status');canvas.after(previewStatus);
 function show(mc){
- document.querySelectorAll('#security-panel,#appearance-panel,#accessibility-panel,#general-panel').forEach(p=>p.hidden=true);
+ document.querySelectorAll('#security-panel,#appearance-panel,#accessibility-panel,#general-panel,#preview-panel,#storage-panel').forEach(p=>p.hidden=true);
  account.hidden=mc;panel.hidden=!mc;
  for(const [b,on] of [[$('#settings-account'),!mc],[$('#settings-minecraft'),mc]]){if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
 }
