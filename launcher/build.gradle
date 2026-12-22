@@ -31,7 +31,7 @@ tasks.named('distZip') {
 }
 
 tasks.named('distTar') {
-    archiveBaseName = 'overdrive-launcher'
+    archiveBaseName = 'astrax-launcher'
 }
 
 tasks.withType(Jar).configureEach {
