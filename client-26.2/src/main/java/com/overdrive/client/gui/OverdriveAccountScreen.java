@@ -12,11 +12,11 @@ public final class OverdriveAccountScreen extends Screen {
     private EditBox serviceUrl;
     private EditBox username;
     private EditBox password;
-    private String message = "Sign in with your OverDrive account. Minecraft accounts are separate.";
+    private String message = "Sign in with your AstraX account. Minecraft accounts are separate.";
     private boolean busy;
 
     public OverdriveAccountScreen(Screen parent) {
-        super(Component.literal("OverDrive Account"));
+        super(Component.literal("AstraX Account"));
         this.parent = parent;
     }
 
@@ -49,7 +49,7 @@ public final class OverdriveAccountScreen extends Screen {
     private void signIn() {
         if (busy) return;
         if (username.getValue().isBlank() || password.getValue().isBlank()) {
-            message = "Enter your OverDrive username and password.";
+            message = "Enter your AstraX username and password.";
             return;
         }
         busy = true;
@@ -74,9 +74,9 @@ public final class OverdriveAccountScreen extends Screen {
         int center = width / 2;
         int top = height / 2 - 116;
         graphics.fill(center - 170, top, center + 170, top + 268, 0xE811161E);
-        graphics.fill(center - 170, top, center + 170, top + 2, 0xFF30BE73);
+        graphics.fill(center - 170, top, center + 170, top + 2, 0xFF8618ED);
         graphics.drawCenteredString(font, title, center, top + 14, 0xFFF1F4F8);
-        graphics.drawCenteredString(font, Component.literal("OverDrive account"), center, top + 34, 0xFF9AA6B5);
+        graphics.drawCenteredString(font, Component.literal("AstraX account"), center, top + 34, 0xFF9AA6B5);
         graphics.drawString(font, "Service URL", center - 145, top + 53, 0xFF9AA6B5);
         graphics.drawString(font, "Username", center - 145, top + 82, 0xFF9AA6B5);
         graphics.drawString(font, "Password", center - 145, top + 111, 0xFF9AA6B5);
