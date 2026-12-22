@@ -19,6 +19,43 @@ async function staff(request,e,aud=e.ACCESS_AUD){
 }
 export async function onRequest({request,env:e}){
  const url=new URL(request.url),path=url.pathname;
+ // Shared cosmetic profiles. Names are OverDrive aliases, not verified Minecraft identities.
+ if(path==='/api/account/cosmetics'&&['GET','POST'].includes(request.method)){
+  if(!e.TICKETS_DB||!e.ACCOUNT_ACCESS_AUD)return json({error:'Account service not configured.'},503);
+  const email=await staff(request,e,e.ACCOUNT_ACCESS_AUD);
+  if(!email)return json({error:'Sign in required.'},401);
+  try{
+   if(request.method==='GET'){
+    const row=await e.TICKETS_DB.prepare('SELECT minecraft_name,skin,cape,model FROM minecraft_cosmetics WHERE email=?').bind(email).first();
+    return json(row?{name:row.minecraft_name,skin:row.skin||'',cape:row.cape||'',model:row.model}:{name:'',skin:'',cape:'',model:'wide'});
+   }
+   if(request.headers.get('Origin')!==url.origin)return json({error:'Invalid origin.'},403);
+   if(Number(request.headers.get('Content-Length')||0)>3000000)return json({error:'Profile too large.'},413);
+   const body=await request.json(),name=String(body.name||'').trim(),model=body.model==='slim'?'slim':'wide';
+   if(!/^[A-Za-z0-9_]{3,16}$/.test(name))return json({error:'Use a Minecraft name of 3 to 16 letters, numbers or underscores.'},400);
+   function valid(data,kind){
+    if(data==='')return true;
+    if(typeof data!=='string'||data.length>1400000||!data.startsWith('data:image/png;base64,'))return false;
+    try{const raw=atob(data.slice(22));if(raw.length<33||raw.length>1048576||raw.slice(0,8)!=='\x89PNG\r\n\x1a\n'||raw.slice(12,16)!=='IHDR')return false;
+     const u32=i=>((raw.charCodeAt(i)<<24)>>>0)+(raw.charCodeAt(i+1)<<16)+(raw.charCodeAt(i+2)<<8)+raw.charCodeAt(i+3);
+     return u32(16)===64&&u32(20)===(kind==='skin'?64:32);
+    }catch{return false;}
+   }
+   if(!valid(body.skin,'skin')||!valid(body.cape,'cape'))return json({error:'Invalid skin or cape PNG.'},400);
+   await e.TICKETS_DB.prepare('INSERT INTO minecraft_cosmetics(email,minecraft_name,skin,cape,model) VALUES(?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET minecraft_name=excluded.minecraft_name,skin=excluded.skin,cape=excluded.cape,model=excluded.model').bind(email,name,body.skin,body.cape,model).run();
+   return json({ok:true,name});
+  }catch(err){if(String(err).includes('UNIQUE constraint failed'))return json({error:'That Minecraft name is already claimed on OverDrive.'},409);return json({error:'Could not access shared cosmetics. Check database setup.'},503);}
+ }
+ if(path.startsWith('/api/cosmetics/')&&request.method==='GET'){
+  const name=path.slice('/api/cosmetics/'.length);
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(name))return json({error:'Invalid name.'},400);
+  if(!e.TICKETS_DB)return json({error:'Cosmetics service unavailable.'},503);
+  try{
+   const row=await e.TICKETS_DB.prepare('SELECT minecraft_name,skin,cape,model FROM minecraft_cosmetics WHERE minecraft_name=? COLLATE NOCASE').bind(name).first();
+   if(!row)return json({error:'Profile not found.'},404);
+   return json({name:row.minecraft_name,skin:row.skin||'',cape:row.cape||'',model:row.model});
+  }catch{return json({error:'Cosmetics service unavailable.'},503);}
+ }
  if(path==='/api/account'&&request.method==='GET'){
  if(!e.TICKETS_DB||!e.ACCOUNT_ACCESS_AUD)return json({error:'Account service not configured.'},503);
  const email=await staff(request,e,e.ACCOUNT_ACCESS_AUD);
