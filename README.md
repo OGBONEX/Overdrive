@@ -1,11 +1,11 @@
-# OverDrive
+# AstraX
 
-**OverDrive** is a Minecraft: Java Edition client and standalone launcher.
+**AstraX** is a Minecraft: Java Edition client and standalone launcher.
 
 ## Products
 
-- **OVERDRIVE Client** — a Fabric client with a custom title screen. It has no in-game module menu and no Right Shift GUI binding.
-- **OVERDRIVE Launcher** — a separate desktop app inspired by Modrinth's clean content-discovery and instance-management experience.
+- **AstraX Client** — a Fabric client with a custom title screen. It has no in-game module menu and no Right Shift GUI binding.
+- **AstraX Launcher** — a separate desktop app inspired by Modrinth's clean content-discovery and instance-management experience.
 
 ## Launcher
 
@@ -31,7 +31,7 @@ The script builds the launcher, creates the Windows installer and self-update ap
 
 ### macOS and Linux packages
 
-The Launcher macOS and Linux GitHub Actions workflow builds native Java app images with bundled runtimes on each platform. Download the matching `overdrive-macos` or `overdrive-linux` artifact from a successful workflow run, extract the archive, and launch OverDrive. The artifact architecture is shown in its name. These builds are unsigned; macOS may require explicit approval to open the app. Native packages must be built on their target OS. Windows packaging remains in the Windows workflow.
+The Launcher macOS and Linux GitHub Actions workflow builds native Java app images with bundled runtimes on each platform. Download the matching `overdrive-macos` or `overdrive-linux` artifact from a successful workflow run, extract the archive, and launch AstraX. The artifact architecture is shown in its name. These builds are unsigned; macOS may require explicit approval to open the app. Native packages must be built on their target OS. Windows packaging remains in the Windows workflow.
 
 These packages cover the launcher UI, not a guarantee of full Minecraft compatibility: Microsoft sign-in and native game launching remain incomplete. Platform smoke tests are still required.
 
@@ -48,11 +48,11 @@ A version is supported only after its artifact builds and passes an in-game smok
 
 ## Optional Paper identity bridge
 
-The repository includes an optional `paper-plugin/` companion for servers that want server-scoped OverDrive account identity. Build it with `gradle :paper-plugin:build`, install the JAR in the Paper server's `plugins` folder, and configure its backend URL. Players sign in from the Fabric client's **OverDrive Account** screen. The server validates short-lived, single-use tickets; account passwords and long-lived account tokens are not sent to the game server. See [paper-plugin/README.md](paper-plugin/README.md).
+The repository includes an optional `paper-plugin/` companion for servers that want server-scoped AstraX account identity. Build it with `gradle :paper-plugin:build`, install the JAR in the Paper server's `plugins` folder, and configure its backend URL. Players sign in from the Fabric client's **AstraX Account** screen. The server validates short-lived, single-use tickets; account passwords and long-lived account tokens are not sent to the game server. See [paper-plugin/README.md](paper-plugin/README.md).
 
 ## Launcher updates
 
-The launcher checks the configured OverDrive service's `/v1/launcher/latest` endpoint. Configure `OVERDRIVE_LAUNCHER_VERSION`, `OVERDRIVE_LAUNCHER_URL`, `OVERDRIVE_LAUNCHER_SHA256`, and optionally `OVERDRIVE_LAUNCHER_NOTES` on the backend. Publish the Gradle launcher distribution ZIP over HTTPS and set the exact SHA-256 digest. The launcher verifies the download before staging a restart update. Automatic updating requires the packaged distribution and a deployed update feed; it does not work when running from an IDE.
+The launcher checks the configured AstraX service's `/v1/launcher/latest` endpoint. Configure `OVERDRIVE_LAUNCHER_VERSION`, `OVERDRIVE_LAUNCHER_URL`, `OVERDRIVE_LAUNCHER_SHA256`, and optionally `OVERDRIVE_LAUNCHER_NOTES` on the backend. Publish the Gradle launcher distribution ZIP over HTTPS and set the exact SHA-256 digest. The launcher verifies the download before staging a restart update. Automatic updating requires the packaged distribution and a deployed update feed; it does not work when running from an IDE.
 
 
 ## Discord Rich Presence
