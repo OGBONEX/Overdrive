@@ -41,37 +41,37 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p package
-          MAIN_JAR="$(find launcher/build/install/launcher/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
+          MAIN_JAR="$(find launcher/build/install/AstraX/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
           test -n "$MAIN_JAR"
           MAIN_JAR="$(basename "$MAIN_JAR")"
-          jpackage --type dmg --name OverDrive --app-version 0.1.0 --vendor OGBONEX \
-            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR" \
-            --main-class com.overdrive.launcher.OverdriveLauncher --dest package
-          jpackage --type app-image --name OverDrive --app-version 0.1.0 --vendor OGBONEX \
-            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR" \
-            --main-class com.overdrive.launcher.OverdriveLauncher --dest package
+          jpackage --type dmg --name AstraX --app-version 0.1.0 --vendor OGBONEX \
+            --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR" \
+            --main-class com.astrax.launcher.OverdriveLauncher --dest package
+          jpackage --type app-image --name AstraX --app-version 0.1.0 --vendor OGBONEX \
+            --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR" \
+            --main-class com.astrax.launcher.OverdriveLauncher --dest package
           cd package
-          tar -czf "overdrive-macos-$(uname -m).tar.gz" OverDrive.app
+          tar -czf "astrax-macos-$(uname -m).tar.gz" AstraX.app
       - name: Package Linux downloads
         if: runner.os == 'Linux'
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p package
-          MAIN_JAR="$(find launcher/build/install/launcher/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
+          MAIN_JAR="$(find launcher/build/install/AstraX/lib -maxdepth 1 -name 'launcher-*.jar' ! -name '*sources*' ! -name '*javadoc*' -print -quit)"
           test -n "$MAIN_JAR"
           MAIN_JAR="$(basename "$MAIN_JAR")"
-          COMMON=(--name OverDrive --app-version 0.1.0 --vendor OGBONEX
-            --input launcher/build/install/launcher/lib --main-jar "$MAIN_JAR"
-            --main-class com.overdrive.launcher.OverdriveLauncher --dest package)
+          COMMON=(--name AstraX --app-version 0.1.0 --vendor OGBONEX
+            --input launcher/build/install/AstraX/lib --main-jar "$MAIN_JAR"
+            --main-class com.astrax.launcher.OverdriveLauncher --dest package)
           jpackage --type app-image "${COMMON[@]}"
           cd package
-          tar -czf "overdrive-linux-$(uname -m).tar.gz" OverDrive
+          tar -czf "astrax-linux-$(uname -m).tar.gz" AstraX
           cd ..
           jpackage --type deb "${COMMON[@]}"
           jpackage --type rpm "${COMMON[@]}"
       - uses: actions/upload-artifact@v4
         with:
-          name: overdrive-${{ matrix.platform }}-${{ runner.arch }}
+          name: astrax-${{ matrix.platform }}-${{ runner.arch }}
           path: package/*
           if-no-files-found: error
