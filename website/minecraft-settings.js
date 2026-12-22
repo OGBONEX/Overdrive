@@ -1,9 +1,9 @@
 (()=>{
 const $=s=>document.querySelector(s), panel=$('#minecraft-panel'), account=$('#account-panel'), canvas=$('#mc-preview'), status=$('#mc-status');
 const key='overdrive-local-minecraft-v1';
-let profile={name:'',skin:'',cape:'',model:'wide',wearCape:true,elytra:false},draft={skin:null,cape:null},viewer=null,revision=0;
+let profile={name:'',skin:'',cape:'',model:'wide',wearCape:true},draft={skin:null,cape:null},viewer=null,revision=0;
 try{profile={...profile,...JSON.parse(localStorage.getItem(key)||'{}')};}catch{}
-$('#mc-wear-cape').checked=profile.wearCape!==false;$('#mc-elytra').checked=!!profile.elytra;
+$('#mc-wear-cape').checked=profile.wearCape!==false;
 $('#mc-name').value=profile.name||'';$('#mc-model').value=profile.model==='slim'?'slim':'wide';
 const previewStatus=document.createElement('p');previewStatus.setAttribute('role','status');canvas.after(previewStatus);
 function show(mc){
@@ -33,7 +33,7 @@ async function render(){
   const cape=draft.cape!==null?draft.cape:($('#mc-remove-cape').checked?'':profile.cape);
   const [s,c]=await Promise.all([skin?image(skin):Promise.resolve(null),cape?image(cape):Promise.resolve(null)]);
   if(n!==revision)return;
-  v.skin=s||v.defaultSkin();v.elytra=$('#mc-elytra').checked;v.cape=v.elytra?c:$('#mc-wear-cape').checked?(c||v.sampleCape()):null;
+  v.skin=s||v.defaultSkin();v.cape=$('#mc-wear-cape').checked?(c||v.sampleCape()):null;
   syncGear();v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
   previewStatus.textContent='Drag to rotate. Scroll to zoom.';
  }catch(e){if(n===revision)previewStatus.textContent=e.message||'Preview failed.';}
@@ -53,14 +53,14 @@ $('#mc-download-skin').onclick=()=>{
  if(skin){a.href=skin;}else{const img=init().defaultSkin();if(!img.complete||!img.naturalWidth){status.textContent='Default skin is still loading.';return;}a.href=img.src;}
  a.click();
 };
-$('#mc-wear-cape').addEventListener('change',()=>{if($('#mc-wear-cape').checked)$('#mc-elytra').checked=false;syncGear();render();});$('#mc-elytra').addEventListener('change',()=>{if($('#mc-elytra').checked)$('#mc-wear-cape').checked=false;syncGear();render();});
+$('#mc-wear-cape').addEventListener('change',()=>{syncGear();render();});
 function syncGear(){
- const gear=$('#mc-elytra').checked?'elytra':$('#mc-wear-cape').checked?'cape':'none';
+ const gear=$('#mc-wear-cape').checked?'cape':'none';
  document.querySelectorAll('[data-preview-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.previewPreset===gear)));
 }
 for(const b of document.querySelectorAll('[data-preview-preset]'))b.addEventListener('click',()=>{
  const p=b.dataset.previewPreset;
- $('#mc-elytra').checked=p==='elytra';$('#mc-wear-cape').checked=p==='cape';
+ $('#mc-wear-cape').checked=p==='cape';
  $('#mc-view').value=p==='none'?'front':'back';
  $('#mc-view').dispatchEvent(new Event('change'));syncGear();render();
 });
@@ -71,7 +71,7 @@ $('#mc-reset-view').onclick=()=>{init().reset();setZoom(1);$('#mc-view').value='
 $('#mc-form').onsubmit=async e=>{
  e.preventDefault();status.textContent='Saving…';
  try{
-  const next={...profile,name:$('#mc-name').value.trim(),model:$('#mc-model').value,wearCape:$('#mc-wear-cape').checked,elytra:$('#mc-elytra').checked};
+  const next={...profile,name:$('#mc-name').value.trim(),model:$('#mc-model').value,wearCape:$('#mc-wear-cape').checked};
   for(const kind of ['skin','cape']){
    if($('#mc-remove-'+kind).checked)next[kind]='';
    if(draft[kind]!==null)next[kind]=draft[kind];
