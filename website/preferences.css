@@ -40,3 +40,9 @@ input.faq-search:focus,input[type="search"]:focus{outline:3px solid #c8102e;outl
  color-scheme:dark!important;background:#252229!important;color:#f4edf0!important;caret-color:#fff!important;border-color:#80717a!important;
 }
 :root[data-theme=dark] input.faq-search::placeholder,:root[data-theme=dark] input[type="search"]::placeholder{color:#c9b8bf!important}
+
+/* Account security controls */
+.security-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0;background:var(--paper)}
+.security-card h4{margin:0 0 8px}
+.security-card a{display:inline-block;margin:6px 0}
+[hidden]{display:none!important}
