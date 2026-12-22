@@ -31,3 +31,5 @@ include 'client-1.21.11'
 include 'client-26.4.1'
 include 'launcher'
 include 'paper-plugin'
+
+include 'client-1.18.2'
