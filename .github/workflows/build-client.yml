@@ -37,7 +37,6 @@ jobs:
           MC: ${{ matrix.version }}
         run: |
           module="client-$MC"
-          if [ "$MC" = "1.20.1" ]; then module=client; fi
           gradle ":$module:build" --stacktrace
           mkdir -p dist
           mapfile -t jars < <(find "$module/build/libs" -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' ! -name '*-javadoc.jar')
