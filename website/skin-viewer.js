@@ -2,26 +2,15 @@
  Source: InventivetalentDev/minecraft-assets, 1.20.4, player/wide/steve.png */
 window.OverdriveSkinViewer=class {
  constructor(canvas){
-  this.canvas=canvas;this.ctx=canvas.getContext('2d');this.yaw=-.35;this.pitch=.12;this.zoom=1;this.model='wide';this.mode='idle';this.back=false;this.cape=null;this.elytra=false;this.skin=null;this.drag=null;
-  this.elytraImage=new Image();this.elytraImage.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgBAMAAABQs2O3AAAAIVBMVEUAAAB/j593iJptf5JneIpfb4BYZnVPXGpKVmNGUV1CTFgLTatUAAAAAXRSTlMAQObYZgAAAKFJREFUeNrtzbENwjAQBVArigTpuExAvEG4BQL2ABSYmiaMYG+AU1Jy3sBMCRLQIOunoeQ3V9zT/+orjRCRQhE1F8mSMLiLXBFoniDNAYEgZwkYpBj2ACzzbfIQTCFcTgAsYvRuKL7Wr+PPzm0RGN146Itg9QFH26MGZ5h3qMFYZjhRszWEJmrDG40aqpaIEFCkuzIY3rejVkNQdUTqn1/nAThNI5j05ZvKAAAAAElFTkSuQmCC';
+  this.canvas=canvas;this.ctx=canvas.getContext('2d');this.yaw=-.35;this.pitch=.12;this.zoom=1;this.model='wide';this.mode='idle';this.back=false;this.cape=null;this.skin=null;this.drag=null;
   this.defaultImage=new Image();this.defaultImage.onload=()=>{if(!this.skin)this.skin=this.defaultImage;};this.defaultImage.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAdVBMVEUAAAD///+3g2sAzMyzeV4KvLyqclkAr68ApKSbY0mUYD4ElZWPXj6QWT8FiIiBUzkAf38Denp2SzNVVVV3QjVSPYlqQDBKSkpGOqUAaGhBNZs/Pz86MYk3Nzc/KhVJJRAoKCg0JRIzJBFCHQorHg0mGgokGAjoejraAAAAAXRSTlMAQObYZgAAAtFJREFUeNrtlm132jAMhelKFWuOHdr1hYYkZcbz//+Ju5LjsXRwEujHcSNsOefc50gmEK+KYgyIEJtRq0sVw4AQwBN0DQBmudyTyl0OgDvgcz0g5iZcbuFyQAggxGFoXAO5+nKA7AFUN/m6GAB3BCM29QfU1MuN4kwyDhAIWASZgmZxye7HlEJAwC9XEhxikPvDot6jDLz+tib+qeshBC0D1FmAVpxiZFqviYjVldvQRuYB+vhxorsX4pc7Suz0VkgKCku+/5AYInp9JWIoaf0pCSTOAlJMjuvmu6s/np8PSJqaHW4KIC4BNA5+FuPh44Dv32HBTh7HX9DCX2UH9f1+X9b3xMDSfTeq3K+qyjARnQTs933/B8AO4pMAAvxsBbOABwDmKzjfgpEWPlfQtl273W47TG2L2UKVIWYyVc4NRlgrZJg2kCyOgO4I2ELWe1tVlgij5pDa1Q/A+/sG6REwGtsC8I+P3sAiA3IlWAm1G6sALE4DEI9QMUluxIXPZtQ7JPMEIG0IoYPE5I0C/AiwAmFmJ5cKi2kFCLgVJGV7YxQwtqAFERETY4CboCkAKrOHrJSNbSi5LJkyQgGII6CdAiw8Xso2xkquACMAlTYyqaBTo2CQQdZbhNEiNEMCv2diBUBTwNtbN+pNBZcyYLQiccPvCYBCmAD6HVw/xLqTdJe/DNTjYZMEHSHZZgBnAP8N6PudGHc9hBEA7Wnbep/3BSyMTPDmLVDE6qb/Ug9ZlYEqJKubbvqk2ZetvJOIiCW/5sChAMdEX6jgoSLoKxUYx4taKOeFti0v3Q1UXu2ieUBxdgBB+jpXgo7LAJ0A2iPAZjNiaQUFgKycB4rG/4OiI/DcecGJWC6Vm68AZkgrkJxhzUeDrMtagASgdqUwLd9ESABOASqdFjxE5UlABmnvap8BnDsvFL/YZwCnzwsK4ALgGcCJ8wLnTUCQTP/8Hn4DsAh5tPm8HxQAAAAASUVORK5CYII=';
   canvas.style.touchAction='none';
   canvas.addEventListener('pointerdown',e=>{this.drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener('pointermove',e=>{if(!this.drag)return;this.yaw+=(e.clientX-this.drag[0])*.012;this.pitch=Math.max(-.8,Math.min(.8,this.pitch+(e.clientY-this.drag[1])*.008));this.drag=[e.clientX,e.clientY];});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>this.drag=null);
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.65,Math.min(1.5,this.zoom-e.deltaY*.001));},{passive:false});
-  this.pose={lean:0,legL:0,legR:0,armL:0,armR:0,lift:0,wingSpread:.10,wingSweep:.08};this.lastTime=0;
+  this.pose={lean:0,legL:0,legR:0,armL:0,armR:0,lift:0};this.lastTime=0;
   this.frame=requestAnimationFrame(t=>this.draw(t));
- }
- capeWings(cape){
-  if(this.wingSource===cape&&this.wingTexture)return this.wingTexture;
-  const atlas=document.createElement('canvas');atlas.width=64;atlas.height=32;
-  const ctx=atlas.getContext('2d');ctx.imageSmoothingEnabled=false;
-  const copy=(sx,sy,sw,sh,dx,dy,dw,dh)=>ctx.drawImage(cape,sx,sy,sw,sh,dx,dy,dw,dh);
-  copy(1,0,10,1,24,0,10,2);copy(11,0,10,1,34,0,10,2);
-  copy(0,1,1,16,22,2,2,20);copy(1,1,10,16,24,2,10,20);
-  copy(11,1,1,16,34,2,2,20);copy(12,1,10,16,36,2,10,20);
-  this.wingSource=cape;this.wingTexture=atlas;return atlas;
  }
  sampleCape(){
   if(this.sample)return this.sample;
@@ -80,20 +69,7 @@ window.OverdriveSkinViewer=class {
   const armR=ease('armR',crouch?-.25:jump?-.65*air:walk||run?stride:-idle);
   part(-4-arm/2,2,0,arm,12,4,40,16,40,32,[-4,8,0],armL,.25,upper);
   part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],armR,.25,upper);
-  if(this.elytra){
-   // The folded Elytra hangs from the upper back; crouching spreads both wings.
-   const wing=this.cape&&this.cape.naturalWidth?this.capeWings(this.cape):this.elytraImage;
-   const spread=ease('wingSpread',crouch?.62:.10);
-   const sweep=ease('wingSweep',crouch?.28:.08);
-   for(const side of [-1,1]){
-    const hinge=[side*1.5,8,-2.6];
-    const wingParent=pt=>{
-     const [x,y,z]=pt,dx=x-hinge[0],dy=y-hinge[1],a=side*spread;
-     return upper([hinge[0]+dx*Math.cos(a)-dy*Math.sin(a),hinge[1]+dx*Math.sin(a)+dy*Math.cos(a),z]);
-    };
-    cube(side*4.5,-2,-3.7,10,20,2,22,0,wing,hinge,sweep,0,wingParent,side<0);
-   }
-  }else if(this.cape&&this.cape.naturalWidth){
+  if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
    cube(0,0,-3,10,16,1,0,0,this.cape,[0,8,-2.5],.12+((walk||run)?Math.abs(stride)*.22:0),0,upper);
   }
