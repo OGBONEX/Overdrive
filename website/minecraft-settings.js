@@ -1,6 +1,6 @@
 (()=>{
 const $=s=>document.querySelector(s), panel=$('#minecraft-panel'), account=$('#account-panel'), a=$('#settings-account'), m=$('#settings-minecraft');
-function show(mc){document.querySelectorAll('#appearance-panel,#accessibility-panel,#general-panel').forEach(p=>p.hidden=true);account.hidden=mc;panel.hidden=!mc;a.toggleAttribute('aria-current',!mc);m.toggleAttribute('aria-current',mc);if(!mc){a.setAttribute('aria-current','page');m.removeAttribute('aria-current');}else{m.setAttribute('aria-current','page');a.removeAttribute('aria-current');}}
+function show(mc){document.querySelectorAll('#security-panel,#appearance-panel,#accessibility-panel,#general-panel').forEach(p=>p.hidden=true);account.hidden=mc;panel.hidden=!mc;a.toggleAttribute('aria-current',!mc);m.toggleAttribute('aria-current',mc);if(!mc){a.setAttribute('aria-current','page');m.removeAttribute('aria-current');}else{m.setAttribute('aria-current','page');a.removeAttribute('aria-current');}}
 a.onclick=()=>show(false);m.onclick=()=>show(true);
 const key='overdrive-local-minecraft-v1', status=$('#mc-status'), canvas=$('#mc-preview'),ctx=canvas.getContext('2d');
 let profile={name:'',skin:'',cape:'',model:'wide'},skin=null,cape=null;
