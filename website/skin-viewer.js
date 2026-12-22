@@ -23,6 +23,15 @@ window.OverdriveSkinViewer=class {
   copy(11,1,1,16,34,2,2,20);copy(12,1,10,16,36,2,10,20);
   this.wingSource=cape;this.wingTexture=atlas;return atlas;
  }
+ sampleCape(){
+  if(this.sample)return this.sample;
+  const a=document.createElement('canvas');a.width=64;a.height=32;
+  const g=a.getContext('2d');g.imageSmoothingEnabled=false;
+  // OverDrive sample design, not an official Minecraft cape.
+  g.fillStyle='#aa1230';g.fillRect(0,0,23,17);
+  for(const x of [1,12]){g.fillStyle='#e83150';g.fillRect(x+1,2,8,2);g.fillStyle='#741026';g.fillRect(x,14,10,2);g.fillStyle='#fff1f3';g.fillRect(x+5,5,2,3);g.fillRect(x+3,8,3,2);g.fillRect(x+4,10,2,2);}
+  a.naturalWidth=64;this.sample=a;return a;
+ }
  defaultSkin(){return this.defaultImage;}
  reset(){this.yaw=-.35;this.pitch=.12;this.zoom=1;this.back=false;}
  draw(t){
