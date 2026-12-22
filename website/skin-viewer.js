@@ -19,11 +19,11 @@ window.OverdriveSkinViewer=class {
   const project=([x,y,z])=>{const X=x*cy+z*sy,Z=-x*sy+z*cy;return [W/2+X*s,H/2-(y*cp-Z*sp)*s,y*sp+Z*cp];};
   const faces=[];
   const rot=(pt,pivot,angle)=>{const [x,y,z]=pt,dy=y-pivot[1],dz=z-pivot[2],a=Math.cos(angle),b=Math.sin(angle);return [x,pivot[1]+dy*a-dz*b,pivot[2]+dy*b+dz*a];};
-  const cube=(x,y,z,w,h,d,u,v,tex,pivot,angle=0,inflate=0)=>{
+  const cube=(x,y,z,w,h,d,u,v,tex,pivot,angle=0,inflate=0,parent=null)=>{
    if(!tex||!tex.complete||!tex.naturalWidth)return;
    const X=x-w/2-inflate,A=x+w/2+inflate,Y=y-h/2-inflate,B=y+h/2+inflate,Z=z-d/2-inflate,C=z+d/2+inflate;
    const face=(verts,uv)=>{
-    const q=verts.map(v=>project(pivot?rot(v,pivot,angle):v));
+    const q=verts.map(v=>{let a=pivot?rot(v,pivot,angle):v;return project(parent?parent(a):a);});
     const cross=(q[1][0]-q[0][0])*(q[3][1]-q[0][1])-(q[1][1]-q[0][1])*(q[3][0]-q[0][0]);
     if(cross<=0)return;
     faces.push({q,uv,tex,z:q.reduce((a,b)=>a+b[2],0)/4});
@@ -35,20 +35,29 @@ window.OverdriveSkinViewer=class {
    face([[X,B,Z],[A,B,Z],[A,B,C],[X,B,C]],[u+d,v,w,d]);
    face([[X,Y,C],[A,Y,C],[A,Y,Z],[X,Y,Z]],[u+d+w,v,w,d]);
   };
-  const skin=this.skin,arm=this.model==='slim'?3:4,walk=this.mode==='walk'||this.mode==='run',run=this.mode==='run',phase=t*(run?.012:.006),swing=walk?Math.sin(phase)*(run?1.05:.65):0;
-  const crouch=this.mode==='crouch',jump=this.mode==='jump',hit=this.mode==='swing',idle=Math.sin(t*.002)*.035,bob=walk?Math.abs(Math.sin(phase))*.25:0;
-  const part=(x,y,z,w,h,d,u,v,ou,ov,pivot,angle,outer)=>{cube(x,y+bob,z,w,h,d,u,v,skin,pivot,angle);cube(x,y+bob,z,w,h,d,ou,ov,skin,pivot,angle,outer);};
-  part(0,12,0,8,8,8,0,0,32,0,[0,8,0],crouch?.12:0,.5);
-  part(0,2,0,8,12,4,16,16,16,32,[0,8,0],crouch?.22:0,.25);
-  const legAngle=crouch?-.35:jump?-.25:swing;
-  part(-2,-10,0,4,12,4,0,16,0,32,[-2,-4,0],legAngle,.25);
-  part(2,-10,0,4,12,4,16,48,0,48,[2,-4,0],crouch?-.35:jump?.25:-swing,.25);
-  const a=hit?Math.sin(t*.012)*1.3:jump?-.5:crouch?-.35:walk?-swing:idle;
-  part(-4-arm/2,2,0,arm,12,4,40,16,40,32,[-4,8,0],a,.25);
-  part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],crouch?-.35:walk?swing:-idle,.25);
+  const skin=this.skin,arm=this.model==='slim'?3:4;
+  const walk=this.mode==='walk',run=this.mode==='run',crouch=this.mode==='crouch',jump=this.mode==='jump',hit=this.mode==='swing';
+  const phase=t*(run?.012:.006),stride=(walk||run)?Math.sin(phase)*(run?1.05:.65):0;
+  const idle=Math.sin(t*.002)*.025,attack=hit?Math.max(0,Math.sin(t*.006))*1.3:0;
+  const lean=crouch?-.32:run?-.12:0;
+  const hip=[0,-4,0],upper=pt=>rot(pt,hip,lean);
+  const part=(x,y,z,w,h,d,u,v,ou,ov,pivot,angle,outer,parent=null)=>{
+   cube(x,y,z,w,h,d,u,v,skin,pivot,angle,0,parent);
+   cube(x,y,z,w,h,d,ou,ov,skin,pivot,angle,outer,parent);
+  };
+  // Upper body is a hierarchy: the head and arms follow the torso at the hips.
+  part(0,12,0,8,8,8,0,0,32,0,[0,8,0],-lean*.65,.5,upper);
+  part(0,2,0,8,12,4,16,16,16,32,hip,0,.25,upper);
+  const legL=crouch?-.45:jump?-.35:stride,legR=crouch?-.45:jump?.25:-stride;
+  part(-2,-10,0,4,12,4,0,16,0,32,[-2,-4,0],legL,.25);
+  part(2,-10,0,4,12,4,16,48,0,48,[2,-4,0],legR,.25);
+  const armL=crouch?-.25:jump?-.65:hit?-attack:walk||run?-stride:idle;
+  const armR=crouch?-.25:jump?-.65:walk||run?stride:-idle;
+  part(-4-arm/2,2,0,arm,12,4,40,16,40,32,[-4,8,0],armL,.25,upper);
+  part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],armR,.25,upper);
   if(this.cape&&this.cape.naturalWidth){
-   // Cape atlas: 10x16 front/back, 1px thick; hinge at shoulders.
-   cube(0,0,-3,10,16,1,0,0,this.cape,[0,8,-2.5],-.12-(walk?Math.abs(swing)*.18:0));
+   // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
+   cube(0,0,-3,10,16,1,0,0,this.cape,[0,8,-2.5],.12+((walk||run)?Math.abs(stride)*.22:0),0,upper);
   }
   faces.sort((a,b)=>a.z-b.z);
   for(const {q,uv,tex} of faces){const [u,v,w,h]=uv;c.save();c.transform((q[1][0]-q[0][0])/w,(q[1][1]-q[0][1])/w,(q[3][0]-q[0][0])/h,(q[3][1]-q[0][1])/h,q[0][0],q[0][1]);c.drawImage(tex,u,v,w,h,0,0,w,h);c.restore();}
