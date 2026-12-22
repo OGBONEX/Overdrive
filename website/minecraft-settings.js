@@ -50,7 +50,7 @@ for(const [id,kind,w,h] of [['mc-skin','skin',64,64],['mc-cape','cape',64,32]]){
 }
 $('#mc-download-skin').onclick=()=>{
  const skin=draft.skin!==null?draft.skin:($('#mc-remove-skin').checked?'':profile.skin);
- const a=document.createElement('a');a.download='overdrive-skin.png';
+ const a=document.createElement('a');a.download='astrax-skin.png';
  if(skin){a.href=skin;}else{const img=init().defaultSkin();if(!img.complete||!img.naturalWidth){status.textContent='Default skin is still loading.';return;}a.href=img.src;}
  a.click();
 };
