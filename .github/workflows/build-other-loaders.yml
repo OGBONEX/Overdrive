@@ -4,6 +4,7 @@ on:
   push:
     branches: [website]
     paths:
+      - 'scripts/check-mod-archive.py'
       - 'loaders/**'
       - 'client/src/**'
       - 'client/build.gradle'
@@ -61,6 +62,7 @@ jobs:
           mapfile -t jars < <(find "loaders/$LOADER/$MC/build/libs" -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' ! -name '*-javadoc.jar')
           test "${#jars[@]}" -eq 1
           mkdir -p dist
+          python3 scripts/check-mod-archive.py "$LOADER" "${jars[0]}"
           cp "${jars[0]}" "dist/overdrive-$LOADER-$MC.jar"
       - uses: actions/upload-artifact@v4
         with:
