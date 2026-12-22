@@ -10,7 +10,7 @@ window.OverdriveSkinViewer=class {
   canvas.addEventListener('pointermove',e=>{if(!this.drag)return;this.yaw+=(e.clientX-this.drag[0])*.012;this.pitch=Math.max(-.8,Math.min(.8,this.pitch+(e.clientY-this.drag[1])*.008));this.drag=[e.clientX,e.clientY];});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>this.drag=null);
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.65,Math.min(1.5,this.zoom-e.deltaY*.001));},{passive:false});
-  this.pose={lean:0,legL:0,legR:0,armL:0,armR:0,lift:0};this.lastTime=0;
+  this.pose={lean:0,legL:0,legR:0,armL:0,armR:0,lift:0,wingSpread:.10,wingSweep:.08};this.lastTime=0;
   this.frame=requestAnimationFrame(t=>this.draw(t));
  }
  capeWings(cape){
@@ -63,7 +63,7 @@ window.OverdriveSkinViewer=class {
   const idle=Math.sin(t*.002)*.025,attack=hit?Math.max(0,Math.sin(t*.006))*1.3:0;
   const targetLean=crouch?-.32:run?-.12:0;
   const dt=Math.min(50,Math.max(0,t-(this.lastTime||t)));this.lastTime=t;
-  const blend=1-Math.exp(-dt/90),ease=(k,v)=>this.pose[k]+=(v-this.pose[k])*blend;
+  const blend=1-Math.exp(-dt/90),ease=(k,v)=>this.pose[k]=(Number.isFinite(this.pose[k])?this.pose[k]:v)+(v-(Number.isFinite(this.pose[k])?this.pose[k]:v))*blend;
   const lean=ease('lean',targetLean);
   const hip=[0,-4,0],upper=pt=>rot(pt,hip,lean);
   const part=(x,y,z,w,h,d,u,v,ou,ov,pivot,angle,outer,parent=null)=>{
