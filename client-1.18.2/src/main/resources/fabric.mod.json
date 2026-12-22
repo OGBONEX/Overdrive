@@ -3,7 +3,7 @@
   "id": "overdrive",
   "version": "${version}",
   "name": "OVERDRIVE Client",
-  "description": "Experimental 1.18.2 port: Discord presence only.",
+  "description": "Experimental 1.18.2 Fabric port with legacy title screen and Discord presence.",
   "authors": [
     "OGBONEX"
   ],
@@ -11,6 +11,7 @@
   "environment": "client",
   "entrypoints": {
     "client": [
+      "com.overdrive.client.LegacyClient",
       "com.overdrive.client.presence.DiscordPresence"
     ]
   },
