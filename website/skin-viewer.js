@@ -81,12 +81,18 @@ window.OverdriveSkinViewer=class {
   part(-4-arm/2,2,0,arm,12,4,40,16,40,32,[-4,8,0],armL,.25,upper);
   part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],armR,.25,upper);
   if(this.elytra){
-   // Two hinged wing boxes, using the vanilla elytra atlas.
+   // Folded wings rest together on the back. Crouching opens them at the shoulders.
    const wing=this.cape&&this.cape.naturalWidth?this.capeWings(this.cape):this.elytraImage;
-   const flap=(pt,side)=>{const [x,y,z]=pt,px=side*2.5,py=8,a=side*.16,dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a),z];};
+   const spread=ease('wingSpread',crouch?.55:0);
+   const sweep=ease('wingSweep',crouch?.38:.12);
    for(const side of [-1,1]){
-    const parent=pt=>upper(flap(pt,side));
-    cube(side*4.8,-2,-3.5,10,20,2,22,0,wing,[side*2.5,8,-2.5],.10+((walk||run)?Math.abs(stride)*.06:0),0,parent,side<0);
+    const hinge=[side*2,8,-2.5];
+    const wingParent=pt=>{
+     const [x,y,z]=pt,dx=x-hinge[0],dy=y-hinge[1],a=side*spread;
+     const turned=[hinge[0]+dx*Math.cos(a)-dy*Math.sin(a),hinge[1]+dx*Math.sin(a)+dy*Math.cos(a),z];
+     return upper(turned);
+    };
+    cube(side*4.7,-2,-3.3,10,20,2,22,0,wing,hinge,sweep,0,wingParent,side<0);
    }
   }else if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
