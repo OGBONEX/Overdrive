@@ -12,7 +12,7 @@ function sync(){for(const k of ['theme','accent','language'])$('#pref-'+k).value
 for(const k of ['theme','accent','language','motion','contrast'])$('#pref-'+k).addEventListener('change',e=>{prefs[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;apply();});
 $('#pref-reset').onclick=()=>{prefs={...defaults};sync();apply();$('#pref-status').textContent='Website preferences reset.';};
 media.addEventListener('change',()=>{if(prefs.theme==='system')apply();});
-const panels=['account','minecraft','appearance','accessibility','general'];
+const panels=['account','security','minecraft','appearance','accessibility','general'];
 function show(name){for(const p of panels)$('#'+p+'-panel').hidden=p!==name;document.querySelectorAll('.settings-layout aside button').forEach(b=>{const active=(b.dataset.settings||b.id.replace('settings-',''))===name;if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 document.querySelectorAll('[data-settings]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.settings)));
 $('#settings-account').addEventListener('click',()=>show('account'));$('#settings-minecraft').addEventListener('click',()=>show('minecraft'));
