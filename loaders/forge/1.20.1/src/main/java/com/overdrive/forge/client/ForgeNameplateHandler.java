@@ -12,10 +12,15 @@ public final class ForgeNameplateHandler {
 
     @SubscribeEvent
     public static void onRenderNameTag(RenderNameTagEvent event) {
-        if (event.getEntity() instanceof Player) {
+        // Do not brand unverified players. Native identity networking is not ported yet.
+        if (event.getEntity() instanceof Player && isVerifiedOverdrivePlayer(event.getEntity().getUUID())) {
             event.setContent(Component.literal("OD").withStyle(ChatFormatting.RED)
                     .append(Component.literal(" | ").withStyle(ChatFormatting.DARK_RED))
                     .append(event.getContent()));
         }
+    }
+    private static boolean isVerifiedOverdrivePlayer(java.util.UUID playerId) {
+        // Fail closed until the native loader identity channel is implemented.
+        return false;
     }
 }
