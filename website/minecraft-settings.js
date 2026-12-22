@@ -46,6 +46,12 @@ for(const [id,kind,w,h] of [['mc-skin','skin',64,64],['mc-cape','cape',64,32]]){
  });
  $('#mc-remove-'+kind).addEventListener('change',()=>{++seq;draft[kind]=null;$('#'+id).value='';render();});
 }
+$('#mc-download-skin').onclick=()=>{
+ const skin=draft.skin!==null?draft.skin:($('#mc-remove-skin').checked?'':profile.skin);
+ const a=document.createElement('a');a.download='overdrive-skin.png';
+ if(skin){a.href=skin;}else{const img=init().defaultSkin();if(!img.complete||!img.naturalWidth){status.textContent='Default skin is still loading.';return;}a.href=img.src;}
+ a.click();
+};
 $('#mc-wear-cape').addEventListener('change',render);$('#mc-elytra').addEventListener('change',render);
 for(const b of document.querySelectorAll('[data-preview-preset]'))b.addEventListener('click',()=>{const p=b.dataset.previewPreset;$('#mc-elytra').checked=p==='elytra';$('#mc-wear-cape').checked=p==='cape';$('#mc-view').value='back';$('#mc-view').dispatchEvent(new Event('change'));render();});
 $('#mc-model').addEventListener('change',render);
