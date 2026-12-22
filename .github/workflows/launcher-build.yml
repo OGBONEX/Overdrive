@@ -66,6 +66,11 @@ jobs:
           Add-Content $env:GITHUB_PATH (Join-Path $wix.FullName 'bin')
       - name: Build launcher application image
         run: gradle :launcher:installDist --no-daemon
+      - name: Generate AstraX Windows icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path 'launcher/build' | Out-Null
+          java launcher/src/main/java/com/overdrive/launcher/BrandIcon.java launcher/build/astrax.ico
       - name: Build Windows app image for self-updates
         shell: pwsh
         run: |
@@ -74,7 +79,7 @@ jobs:
           if ($null -eq $mainJar) { throw 'Launcher main JAR was not produced.' }
           New-Item -ItemType Directory -Force -Path 'launcher/build/app-image' | Out-Null
           New-Item -ItemType Directory -Force -Path 'launcher/build/installer' | Out-Null
-          jpackage --type app-image --input $inputDir --dest 'launcher/build/app-image' --name AstraX --app-version 0.1.0 --vendor OGBONEX --description 'AstraX Minecraft Java Launcher' --main-jar $mainJar.Name --main-class com.overdrive.launcher.OverdriveLauncher
+          jpackage --type app-image --input $inputDir --dest 'launcher/build/app-image' --name AstraX --app-version 0.1.0 --vendor OGBONEX --description 'AstraX Minecraft Java Launcher' --icon 'launcher/build/astrax.ico' --main-jar $mainJar.Name --main-class com.overdrive.launcher.OverdriveLauncher
           Compress-Archive -Path 'launcher/build/app-image/AstraX' -DestinationPath 'launcher/build/installer/astrax-launcher-windows-app-image.zip' -Force
       - name: Create Windows installer
         shell: pwsh
