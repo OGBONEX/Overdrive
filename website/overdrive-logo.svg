@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="220" fill="#fff0f2"/><g fill="#c8102e" transform="translate(138 180.5) scale(17)"><path d="M14 3H28L14 21l7 1-8 13L2 20z"/><path d="M32 3l11 17-13 17H15l15-17-6-2z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>AstraX</title>
+  <rect width="512" height="512" rx="112" fill="#08080d"/>
+  <g>
+    <path fill="#8618ed" d="M72 104h119l73 73-53 53z"/>
+    <path fill="#a52cff" d="M72 408h96l126-126-54-54z"/>
+    <path fill="#f3f2fa" d="M440 104h-96L168 280l54 54z"/>
+    <path fill="#d9d7e5" d="M440 408h-96l-73-73 53-53z"/>
+    <path fill="#6d22d8" d="M208 238l48-48 48 48-48 48z"/>
+  </g>
+</svg>
