@@ -32,11 +32,11 @@ public final class OverdriveLauncher {
     private static final Color BORDER = new Color(49, 45, 48);
     private static final Color TEXT = new Color(245, 242, 243);
     private static final Color MUTED = new Color(166, 158, 163);
-    private static final Color GREEN = new Color(222, 42, 55);
+    private static final Color GREEN = new Color(134, 24, 237);
     private static final Path ROOT = Path.of(System.getProperty("user.home"), ".overdrive");
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-    private final JFrame frame = new JFrame("OverDrive");
+    private final JFrame frame = new JFrame("AstraX");
     private final LauncherFeedback feedback = new LauncherFeedback(frame);
     private final JProgressBar transferProgress = new JProgressBar(0, 100);
     private final AtomicLong transferId = new AtomicLong();
@@ -82,7 +82,7 @@ public final class OverdriveLauncher {
         transferProgress.setBorderPainted(false);
         transferProgress.setVisible(false);
         footer.add(transferProgress, BorderLayout.CENTER);
-        JLabel footerRight = label("OverDrive", 11, MUTED);
+        JLabel footerRight = label("AstraX", 11, MUTED);
         footer.add(footerRight, BorderLayout.EAST);
         frame.add(footer, BorderLayout.SOUTH);
         openPage("Discover");
@@ -97,7 +97,7 @@ public final class OverdriveLauncher {
         side.setPreferredSize(new Dimension(232, 0));
         side.setBorder(new MatteBorder(0, 0, 0, 1, BORDER));
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        JLabel brand = label("  OverDrive", 21, TEXT);
+        JLabel brand = label("  AstraX", 21, TEXT);
         brand.setIcon(new ImageIcon(BrandIcon.image(32)));
         brand.setBorder(new EmptyBorder(24, 10, 5, 8));
         side.add(brand);
@@ -129,7 +129,7 @@ public final class OverdriveLauncher {
             button.setHorizontalAlignment(SwingConstants.LEFT);
             button.setFont(new Font("Dialog", Font.PLAIN, 14));
             button.setForeground(item.equals(page) ? TEXT : MUTED);
-            button.setBackground(item.equals(page) ? new Color(77, 25, 32) : SIDEBAR);
+            button.setBackground(item.equals(page) ? new Color(47, 20, 68) : SIDEBAR);
             button.setBorder(BorderFactory.createCompoundBorder(
                     new MatteBorder(0, active ? 3 : 0, 0, 0, active ? GREEN : SIDEBAR),
                     new EmptyBorder(9, active ? 17 : 20, 9, 8)));
@@ -307,7 +307,7 @@ public final class OverdriveLauncher {
         loading.setOpaque(false);
         loading.setBorder(new EmptyBorder(12, 8, 12, 8));
         loading.add(label("Searching Modrinth…", 13, MUTED), BorderLayout.NORTH);
-        loading.add(LauncherUi.loadingSkeleton(PANEL, new Color(75, 65, 70)), BorderLayout.CENTER);
+        loading.add(LauncherUi.loadingSkeleton(PANEL, new Color(90, 60, 120)), BorderLayout.CENTER);
         targetResults.add(loading, BorderLayout.NORTH);
         targetResults.revalidate();
         targetResults.repaint();
@@ -337,7 +337,7 @@ public final class OverdriveLauncher {
                         + "&index=" + sort + "&offset=" + offset + "&limit=20";
                 HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(15))
-                        .header("User-Agent", "OGBONEX/Overdrive/0.1.0 (launcher)")
+                        .header("User-Agent", "OGBONEX/AstraX/0.1.0 (launcher)")
                         .GET().build();
                 HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200) throw new IOException("Modrinth returned HTTP " + response.statusCode());
@@ -413,7 +413,7 @@ public final class OverdriveLauncher {
                     URI uri = URI.create(url);
                     if (!"https".equalsIgnoreCase(uri.getScheme())) return null;
                     HttpRequest req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(12))
-                            .header("User-Agent", "OGBONEX/Overdrive/0.1.0 (launcher)").GET().build();
+                            .header("User-Agent", "OGBONEX/AstraX/0.1.0 (launcher)").GET().build();
                     HttpResponse<byte[]> res = HTTP.send(req, HttpResponse.BodyHandlers.ofByteArray());
                     if (res.statusCode() != 200 || res.body().length > 8_000_000) return null;
                     java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(res.body()));
@@ -483,7 +483,7 @@ public final class OverdriveLauncher {
             CompletableFuture.runAsync(()->{
                 try {
                     String api="https://api.modrinth.com/v2/project/"+projectId+"/version";
-                    HttpRequest req=HttpRequest.newBuilder(URI.create(api)).timeout(Duration.ofSeconds(20)).header("User-Agent","OGBONEX/Overdrive/0.1.0").GET().build();
+                    HttpRequest req=HttpRequest.newBuilder(URI.create(api)).timeout(Duration.ofSeconds(20)).header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
                     HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
                     if(res.statusCode()!=200)throw new IOException("Modrinth HTTP "+res.statusCode());
                     var arr=JsonParser.parseString(res.body()).getAsJsonArray();
@@ -522,7 +522,7 @@ public final class OverdriveLauncher {
                     Files.createDirectories(destination);
                     Path output = destination.resolve(filename).normalize();
                     if (!output.startsWith(destination)) throw new IOException("Unsafe download destination.");
-                    HttpRequest req=HttpRequest.newBuilder(downloadUri).timeout(Duration.ofMinutes(2)).header("User-Agent","OGBONEX/Overdrive/0.1.0").GET().build();
+                    HttpRequest req=HttpRequest.newBuilder(downloadUri).timeout(Duration.ofMinutes(2)).header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
                     downloadProject(req, output, filename);
                     SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");status.setText("  Installed "+filename+" into "+targetInstance);feedback.notify("Installed "+filename);});
                 }catch(Exception ex){SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");error("Install failed: "+ex.getMessage());});}
@@ -743,8 +743,8 @@ public final class OverdriveLauncher {
 
     private void importInstanceBackup() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Choose an OverDrive instance backup");
-        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("OverDrive ZIP backup (*.zip)", "zip"));
+        chooser.setDialogTitle("Choose an AstraX instance backup");
+        chooser.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("AstraX ZIP backup (*.zip)", "zip"));
         if (chooser.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
         Path archive = chooser.getSelectedFile().toPath();
         String suggested = archive.getFileName().toString().replaceFirst("(?i)\\.zip$", "").replaceFirst("-overdrive-backup$", "");
@@ -793,7 +793,7 @@ public final class OverdriveLauncher {
                 }
                 Path metadataPath = staging.resolve("instance.json");
                 if (!Files.isRegularFile(metadataPath) || Files.size(metadataPath) > 100_000)
-                    throw new IOException("This ZIP is not a valid OverDrive instance backup.");
+                    throw new IOException("This ZIP is not a valid AstraX instance backup.");
                 JsonObject metadata = JsonParser.parseString(Files.readString(metadataPath)).getAsJsonObject();
                 metadata.addProperty("name", instanceName);
                 Files.writeString(metadataPath, metadata.toString());
@@ -823,7 +823,7 @@ public final class OverdriveLauncher {
         String mcVersion = instanceVersion(instance);
         int choose = JOptionPane.showConfirmDialog(frame, "Install Fabric for Minecraft " + mcVersion + "?", "Fabric installation", JOptionPane.OK_CANCEL_OPTION);
         if (choose != JOptionPane.OK_OPTION) return;
-        if (mcVersion == null || !mcVersion.matches("^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?(?:[-+][A-Za-z0-9._-]+)?$") || !isMinecraft120OrNewer(mcVersion)) { error("OverDrive supports Fabric installation for Minecraft 1.20 and newer releases. Check the selected version."); return; }
+        if (mcVersion == null || !mcVersion.matches("^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?(?:[-+][A-Za-z0-9._-]+)?$") || !isMinecraft120OrNewer(mcVersion)) { error("AstraX supports Fabric installation for Minecraft 1.20 and newer releases. Check the selected version."); return; }
         String loaderVersion = JOptionPane.showInputDialog(frame, "Fabric Loader version (blank = latest):", "");
         if (loaderVersion == null) return;
         Path gameDir = ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft");
@@ -889,7 +889,7 @@ public final class OverdriveLauncher {
                     JsonArray urls=f.getAsJsonArray("downloads");if(urls==null||urls.isEmpty())continue;
                     URI uri=URI.create(urls.get(0).getAsString());
                     if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null||!(uri.getHost().equals("cdn.modrinth.com")||uri.getHost().equals("modrinth.com")||uri.getHost().endsWith(".modrinth.com")))throw new IOException("Blocked external modpack download host.");
-                    HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(3)).header("User-Agent","OGBONEX/Overdrive/0.1.0").GET().build();
+                    HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(3)).header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
                     HttpResponse<byte[]> response=HTTP.send(request,HttpResponse.BodyHandlers.ofByteArray());
                     if(response.statusCode()!=200||response.body().length>100_000_000)throw new IOException("Modpack download failed or exceeded the 100 MB per-file limit.");
                     if(f.has("hashes")&&f.getAsJsonObject("hashes").has("sha1")){
@@ -1059,6 +1059,6 @@ public final class OverdriveLauncher {
     }
 
     private void error(String message) {
-        JOptionPane.showMessageDialog(frame, message, "OverDrive", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(frame, message, "AstraX", JOptionPane.ERROR_MESSAGE);
     }
 }
