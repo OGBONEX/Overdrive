@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    name: Build OVERDRIVE Launcher distribution
+    name: Build AstraX Launcher distribution
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -38,8 +38,8 @@ jobs:
       - name: Upload launcher distribution
         uses: actions/upload-artifact@v4
         with:
-          name: overdrive-launcher-distribution
-          path: launcher/build/distributions/overdrive-launcher-*.zip
+          name: astrax-launcher-distribution
+          path: launcher/build/distributions/astrax-launcher-*.zip
           if-no-files-found: error
 
   windows-exe:
@@ -69,21 +69,21 @@ jobs:
       - name: Build Windows app image for self-updates
         shell: pwsh
         run: |
-          $inputDir = 'launcher/build/install/launcher/lib'
+          $inputDir = 'launcher/build/install/AstraX/lib'
           $mainJar = Get-ChildItem $inputDir -Filter 'launcher-*.jar' | Select-Object -First 1
           if ($null -eq $mainJar) { throw 'Launcher main JAR was not produced.' }
           New-Item -ItemType Directory -Force -Path 'launcher/build/app-image' | Out-Null
           New-Item -ItemType Directory -Force -Path 'launcher/build/installer' | Out-Null
-          jpackage --type app-image --input $inputDir --dest 'launcher/build/app-image' --name OverDrive --app-version 0.1.0 --vendor OGBONEX --description 'OverDrive Minecraft Java Launcher' --main-jar $mainJar.Name --main-class com.overdrive.launcher.OverdriveLauncher
-          Compress-Archive -Path 'launcher/build/app-image/OverDrive' -DestinationPath 'launcher/build/installer/overdrive-launcher-windows-app-image.zip' -Force
+          jpackage --type app-image --input $inputDir --dest 'launcher/build/app-image' --name AstraX --app-version 0.1.0 --vendor OGBONEX --description 'AstraX Minecraft Java Launcher' --main-jar $mainJar.Name --main-class com.astrax.launcher.OverdriveLauncher
+          Compress-Archive -Path 'launcher/build/app-image/AstraX' -DestinationPath 'launcher/build/installer/astrax-launcher-windows-app-image.zip' -Force
       - name: Create Windows installer
         shell: pwsh
         run: |
-          $inputDir = 'launcher/build/install/launcher/lib'
+          $inputDir = 'launcher/build/install/AstraX/lib'
           $mainJar = Get-ChildItem $inputDir -Filter 'launcher-*.jar' | Select-Object -First 1
           if ($null -eq $mainJar) { throw 'Launcher main JAR was not produced.' }
           New-Item -ItemType Directory -Force -Path 'launcher/build/installer' | Out-Null
-          jpackage --type exe --input $inputDir --dest 'launcher/build/installer' --name OverDrive --app-version 0.1.0 --vendor OGBONEX --description 'OverDrive Minecraft Java Launcher' --main-jar $mainJar.Name --main-class com.overdrive.launcher.OverdriveLauncher --win-menu --win-shortcut --win-dir-chooser --win-per-user-install --win-upgrade-uuid 7f5b90b1-6d6d-4b2d-8c2d-83a53c62d84a
+          jpackage --type exe --input $inputDir --dest 'launcher/build/installer' --name AstraX --app-version 0.1.0 --vendor OGBONEX --description 'AstraX Minecraft Java Launcher' --main-jar $mainJar.Name --main-class com.astrax.launcher.OverdriveLauncher --win-menu --win-shortcut --win-dir-chooser --win-per-user-install --win-upgrade-uuid 7f5b90b1-6d6d-4b2d-8c2d-83a53c62d84a
           $installer = Get-ChildItem 'launcher/build/installer' -Filter '*.exe' | Select-Object -First 1
           if ($null -eq $installer) { throw 'jpackage did not produce a Windows installer.' }
           $digest = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -91,7 +91,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: overdrive-launcher-windows-exe
+          name: astrax-launcher-windows-exe
           path: |
             launcher/build/installer/*.exe
             launcher/build/installer/*.sha256
@@ -99,6 +99,6 @@ jobs:
       - name: Upload Windows self-update package
         uses: actions/upload-artifact@v4
         with:
-          name: overdrive-launcher-windows-update-zip
-          path: launcher/build/installer/overdrive-launcher-windows-app-image.zip
+          name: astrax-launcher-windows-update-zip
+          path: launcher/build/installer/astrax-launcher-windows-app-image.zip
           if-no-files-found: error
