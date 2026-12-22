@@ -23,11 +23,11 @@ java {
 
 application {
     mainClass = 'com.overdrive.launcher.OverdriveLauncher'
-    applicationName = 'launcher'
+    applicationName = 'AstraX'
 }
 
 tasks.named('distZip') {
-    archiveBaseName = 'overdrive-launcher'
+    archiveBaseName = 'astrax-launcher'
 }
 
 tasks.named('distTar') {
