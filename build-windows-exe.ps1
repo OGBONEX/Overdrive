@@ -64,7 +64,7 @@ try {
     if (-not $mainJar) { Fail "Launcher main JAR was not produced in $installLib." }
 
     New-Item -ItemType Directory -Force -Path $appImageDir, $outputDir | Out-Null
-    $appImage = Join-Path $appImageDir "OverDrive"
+    $appImage = Join-Path $appImageDir "AstraX"
     if (Test-Path $appImage) { Remove-Item -Recurse -Force $appImage }
 
     $icon = Join-Path $launcherDir "build\overdrive.ico"
@@ -72,15 +72,15 @@ try {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $icon)) { Fail "Could not generate launcher icon." }
 
     Write-Host "Packaging the self-update app image..." -ForegroundColor Cyan
-    $imageArgs = @("--type","app-image","--input",$installLib,"--dest",$appImageDir,"--name","OverDrive","--app-version",$Version,"--vendor","OGBONEX","--description","OverDrive Minecraft Java Launcher","--icon",$icon,"--main-jar",$mainJar.Name,"--main-class","com.overdrive.launcher.OverdriveLauncher")
+    $imageArgs = @("--type","app-image","--input",$installLib,"--dest",$appImageDir,"--name","OverDrive","--app-version",$Version,"--vendor","OGBONEX","--description","AstraX Minecraft Java Launcher","--icon",$icon,"--main-jar",$mainJar.Name,"--main-class","com.overdrive.launcher.OverdriveLauncher")
     & jpackage @imageArgs
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $appImage)) { Fail "jpackage could not create the app image." }
 
-    $updateZip = Join-Path $outputDir "overdrive-launcher-windows-app-image.zip"
+    $updateZip = Join-Path $outputDir "astrax-launcher-windows-app-image.zip"
     if (Test-Path $updateZip) { Remove-Item -Force $updateZip }
     Compress-Archive -Path $appImage -DestinationPath $updateZip -Force
 
-    $exe = Join-Path $appImage "OverDrive.exe"
+    $exe = Join-Path $appImage "AstraX.exe"
     if (-not (Test-Path $exe)) { Fail "Portable executable was not produced." }
     $digest = (Get-FileHash -LiteralPath $updateZip -Algorithm SHA256).Hash.ToLowerInvariant()
     Set-Content -NoNewline -Encoding ascii -Path ($updateZip + ".sha256") -Value ($digest + "  " + (Split-Path $updateZip -Leaf))
