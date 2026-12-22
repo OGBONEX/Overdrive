@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[40,)"
+license="All Rights Reserved"
+[[mods]]
+modId="overdrive"
+version="0.1.0"
+displayName="OverDrive"
+description='''Experimental Forge 1.18.2 loader scaffold. Client features are not yet ported.'''
+[[dependencies.overdrive]]
+modId="forge"
+mandatory=true
+versionRange="[40,41)"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.overdrive]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.18.2,1.18.3)"
+ordering="NONE"
+side="CLIENT"
