@@ -1,5 +1,5 @@
 {
-  "key.overdrive.open_click_gui": "Open OVERDRIVE menu",
-  "key.overdrive.open_hud_editor": "Open OVERDRIVE HUD editor",
-  "category.overdrive": "OVERDRIVE"
+  "key.astrax.open_click_gui": "Open ASTRAX menu",
+  "key.astrax.open_hud_editor": "Open ASTRAX HUD editor",
+  "category.astrax": "ASTRAX"
 }
