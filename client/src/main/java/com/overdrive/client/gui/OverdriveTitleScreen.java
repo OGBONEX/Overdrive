@@ -76,7 +76,7 @@ public final class OverdriveTitleScreen extends Screen {
         String version = "Minecraft " + MinecraftClient.getInstance().getGameVersion();
         context.drawText(textRenderer, Text.literal(version),
                 left + 22, top + panelHeight - 22, MUTED, false);
-        context.drawText(textRenderer, Text.literal("OverDrive  /  CLIENT"),
+        context.drawText(textRenderer, Text.literal("AstraX  /  CLIENT"),
                 left + panelWidth - textRenderer.getWidth("ASTRAX  /  CLIENT") - 22,
                 top + panelHeight - 22, MUTED, false);
     }
