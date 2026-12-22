@@ -9,6 +9,7 @@ window.OverdriveSkinViewer=class {
   canvas.addEventListener('pointermove',e=>{if(!this.drag)return;this.yaw+=(e.clientX-this.drag[0])*.012;this.pitch=Math.max(-.8,Math.min(.8,this.pitch+(e.clientY-this.drag[1])*.008));this.drag=[e.clientX,e.clientY];});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>this.drag=null);
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.65,Math.min(1.5,this.zoom-e.deltaY*.001));},{passive:false});
+  this.pose={lean:0,legL:0,legR:0,armL:0,armR:0,lift:0};this.lastTime=0;
   this.frame=requestAnimationFrame(t=>this.draw(t));
  }
  defaultSkin(){return this.defaultImage;}
@@ -38,8 +39,12 @@ window.OverdriveSkinViewer=class {
   const skin=this.skin,arm=this.model==='slim'?3:4;
   const walk=this.mode==='walk',run=this.mode==='run',crouch=this.mode==='crouch',jump=this.mode==='jump',hit=this.mode==='swing';
   const phase=t*(run?.012:.006),stride=(walk||run)?Math.sin(phase)*(run?1.05:.65):0;
+  const jumpPhase=(t%1100)/1100,air=jump?Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,(jumpPhase-.12)/.65)))):0;
   const idle=Math.sin(t*.002)*.025,attack=hit?Math.max(0,Math.sin(t*.006))*1.3:0;
-  const lean=crouch?-.32:run?-.12:0;
+  const targetLean=crouch?-.32:run?-.12:0;
+  const dt=Math.min(50,Math.max(0,t-(this.lastTime||t)));this.lastTime=t;
+  const blend=1-Math.exp(-dt/90),ease=(k,v)=>this.pose[k]+=(v-this.pose[k])*blend;
+  const lean=ease('lean',targetLean);
   const hip=[0,-4,0],upper=pt=>rot(pt,hip,lean);
   const part=(x,y,z,w,h,d,u,v,ou,ov,pivot,angle,outer,parent=null)=>{
    cube(x,y,z,w,h,d,u,v,skin,pivot,angle,0,parent);
@@ -48,11 +53,11 @@ window.OverdriveSkinViewer=class {
   // Upper body is a hierarchy: the head and arms follow the torso at the hips.
   part(0,12,0,8,8,8,0,0,32,0,[0,8,0],-lean*.65,.5,upper);
   part(0,2,0,8,12,4,16,16,16,32,hip,0,.25,upper);
-  const legL=crouch?-.45:jump?-.35:stride,legR=crouch?-.45:jump?.25:-stride;
+  const legL=ease('legL',crouch?-.45:jump?-.45*air:stride),legR=ease('legR',crouch?-.45:jump?.25*air:-stride);
   part(-2,-10,0,4,12,4,0,16,0,32,[-2,-4,0],legL,.25);
   part(2,-10,0,4,12,4,16,48,0,48,[2,-4,0],legR,.25);
-  const armL=crouch?-.25:jump?-.65:hit?-attack:walk||run?-stride:idle;
-  const armR=crouch?-.25:jump?-.65:walk||run?stride:-idle;
+  const armL=ease('armL',crouch?-.25:jump?-.65*air:hit?-attack:walk||run?-stride:idle);
+  const armR=ease('armR',crouch?-.25:jump?-.65*air:walk||run?stride:-idle);
   part(-4-arm/2,2,0,arm,12,4,40,16,40,32,[-4,8,0],armL,.25,upper);
   part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],armR,.25,upper);
   if(this.cape&&this.cape.naturalWidth){
