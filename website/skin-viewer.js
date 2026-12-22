@@ -31,7 +31,7 @@ window.OverdriveSkinViewer=class {
   const c=this.ctx,w=this.canvas.width,h=this.canvas.height;c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;
   const yaw=this.yaw+(this.back?Math.PI:0),p=this.pitch,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(p),sp=Math.sin(p),s=Math.min(w/23,h/37)*this.zoom;
   const project=([x,y,z])=>{let X=x*cy+z*sy,Z=-x*sy+z*cy;return [w/2+X*s,h/2-(y*cp-Z*sp)*s,y*sp+Z*cp];};
-  const faces=[];const add=(verts,uv,tex)=>{const q=verts.map(project);const cross=(q[1][0]-q[0][0])*(q[3][1]-q[0][1])-(q[1][1]-q[0][1])*(q[3][0]-q[0][0]);if(cross>=0)return;faces.push({q,uv,tex,z:q.reduce((a,b)=>a+b[2],0)/4});};
+  const faces=[];const add=(verts,uv,tex)=>{const q=verts.map(project);const cross=(q[1][0]-q[0][0])*(q[3][1]-q[0][1])-(q[1][1]-q[0][1])*(q[3][0]-q[0][0]);if(cross<=0)return;faces.push({q,uv,tex,z:q.reduce((a,b)=>a+b[2],0)/4});};
   const cube=(x,y,z,w,h,d,u,v,tex)=>{
    const X=x-w/2,Y=y-h/2,Z=z-d/2,A=x+w/2,B=y+h/2,C=z+d/2;
    // Vertices run top-left, top-right, bottom-right, bottom-left as seen from outside.
