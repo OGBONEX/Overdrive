@@ -1,4 +1,4 @@
-/* Shared OverDrive navigation language preferences. */
+/* Shared AstraX navigation language preferences. */
 (()=> {
  const translations={
   en:{features:'Features',docs:'Docs',account:'Account',download:'Download',showcase:'Showcase',gallery:'Gallery',faq:'FAQ & help',changelog:'Changelog',support:'Support',github:'GitHub',settings:'Settings',explore:'Explore',menu:'☰ Menu',skip:'Skip to content',language:'Language'},
