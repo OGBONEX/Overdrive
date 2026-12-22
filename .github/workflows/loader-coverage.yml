@@ -1,0 +1,26 @@
+name: Loader coverage audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [website]
+    paths:
+      - 'client/**'
+      - 'client-*/**'
+      - 'loaders/**'
+      - 'scripts/loader-coverage.py'
+      - '.github/workflows/loader-coverage.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Report source coverage
+        run: |
+          python3 scripts/loader-coverage.py > loader-coverage.md
+          cat loader-coverage.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loader-coverage
+          path: loader-coverage.md
