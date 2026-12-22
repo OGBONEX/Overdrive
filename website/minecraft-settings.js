@@ -28,7 +28,7 @@ async function render(){
   const cape=draft.cape!==null?draft.cape:($('#mc-remove-cape').checked?'':profile.cape);
   const [s,c]=await Promise.all([skin?image(skin):Promise.resolve(null),cape?image(cape):Promise.resolve(null)]);
   if(n!==revision)return;
-  v.skin=s||v.defaultSkin();v.cape=$('#mc-wear-cape').checked?c:null;v.elytra=$('#mc-elytra').checked;v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
+  v.skin=s||v.defaultSkin();v.elytra=$('#mc-elytra').checked;v.cape=(v.elytra||$('#mc-wear-cape').checked)?c:null;v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
   previewStatus.textContent='Drag to rotate. Scroll to zoom.';
  }catch(e){if(n===revision)previewStatus.textContent=e.message||'Preview failed.';}
 }
@@ -42,6 +42,7 @@ for(const [id,kind,w,h] of [['mc-skin','skin',64,64],['mc-cape','cape',64,32]]){
  $('#mc-remove-'+kind).addEventListener('change',()=>{++seq;draft[kind]=null;$('#'+id).value='';render();});
 }
 $('#mc-wear-cape').addEventListener('change',render);$('#mc-elytra').addEventListener('change',render);
+for(const b of document.querySelectorAll('[data-preview-preset]'))b.addEventListener('click',()=>{const p=b.dataset.previewPreset;$('#mc-elytra').checked=p==='elytra';$('#mc-wear-cape').checked=p==='cape';$('#mc-view').value='back';$('#mc-view').dispatchEvent(new Event('change'));render();});
 $('#mc-model').addEventListener('change',render);
 $('#mc-animation').addEventListener('change',render);
 $('#mc-view').addEventListener('change',()=>{const v=init();v.back=false;v.yaw=({front:0,back:Math.PI,side:Math.PI/2})[$('#mc-view').value]||0;v.pitch=.12;});
