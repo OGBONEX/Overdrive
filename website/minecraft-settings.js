@@ -78,9 +78,16 @@ $('#mc-form').onsubmit=async e=>{
    if(draft[kind]!==null)next[kind]=draft[kind];
   }
   localStorage.setItem(key,JSON.stringify(next));
+  let shared=false;
+  try{
+   const res=await fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
+   if(res.ok&&res.headers.get('content-type')?.includes('application/json'))shared=true;
+  }catch{}
+  const feedback=$('#mc-save-status');if(feedback)feedback.textContent=shared?'Saved and shared by name.':'Saved on this browser only. Shared storage is unavailable.';
+
   profile=next;draft={skin:null,cape:null};
   for(const kind of ['skin','cape']){$('#mc-'+kind).value='';$('#mc-remove-'+kind).checked=false;}
-  status.textContent='Profile saved on this browser.';render();
+  status.textContent=shared?'Profile saved and shared by name.':'Profile saved on this browser only. Shared storage is unavailable.';render();
  }catch(e){status.textContent=e.message||'Could not save locally. Browser storage may be full.';}
 };
 function loadLocal(){
@@ -92,5 +99,19 @@ function loadLocal(){
   }
  }catch{status.textContent='Could not load local profile.';}
 }
+$('#mc-lookup').onclick=async()=>{
+ const name=$('#mc-name').value.trim();
+ if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){status.textContent='Enter a valid Minecraft name first.';return;}
+ status.textContent='Looking up profile…';
+ try{
+  const r=await fetch('/api/profiles?name='+encodeURIComponent(name),{cache:'no-store'});
+  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('Shared storage is unavailable.');
+  const data=await r.json();if(!r.ok)throw Error(data.error||'Profile not found.');
+  profile={...profile,...data};draft={skin:null,cape:null};
+  $('#mc-name').value=profile.name;$('#mc-model').value=profile.model==='slim'?'slim':'wide';$('#mc-wear-cape').checked=profile.wearCape!==false;
+  for(const kind of ['skin','cape']){$('#mc-'+kind).value='';$('#mc-remove-'+kind).checked=false;}
+  status.textContent='Loaded saved profile.';render();
+ }catch(e){status.textContent=e.message||'Could not load profile.';}
+};
 render();loadLocal();
 })();
