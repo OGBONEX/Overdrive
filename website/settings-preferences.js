@@ -1,6 +1,6 @@
 (()=>{
 const $=s=>document.querySelector(s), root=document.documentElement;
-const defaults={theme:'light',accent:'red',motion:false,contrast:false,language:'en'};
+const defaults={theme:'light',accent:'purple',motion:false,contrast:false,language:'en'};
 let prefs={...defaults};try{prefs={...prefs,theme:localStorage.getItem('overdrive-theme')||'light',language:localStorage.getItem('overdrive-language')||'en',...JSON.parse(localStorage.getItem('overdrive-web-prefs')||'{}')};}catch{}
 const media=matchMedia('(prefers-color-scheme: dark)');
 function apply(){
