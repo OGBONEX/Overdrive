@@ -13,6 +13,16 @@ window.OverdriveSkinViewer=class {
   this.pose={lean:0,legL:0,legR:0,armL:0,armR:0,lift:0};this.lastTime=0;
   this.frame=requestAnimationFrame(t=>this.draw(t));
  }
+ capeWings(cape){
+  if(this.wingSource===cape&&this.wingTexture)return this.wingTexture;
+  const atlas=document.createElement('canvas');atlas.width=64;atlas.height=32;
+  const ctx=atlas.getContext('2d');ctx.imageSmoothingEnabled=false;
+  const copy=(sx,sy,sw,sh,dx,dy,dw,dh)=>ctx.drawImage(cape,sx,sy,sw,sh,dx,dy,dw,dh);
+  copy(1,0,10,1,24,0,10,2);copy(11,0,10,1,34,0,10,2);
+  copy(0,1,1,16,22,2,2,20);copy(1,1,10,16,24,2,10,20);
+  copy(11,1,1,16,34,2,2,20);copy(12,1,10,16,36,2,10,20);
+  this.wingSource=cape;this.wingTexture=atlas;return atlas;
+ }
  defaultSkin(){return this.defaultImage;}
  reset(){this.yaw=-.35;this.pitch=.12;this.zoom=1;this.back=false;}
  draw(t){
@@ -22,7 +32,7 @@ window.OverdriveSkinViewer=class {
   const faces=[];
   const rot=(pt,pivot,angle)=>{const [x,y,z]=pt,dy=y-pivot[1],dz=z-pivot[2],a=Math.cos(angle),b=Math.sin(angle);return [x,pivot[1]+dy*a-dz*b,pivot[2]+dy*b+dz*a];};
   const cube=(x,y,z,w,h,d,u,v,tex,pivot,angle=0,inflate=0,parent=null)=>{
-   if(!tex||!tex.complete||!tex.naturalWidth)return;
+   if(!tex||('complete' in tex&&(!tex.complete||!tex.naturalWidth)))return;
    const X=x-w/2-inflate,A=x+w/2+inflate,Y=y-h/2-inflate,B=y+h/2+inflate,Z=z-d/2-inflate,C=z+d/2+inflate;
    const face=(verts,uv)=>{
     const q=verts.map(v=>{let a=pivot?rot(v,pivot,angle):v;return project(parent?parent(a):a);});
@@ -63,12 +73,11 @@ window.OverdriveSkinViewer=class {
   part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],armR,.25,upper);
   if(this.elytra){
    // Two hinged wing boxes, using the vanilla elytra atlas.
-   const wing=this.cape&&this.cape.naturalWidth?this.cape:this.elytraImage;
+   const wing=this.cape&&this.cape.naturalWidth?this.capeWings(this.cape):this.elytraImage;
    const flap=(pt,side)=>{const [x,y,z]=pt,px=side*1.5,py=8,a=side*.16,dx=x-px,dy=y-py;return [px+dx*Math.cos(a)-dy*Math.sin(a),py+dx*Math.sin(a)+dy*Math.cos(a),z];};
    for(const side of [-1,1]){
     const parent=pt=>upper(flap(pt,side));
-    const capeWing=wing===this.cape;
-    cube(side*5,0,-3.2,10,capeWing?16:20,capeWing?1:2,capeWing?0:22,0,wing,[side*1.5,8,-2.5],.16+((walk||run)?Math.abs(stride)*.12:0),0,parent);
+    cube(side*5.5,-2,-3.2,10,20,2,22,0,wing,[side*1.5,8,-2.5],.26+((walk||run)?Math.abs(stride)*.08:0),0,parent);
    }
   }else if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
