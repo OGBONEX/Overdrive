@@ -1,28 +1,32 @@
 package com.overdrive.launcher;
 
 import java.awt.*;
-import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.*;
 import java.nio.file.*;
 import javax.imageio.ImageIO;
 
-/** Shared vector geometry for the OverDrive lightning mark. */
+/** Clean geometric AstraX X mark, shared by the launcher and installer. */
 public final class BrandIcon {
     private BrandIcon() {}
     public static BufferedImage image(int size) {
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.scale(size / 1024.0, size / 1024.0);
-        g.setColor(new Color(18, 18, 21));
-        g.fill(new RoundRectangle2D.Double(0, 0, 1024, 1024, 440, 440));
-        g.translate(138, 180.5);
-        g.scale(17, 17);
-        g.setColor(new Color(222, 42, 55));
-        g.fillPolygon(new int[]{14,28,14,21,13,2}, new int[]{3,3,21,22,35,20}, 6);
-        g.fillPolygon(new int[]{32,43,30,15,30,24}, new int[]{3,20,37,37,20,18}, 6);
+        g.scale(size / 512.0, size / 512.0);
+        g.setColor(new Color(8, 8, 13));
+        g.fillRoundRect(0, 0, 512, 512, 112, 112);
+        g.setColor(new Color(134, 24, 237));
+        g.fillPolygon(new int[]{72, 191, 264, 211}, new int[]{104, 104, 177, 230}, 4);
+        g.setColor(new Color(165, 44, 255));
+        g.fillPolygon(new int[]{72, 168, 294, 240}, new int[]{408, 408, 282, 228}, 4);
+        g.setColor(new Color(243, 242, 250));
+        g.fillPolygon(new int[]{440, 344, 168, 222}, new int[]{104, 104, 280, 334}, 4);
+        g.setColor(new Color(217, 215, 229));
+        g.fillPolygon(new int[]{440, 344, 271, 324}, new int[]{408, 408, 335, 282}, 4);
+        g.setColor(new Color(109, 34, 216));
+        g.fillPolygon(new int[]{256, 304, 256, 208}, new int[]{190, 238, 286, 238}, 4);
         g.dispose();
         return image;
     }
