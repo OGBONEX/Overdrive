@@ -76,7 +76,7 @@ jobs:
           $jar = Get-ChildItem $lib -Filter "launcher-*.jar" | Select-Object -First 1
           if (-not $jar) { throw "Missing launcher jar" }
           New-Item -ItemType Directory -Force dist | Out-Null
-          jpackage --type exe --input $lib --dest dist --name AstraX --app-version "${{ needs.version.outputs.version }}" --main-jar $jar.Name --main-class com.astrax.launcher.OverdriveLauncher
+          jpackage --type exe --input $lib --dest dist --name AstraX --app-version "${{ needs.version.outputs.version }}" --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher
           if ($LASTEXITCODE -ne 0) { throw "jpackage failed" }
           Get-ChildItem dist/*.exe | ForEach-Object { Move-Item $_.FullName "AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}.exe" }
       - name: Build portable macOS or Linux app
@@ -98,7 +98,7 @@ jobs:
           if [[ "$type" == dmg && "$package_version" == 0.* ]]; then
             package_version="1.${package_version#0.}"
           fi
-          jpackage --type "$type" --input "$lib" --dest dist --name AstraX --app-version "$package_version" --main-jar "$(basename "$jar")" --main-class com.astrax.launcher.OverdriveLauncher
+          jpackage --type "$type" --input "$lib" --dest dist --name AstraX --app-version "$package_version" --main-jar "$(basename "$jar")" --main-class com.overdrive.launcher.OverdriveLauncher
           file=$(find dist -maxdepth 1 -name "*.$type" | head -n 1)
           test -n "$file"
           mv "$file" "AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}.$type"
