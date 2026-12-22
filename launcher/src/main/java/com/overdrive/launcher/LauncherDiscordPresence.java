@@ -21,12 +21,12 @@ import java.util.concurrent.atomic.AtomicReference;
 final class LauncherDiscordPresence implements AutoCloseable {
     private static final String APP_ID = "1577832070099509268";
     private final AtomicReference<Activity> activity =
-            new AtomicReference<>(new Activity("Browsing Discover", "OVERDRIVE", "overdrive_logo"));
+            new AtomicReference<>(new Activity("Browsing Discover", "ASTRAX", "astrax_logo"));
     private final AtomicBoolean running = new AtomicBoolean();
 
     void start() {
         if (running.compareAndSet(false, true)) {
-            Thread worker = new Thread(this::loop, "OverDrive-Launcher-Discord-RPC");
+            Thread worker = new Thread(this::loop, "AstraX-Launcher-Discord-RPC");
             worker.setDaemon(true);
             worker.start();
         }
@@ -44,9 +44,9 @@ final class LauncherDiscordPresence implements AutoCloseable {
             case "Accounts" -> "Managing Accounts";
             case "Player" -> "Viewing Player Profile";
             case "Settings" -> "Configuring Launcher";
-            default -> "Using OverDrive Launcher";
+            default -> "Using AstraX Launcher";
         };
-        activity.set(new Activity(details, "OverDrive Launcher", "overdrive_logo"));
+        activity.set(new Activity(details, "AstraX Launcher", "astrax_logo"));
     }
 
     void setSearching(String section, String query) {
@@ -56,7 +56,7 @@ final class LauncherDiscordPresence implements AutoCloseable {
         }
         String safe = query.replaceAll("[\\r\\n\\t]", " ").trim();
         if (safe.length() > 70) safe = safe.substring(0, 70);
-        activity.set(new Activity("Searching " + section, safe, "overdrive_logo"));
+        activity.set(new Activity("Searching " + section, safe, "astrax_logo"));
     }
 
     private void loop() {
@@ -67,7 +67,7 @@ final class LauncherDiscordPresence implements AutoCloseable {
                 ipc.send(0, "{\"v\":1,\"client_id\":\"" + APP_ID + "\"}");
                 ipc.awaitReady();
                 Ipc active = ipc;
-                Thread reader = new Thread(active::readLoop, "OverDrive-Launcher-Discord-Reader");
+                Thread reader = new Thread(active::readLoop, "AstraX-Launcher-Discord-Reader");
                 reader.setDaemon(true);
                 reader.start();
                 while (running.get() && active.alive()) {
@@ -77,7 +77,7 @@ final class LauncherDiscordPresence implements AutoCloseable {
                             + ",\"activity\":{\"details\":\"" + escape(current.details)
                             + "\",\"state\":\"" + escape(current.state)
                             + "\",\"assets\":{\"large_image\":\"" + current.asset
-                            + "\",\"large_text\":\"OVERDRIVE\"},\"type\":0}},\"nonce\":\""
+                            + "\",\"large_text\":\"ASTRAX\"},\"type\":0}},\"nonce\":\""
                             + UUID.randomUUID() + "\"}";
                     active.send(1, payload);
                     Thread.sleep(15_000);
