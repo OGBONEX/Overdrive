@@ -33,7 +33,8 @@ async function render(){
   const cape=draft.cape!==null?draft.cape:($('#mc-remove-cape').checked?'':profile.cape);
   const [s,c]=await Promise.all([skin?image(skin):Promise.resolve(null),cape?image(cape):Promise.resolve(null)]);
   if(n!==revision)return;
-  v.skin=s||v.defaultSkin();v.elytra=$('#mc-elytra').checked;v.cape=(v.elytra||$('#mc-wear-cape').checked)?c:null;v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
+  v.skin=s||v.defaultSkin();v.elytra=$('#mc-elytra').checked;v.cape=v.elytra?c:$('#mc-wear-cape').checked?(c||v.sampleCape()):null;
+  syncGear();v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
   previewStatus.textContent='Drag to rotate. Scroll to zoom.';
  }catch(e){if(n===revision)previewStatus.textContent=e.message||'Preview failed.';}
 }
@@ -52,8 +53,17 @@ $('#mc-download-skin').onclick=()=>{
  if(skin){a.href=skin;}else{const img=init().defaultSkin();if(!img.complete||!img.naturalWidth){status.textContent='Default skin is still loading.';return;}a.href=img.src;}
  a.click();
 };
-$('#mc-wear-cape').addEventListener('change',render);$('#mc-elytra').addEventListener('change',render);
-for(const b of document.querySelectorAll('[data-preview-preset]'))b.addEventListener('click',()=>{const p=b.dataset.previewPreset;$('#mc-elytra').checked=p==='elytra';$('#mc-wear-cape').checked=p==='cape';$('#mc-view').value='back';$('#mc-view').dispatchEvent(new Event('change'));render();});
+$('#mc-wear-cape').addEventListener('change',()=>{if($('#mc-wear-cape').checked)$('#mc-elytra').checked=false;syncGear();render();});$('#mc-elytra').addEventListener('change',()=>{if($('#mc-elytra').checked)$('#mc-wear-cape').checked=false;syncGear();render();});
+function syncGear(){
+ const gear=$('#mc-elytra').checked?'elytra':$('#mc-wear-cape').checked?'cape':'none';
+ document.querySelectorAll('[data-preview-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.previewPreset===gear)));
+}
+for(const b of document.querySelectorAll('[data-preview-preset]'))b.addEventListener('click',()=>{
+ const p=b.dataset.previewPreset;
+ $('#mc-elytra').checked=p==='elytra';$('#mc-wear-cape').checked=p==='cape';
+ $('#mc-view').value=p==='none'?'front':'back';
+ $('#mc-view').dispatchEvent(new Event('change'));syncGear();render();
+});
 $('#mc-model').addEventListener('change',render);
 $('#mc-animation').addEventListener('change',render);
 $('#mc-view').addEventListener('change',()=>{const v=init();v.back=false;v.yaw=({front:0,back:Math.PI,side:Math.PI/2})[$('#mc-view').value]||0;v.pitch=.12;});
