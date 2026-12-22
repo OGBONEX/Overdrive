@@ -53,7 +53,7 @@ final class OverDriveApi {
     }
     static void upload(String kind,byte[] bytes)throws IOException,InterruptedException{
         requireSession();
-        String boundary="----OverDrive"+java.util.UUID.randomUUID();
+        String boundary="----AstraX"+java.util.UUID.randomUUID();
         byte[] prefix=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\""+kind+".png\"\r\nContent-Type: image/png\r\n\r\n").getBytes(StandardCharsets.UTF_8);
         byte[] suffix=("\r\n--"+boundary+"--\r\n").getBytes(StandardCharsets.UTF_8);
         byte[] payload=new byte[prefix.length+bytes.length+suffix.length];
@@ -77,11 +77,11 @@ final class OverDriveApi {
                 .header("Authorization","Bearer "+token).GET().build();
         return parse(HTTP.send(request,HttpResponse.BodyHandlers.ofString())).getAsJsonObject("player");
     }
-    private static void requireSession()throws IOException{if(!signedIn())throw new IOException("Sign in to an OverDrive account first.");}
+    private static void requireSession()throws IOException{if(!signedIn())throw new IOException("Sign in to an AstraX account first.");}
     private static JsonObject parse(HttpResponse<String> response)throws IOException{
         JsonObject obj;
         try{obj=JsonParser.parseString(response.body().isBlank()?"{}":response.body()).getAsJsonObject();}
-        catch(Exception ex){throw new IOException("The OverDrive service returned an invalid response.");}
+        catch(Exception ex){throw new IOException("The AstraX service returned an invalid response.");}
         if(response.statusCode()<200||response.statusCode()>=300)throw new IOException(errorMessage(response,obj));
         return obj;
     }
