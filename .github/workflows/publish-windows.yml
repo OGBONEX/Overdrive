@@ -72,20 +72,20 @@ jobs:
         run: |
           gradle :launcher:installDist --no-daemon
           if ($LASTEXITCODE -ne 0) { throw "Gradle failed" }
-          $lib = "launcher/build/install/launcher/lib"
+          $lib = "launcher/build/install/AstraX/lib"
           $jar = Get-ChildItem $lib -Filter "launcher-*.jar" | Select-Object -First 1
           if (-not $jar) { throw "Missing launcher jar" }
           New-Item -ItemType Directory -Force dist | Out-Null
-          jpackage --type exe --input $lib --dest dist --name OverDrive --app-version "${{ needs.version.outputs.version }}" --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher
+          jpackage --type exe --input $lib --dest dist --name AstraX --app-version "${{ needs.version.outputs.version }}" --main-jar $jar.Name --main-class com.astrax.launcher.OverdriveLauncher
           if ($LASTEXITCODE -ne 0) { throw "jpackage failed" }
-          Get-ChildItem dist/*.exe | ForEach-Object { Move-Item $_.FullName "OverDrive-${{ needs.version.outputs.version }}-${{ matrix.platform }}.exe" }
+          Get-ChildItem dist/*.exe | ForEach-Object { Move-Item $_.FullName "AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}.exe" }
       - name: Build portable macOS or Linux app
         if: ${{ !startsWith(matrix.platform, 'windows-') }}
         shell: bash
         run: |
           set -euo pipefail
           gradle :launcher:installDist --no-daemon
-          lib=launcher/build/install/launcher/lib
+          lib=launcher/build/install/AstraX/lib
           jar=$(find "$lib" -maxdepth 1 -name 'launcher-*.jar' | head -n 1)
           test -n "$jar"
           mkdir -p dist
@@ -98,19 +98,19 @@ jobs:
           if [[ "$type" == dmg && "$package_version" == 0.* ]]; then
             package_version="1.${package_version#0.}"
           fi
-          jpackage --type "$type" --input "$lib" --dest dist --name OverDrive --app-version "$package_version" --main-jar "$(basename "$jar")" --main-class com.overdrive.launcher.OverdriveLauncher
+          jpackage --type "$type" --input "$lib" --dest dist --name AstraX --app-version "$package_version" --main-jar "$(basename "$jar")" --main-class com.astrax.launcher.OverdriveLauncher
           file=$(find dist -maxdepth 1 -name "*.$type" | head -n 1)
           test -n "$file"
-          mv "$file" "OverDrive-${{ needs.version.outputs.version }}-${{ matrix.platform }}.$type"
+          mv "$file" "AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}.$type"
       - uses: actions/upload-artifact@v4
         with:
-          name: overdrive-${{ matrix.platform }}
+          name: astrax-${{ matrix.platform }}
           path: |
-            OverDrive-*.zip
-            OverDrive-*.tar.gz
-            OverDrive-*.exe
-            OverDrive-*.dmg
-            OverDrive-*.deb
+            AstraX-*.zip
+            AstraX-*.tar.gz
+            AstraX-*.exe
+            AstraX-*.dmg
+            AstraX-*.deb
           if-no-files-found: error
   release:
     needs: [version, build]
@@ -129,5 +129,5 @@ jobs:
         run: |
           set -euo pipefail
           cd release
-          sha256sum OverDrive-* > SHA256SUMS.txt
-          gh release create "v$VERSION" ./* --target "$GITHUB_SHA" --title "OverDrive $VERSION" --notes "Windows EXE, macOS DMG and Linux DEB installers. Unsigned preview." --prerelease
+          sha256sum AstraX-* > SHA256SUMS.txt
+          gh release create "v$VERSION" ./* --target "$GITHUB_SHA" --title "AstraX $VERSION" --notes "Windows EXE, macOS DMG and Linux DEB installers. Unsigned preview." --prerelease
