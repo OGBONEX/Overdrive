@@ -47,7 +47,7 @@ window.OverdriveSkinViewer=class {
     const q=verts.map(v=>{let a=pivot?rot(v,pivot,angle):v;return project(parent?parent(a):a);});
     const cross=(q[1][0]-q[0][0])*(q[3][1]-q[0][1])-(q[1][1]-q[0][1])*(q[3][0]-q[0][0]);
     if(cross<=0)return;
-    faces.push({q,uv,tex,mirror,flipY:vertical&&tex===this.elytraImage,z:q.reduce((a,b)=>a+b[2],0)/4});
+    faces.push({q,uv,tex,mirror,z:q.reduce((a,b)=>a+b[2],0)/4});
    };
    face([[X,B,C],[A,B,C],[A,Y,C],[X,Y,C]],[u+d,v+d,w,h],true);
    face([[A,B,Z],[X,B,Z],[X,Y,Z],[A,Y,Z]],[u+2*d+w,v+d,w,h],true);
@@ -98,7 +98,7 @@ window.OverdriveSkinViewer=class {
    cube(0,0,-3,10,16,1,0,0,this.cape,[0,8,-2.5],.12+((walk||run)?Math.abs(stride)*.22:0),0,upper);
   }
   faces.sort((a,b)=>a.z-b.z);
-  for(const {q,uv,tex,mirror,flipY} of faces){const [u,v,w,h]=uv;c.save();c.transform((q[1][0]-q[0][0])/w,(q[1][1]-q[0][1])/w,(q[3][0]-q[0][0])/h,(q[3][1]-q[0][1])/h,q[0][0],q[0][1]);if(mirror){c.translate(w,0);c.scale(-1,1);}if(flipY){c.translate(0,h);c.scale(1,-1);}c.drawImage(tex,u,v,w,h,0,0,w,h);c.restore();}
+  for(const {q,uv,tex,mirror} of faces){const [u,v,w,h]=uv;c.save();c.transform((q[1][0]-q[0][0])/w,(q[1][1]-q[0][1])/w,(q[3][0]-q[0][0])/h,(q[3][1]-q[0][1])/h,q[0][0],q[0][1]);if(mirror){c.translate(w,0);c.scale(-1,1);}c.drawImage(tex,u,v,w,h,0,0,w,h);c.restore();}
   this.frame=requestAnimationFrame(n=>this.draw(n));
  }
 };
