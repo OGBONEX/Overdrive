@@ -13,12 +13,12 @@ public final class OverdriveTitleScreen extends Screen {
     private static final int BACKDROP = 0xC9080C12;
     private static final int PANEL = 0xE811161E;
     private static final int PANEL_BORDER = 0xFF303B49;
-    private static final int ACCENT = 0xFF6C9EFF;
+    private static final int ACCENT = 0xFF9A4DFF;
     private static final int PRIMARY = 0xFFF1F4F8;
     private static final int MUTED = 0xFF9AA6B5;
 
     public OverdriveTitleScreen() {
-        super(Text.literal("OverDrive"));
+        super(Text.literal("AstraX"));
     }
 
     @Override
@@ -44,7 +44,7 @@ public final class OverdriveTitleScreen extends Screen {
                 button -> client.scheduleStop())
                 .dimensions(centerX - buttonWidth / 2, startY + 93, buttonWidth, buttonHeight).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("OverDrive Account"),
+        addDrawableChild(ButtonWidget.builder(Text.literal("AstraX Account"),
                 button -> client.setScreen(new com.overdrive.client.gui.OverdriveAccountScreen(this)))
                 .dimensions(centerX - buttonWidth / 2, startY + 124, buttonWidth, buttonHeight).build());
     }
@@ -64,7 +64,7 @@ public final class OverdriveTitleScreen extends Screen {
         context.fill(left, top, left + 3, top + panelHeight, ACCENT);
         context.fill(left + 28, top + 30, left + 31, top + 82, ACCENT);
 
-        context.drawTextWithShadow(textRenderer, Text.literal("OVERDRIVE"),
+        context.drawTextWithShadow(textRenderer, Text.literal("ASTRAX"),
                 left + 45, top + 38, PRIMARY);
         context.drawText(textRenderer, Text.literal("MINECRAFT CLIENT"),
                 left + 45, top + 57, MUTED, false);
@@ -76,8 +76,8 @@ public final class OverdriveTitleScreen extends Screen {
         String version = "Minecraft " + MinecraftClient.getInstance().getGameVersion();
         context.drawText(textRenderer, Text.literal(version),
                 left + 22, top + panelHeight - 22, MUTED, false);
-        context.drawText(textRenderer, Text.literal("OverDrive  /  CLIENT"),
-                left + panelWidth - textRenderer.getWidth("OVERDRIVE  /  CLIENT") - 22,
+        context.drawText(textRenderer, Text.literal("AstraX  /  CLIENT"),
+                left + panelWidth - textRenderer.getWidth("ASTRAX  /  CLIENT") - 22,
                 top + panelHeight - 22, MUTED, false);
     }
 
