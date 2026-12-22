@@ -3,7 +3,7 @@ plugins {
 }
 version = rootProject.mod_version
 group = rootProject.maven_group
-base { archivesName = 'overdrive-client-1.20.6' }
+base { archivesName = 'astrax-client-1.20.6' }
 dependencies {
     minecraft 'com.mojang:minecraft:1.20.6'
     mappings 'net.fabricmc:yarn:1.20.6+build.3:v2'
