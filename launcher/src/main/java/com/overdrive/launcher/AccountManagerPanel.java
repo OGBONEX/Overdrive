@@ -10,7 +10,7 @@ import java.util.prefs.Preferences;
 
 final class AccountManagerPanel extends JPanel {
     private static final Preferences PREFS=Preferences.userRoot().node("com/overdrive/launcher");
-    private static final Color PANEL=new Color(24, 24, 28), BORDER=new Color(49, 45, 48), TEXT=new Color(245, 242, 243), MUTED=new Color(166, 158, 163), GREEN=new Color(222, 42, 55);
+    private static final Color PANEL=new Color(24, 24, 28), BORDER=new Color(49, 45, 48), TEXT=new Color(245, 242, 243), MUTED=new Color(166, 158, 163), GREEN=new Color(134, 24, 237);
     private final JLabel overdriveState=new JLabel();
     private final JLabel minecraftState=new JLabel();
     private final JTextField microsoftClientId=new JTextField(36);
