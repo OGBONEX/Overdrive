@@ -3,7 +3,7 @@ plugins {
 }
 version = rootProject.mod_version
 group = rootProject.maven_group
-base { archivesName = 'overdrive-client-26.4.1' }
+base { archivesName = 'astrax-client-26.4.1' }
 dependencies {
     minecraft 'com.mojang:minecraft:26.4.1'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
