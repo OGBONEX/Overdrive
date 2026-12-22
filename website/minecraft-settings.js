@@ -11,17 +11,49 @@ async function refresh(){skin=await img(profile.skin);cape=await img(profile.cap
 refresh().catch(()=>{});
 async function upload(file,w,h){if(!file)return null;if(file.type!=='image/png'||file.size>1048576)throw Error('Choose a PNG under 1 MB.');const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file);});const i=await img(url);if(i.width!==w||i.height!==h)throw Error('Expected '+w+'×'+h+' PNG.');return url;}
 $('#mc-form').onsubmit=async e=>{e.preventDefault();status.textContent='Saving…';try{const next={...profile,name:$('#mc-name').value.trim()};if($('#mc-remove-skin').checked)next.skin='';if($('#mc-remove-cape').checked)next.cape='';const s=await upload($('#mc-skin').files[0],64,64),c=await upload($('#mc-cape').files[0],64,32);if(s)next.skin=s;if(c)next.cape=c;localStorage.setItem(key,JSON.stringify(next));profile=next;await refresh();$('#mc-skin').value='';$('#mc-cape').value='';$('#mc-remove-skin').checked=false;$('#mc-remove-cape').checked=false;status.textContent='Local profile saved.';}catch(err){status.textContent=err.message||'Could not save profile.';}};
-function part(im,x,y,w,h,dx,dy,dw,dh,fallback){if(im)ctx.drawImage(im,x,y,w,h,dx,dy,dw,dh);else{ctx.fillStyle=fallback;ctx.fillRect(dx,dy,dw,dh);}}
-function frame(t){requestAnimationFrame(frame);if(panel.hidden||!$('#settings-dialog').open)return;
-ctx.clearRect(0,0,240,260);ctx.imageSmoothingEnabled=false;const back=$('#mc-back').checked,elytra=$('#mc-elytra').checked,run=$('#mc-running').checked,move=run||$('#mc-moving').checked;const swing=move?Math.sin(t*(run?.015:.008))*9:0;
-ctx.save();ctx.translate(120,28);const z=5;ctx.scale(z,z);
-if(elytra){ctx.fillStyle='#8490a6';ctx.fillRect(-14,13,6,19);ctx.fillRect(8,13,6,19);}
-else if(cape){part(cape,1,1,10,16,-5,12,10,16,'#a33');}
-part(skin,back?24:8,8,8,8,-4,0,8,8,'#c69b79');
-part(skin,back?32:0,8,8,8,-4,0,8,8,'transparent');
-part(skin,back?32:20,20,8,12,-4,8,8,12,'#35a6a6');
-for(let i=0;i<2;i++){ctx.save();ctx.translate(i?4:-8,8);ctx.rotate((i?1:-1)*swing*Math.PI/180);part(skin,back?(i?40:32):(i?44:36),20,4,12,0,0,4,12,'#35a6a6');ctx.restore();}
-for(let i=0;i<2;i++){ctx.save();ctx.translate(i?0:-4,20);ctx.rotate((i?1:-1)*swing*Math.PI/180);part(skin,back?(i?20:4):(i?20:4),52,4,12,0,0,4,12,'#465ba1');ctx.restore();}
-ctx.restore();}
-requestAnimationFrame(frame);
+
+let viewer, library, generation=0;
+const previewStatus=document.createElement('p');previewStatus.setAttribute('role','status');canvas.after(previewStatus);
+const defaultSkin='https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.20.4/assets/minecraft/textures/entity/player/wide/steve.png';
+async function initViewer(){
+ if(viewer)return;
+ if(!library)library=import('https://esm.sh/skinview3d@3.2.0?bundle');
+ const mod=await library;
+ if(viewer)return;
+ viewer=new mod.SkinViewer({canvas,width:320,height:320});
+ viewer.controls.enableRotate=true;
+ viewer.controls.enableZoom=true;
+}
+async function render(){
+ const n=++generation;
+ try{
+  await initViewer();if(n!==generation)return;
+  const mod=await library;
+  await viewer.loadSkin(profile.skin||defaultSkin,{model:'wide'});
+  if(n!==generation)return;
+  await viewer.loadCape(profile.cape||null);
+  viewer.animation=null;
+  if($('#mc-running').checked){viewer.animation=new mod.RunningAnimation();}
+  else if($('#mc-moving').checked){viewer.animation=new mod.WalkingAnimation();}
+  if(viewer.playerObject?.cape) viewer.playerObject.cape.visible=!$('#mc-elytra').checked&&!!profile.cape;
+  if(viewer.playerObject?.elytra) viewer.playerObject.elytra.visible=$('#mc-elytra').checked;
+  viewer.camera.position.set(0,0,$('#mc-back').checked?-60:60);
+  viewer.controls.target.set(0,0,0);viewer.controls.update();
+  previewStatus.textContent='Drag to rotate the player. Scroll to zoom.';
+ }catch(e){previewStatus.textContent='Could not load the 3D preview. Check your connection and retry.';}
+}
+for(const id of ['mc-moving','mc-running','mc-elytra','mc-back'])$('#'+id).addEventListener('change',render);
+for(const [id,w,h] of [['mc-skin',64,64],['mc-cape',64,32]]){
+ $('#'+id).addEventListener('change',async()=>{
+  try{const data=await upload($('#'+id).files[0],w,h);if(!data)return;
+   await initViewer();
+   if(id==='mc-skin')await viewer.loadSkin(data,{model:'wide'});
+   else await viewer.loadCape(data);
+   previewStatus.textContent='Preview updated. Save local profile to keep changes.';
+  }catch(e){status.textContent=e.message||'Preview failed.';}
+ });
+}
+const oldSubmit=$('#mc-form').onsubmit;
+$('#mc-form').onsubmit=async e=>{await oldSubmit(e);if(status.textContent==='Local profile saved.')render();};
+m.addEventListener('click',render);
 })();
