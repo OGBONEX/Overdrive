@@ -70,25 +70,33 @@ $('#mc-animation').addEventListener('change',render);
 $('#mc-view').addEventListener('change',()=>{const v=init();v.back=false;v.yaw=({front:0,back:Math.PI,side:Math.PI/2})[$('#mc-view').value]||0;v.pitch=.12;});
 $('#mc-reset-view').onclick=()=>{init().reset();setZoom(1);$('#mc-view').value='front';$('#mc-animation').value='idle';render();};
 $('#mc-form').onsubmit=async e=>{
- e.preventDefault();status.textContent='Saving…';
+ e.preventDefault();
+ const button=$('#mc-form button[type=submit]'), feedback=$('#mc-save-status');
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='Saving…';feedback.textContent='Saving profile…';
  try{
-  const next={...profile,name:$('#mc-name').value.trim(),model:$('#mc-model').value,wearCape:$('#mc-wear-cape').checked};
-  for(const kind of ['skin','cape']){
+  const name=$('#mc-name').value.trim();
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(name))throw Error('Enter a valid Minecraft name.');
+  const next={...profile,name,model:$('#mc-model').value,wearCape:$('#mc-wear-cape').checked};
+  for(const [kind,w,h] of [['skin',64,64],['cape',64,32]]){
+   const file=$('#mc-'+kind).files[0];
    if($('#mc-remove-'+kind).checked)next[kind]='';
-   if(draft[kind]!==null)next[kind]=draft[kind];
+   else if(file)next[kind]=await upload(file,w,h);
+   else if(draft[kind]!==null)next[kind]=draft[kind];
   }
   localStorage.setItem(key,JSON.stringify(next));
-  let shared=false;
-  try{
-   const res=await fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
-   if(res.ok&&res.headers.get('content-type')?.includes('application/json'))shared=true;
-  }catch{}
-  const feedback=$('#mc-save-status');if(feedback)feedback.textContent=shared?'Saved and shared by name.':'Saved on this browser only. Shared storage is unavailable.';
-
   profile=next;draft={skin:null,cape:null};
   for(const kind of ['skin','cape']){$('#mc-'+kind).value='';$('#mc-remove-'+kind).checked=false;}
-  status.textContent=shared?'Profile saved and shared by name.':'Profile saved on this browser only. Shared storage is unavailable.';render();
- }catch(e){status.textContent=e.message||'Could not save locally. Browser storage may be full.';}
+  feedback.textContent='Saved on this browser.';status.textContent=feedback.textContent;
+  render();
+  try{
+   const res=await fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
+   if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error('Shared storage unavailable');
+   feedback.textContent='Saved locally and shared by name.';
+  }catch{feedback.textContent='Saved on this browser only. Shared storage is unavailable.';}
+  status.textContent=feedback.textContent;
+ }catch(e){feedback.textContent='Could not save: '+(e.message||'Browser storage unavailable.');status.textContent=feedback.textContent;}
+ finally{button.disabled=false;button.textContent='Save profile';}
 };
 function loadLocal(){
  try{
