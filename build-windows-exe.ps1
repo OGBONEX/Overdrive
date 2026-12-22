@@ -4,7 +4,7 @@ if ($Version -notmatch "^\d+\.\d+\.\d+$") { throw "Invalid version: $Version" }
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $launcherDir = Join-Path $root "launcher"
-$installLib = Join-Path $launcherDir "build\install\launcher\lib"
+$installLib = Join-Path $launcherDir "build\install\AstraX\lib"
 $appImageDir = Join-Path $launcherDir "build\app-image"
 $outputDir = Join-Path $launcherDir "build\installer"
 
