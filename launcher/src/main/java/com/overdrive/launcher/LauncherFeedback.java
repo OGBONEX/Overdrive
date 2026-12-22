@@ -26,9 +26,9 @@ final class LauncherFeedback {
             @Override protected void paintComponent(Graphics graphics) {
                 Graphics2D g = (Graphics2D) graphics.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setColor(new Color(35, 32, 35));
+                g.setColor(new Color(28, 22, 38));
                 g.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 16, 16));
-                g.setColor(new Color(222, 42, 55));
+                g.setColor(new Color(134, 24, 237));
                 g.fillRoundRect(0, 9, 4, Math.max(1, getHeight()-18), 4, 4);
                 g.dispose();
             }
