@@ -4,6 +4,7 @@ on:
   push:
     branches: [website]
     paths:
+      - 'scripts/check-mod-archive.py'
       - 'client/**'
       - 'client-*/**'
       - 'gradle.properties'
@@ -41,6 +42,7 @@ jobs:
           mkdir -p dist
           mapfile -t jars < <(find "$module/build/libs" -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' ! -name '*-javadoc.jar')
           test "${#jars[@]}" -eq 1
+          python3 scripts/check-mod-archive.py fabric "${jars[0]}"
           cp "${jars[0]}" "dist/overdrive-fabric-$MC.jar"
       - uses: actions/upload-artifact@v4
         with:
