@@ -12,7 +12,8 @@ final class LauncherUi {
 
     /** Apply the selected appearance to both standard Swing widgets and the launcher's custom panels. */
     static void applyTheme(Component root, String selected) {
-        boolean light = "Light".equalsIgnoreCase(selected);
+        Color systemPanel = UIManager.getColor("Panel.background");
+        boolean light = "Light".equalsIgnoreCase(selected) || ("System".equalsIgnoreCase(selected) && systemPanel != null && luminance(systemPanel) >= 128);
         UIManager.put("Panel.background", light ? new Color(246, 247, 249) : new Color(13, 13, 15));
         UIManager.put("OptionPane.background", light ? new Color(246, 247, 249) : new Color(24, 24, 28));
         UIManager.put("OptionPane.messageForeground", light ? new Color(35, 35, 40) : new Color(245, 242, 243));

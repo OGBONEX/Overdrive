@@ -47,7 +47,7 @@ final class LauncherSettingsPanel extends JPanel {
         )));
         tabs.addTab("Appearance", scroll(form(
                 row("Theme", theme),
-                note("AstraX currently uses a dark interface. Theme selection is saved; additional theme rendering will be added with the appearance system.")
+                note("Dark and light palettes update across the launcher. System follows the active desktop look-and-feel palette.")
         )));
         tabs.addTab("Minecraft", scroll(form(
                 row("Game directory", withBrowse(gameDirectory, false)),
