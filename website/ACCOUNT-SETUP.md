@@ -21,3 +21,10 @@ Accounts are keyed by verified email. Different providers with the same verified
 Important: website accounts and Microsoft accounts are separate. A name is a unique OverDrive alias, not proof of ownership of a Minecraft account. Name squatting is possible. Verify Minecraft ownership before opening this feature to public registration. This is not an official Minecraft skin or cape service. Do not use it to claim ownership or impersonate another player.
 
 The shared client and 1.21–1.21.11 renderer sources have integration changes; other version ports require separate work and all builds need testing. The existing optional server identity bridge is separate. Deployment and end-to-end testing are still required.
+
+
+## Skin Studio shared storage
+
+The public Skin Studio saves named profiles through `/api/profiles`. It uses the Cloudflare Pages `PROFILES` KV binding when one is configured. Otherwise it automatically uses the existing `TICKETS_DB` D1 binding and creates its own `astrax_public_profiles` table on first use. No extra SQL migration is required for this fallback. Make sure `TICKETS_DB` is bound to the Pages project in both production and preview environments.
+
+These are public, unverified profile names: anyone can look up a name and replace its published skin or cape. A name is not proof of Minecraft account ownership. Do not use this feature to claim ownership of another player's identity.
