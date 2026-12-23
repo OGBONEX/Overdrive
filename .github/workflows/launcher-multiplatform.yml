@@ -2,7 +2,7 @@ name: Launcher macOS and Linux
 on:
   workflow_dispatch:
   push:
-    branches: [feature/client-foundation]
+    branches: [main, feature/client-foundation]
     paths:
       - 'launcher/**'
       - '.github/workflows/launcher-multiplatform.yml'
