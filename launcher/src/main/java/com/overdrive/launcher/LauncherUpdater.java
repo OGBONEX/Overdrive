@@ -228,6 +228,7 @@ final class LauncherUpdater {
         String arch=System.getProperty("os.arch","").toLowerCase(Locale.ROOT);
         String platform=os.contains("win")?"windows":os.contains("mac")||os.contains("darwin")?"macos":os.contains("linux")?"linux":"unknown";
         String architecture=arch.equals("aarch64")||arch.equals("arm64")?"arm64":"x64";
+        if("macos".equals(platform)&&"x64".equals(architecture))return "macos-intel-x64";
         return platform+"-"+architecture;
     }
     private static boolean isWindows(){return System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("win");}

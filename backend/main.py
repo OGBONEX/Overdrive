@@ -154,29 +154,35 @@ def consume_server_ticket(data:TicketData):
 
 @app.get("/v1/launcher/latest")
 def launcher_latest():
-    """Public update metadata configured by the service operator."""
+    """Public launcher update metadata configured by the service operator."""
     version=os.getenv("OVERDRIVE_LAUNCHER_VERSION","").strip()
     url=os.getenv("OVERDRIVE_LAUNCHER_URL","").strip()
     sha=os.getenv("OVERDRIVE_LAUNCHER_SHA256","").strip().lower()
-    notes=os.getenv("OVERDRIVE_LAUNCHER_NOTES","A new OverDrive launcher version is available.")
-    if not version or not url or not re.fullmatch(r"[a-f0-9]{64}",sha):
-        raise HTTPException(503,"Launcher updates are not configured.")
-    if not url.startswith("https://"):
-        raise HTTPException(503,"Launcher update downloads must use HTTPS.")
+    notes=os.getenv("OVERDRIVE_LAUNCHER_NOTES","A new AstraX launcher version is available.")
     downloads={}
     raw=os.getenv("OVERDRIVE_LAUNCHER_DOWNLOADS","").strip()
     if raw:
         try: configured=json.loads(raw)
         except json.JSONDecodeError: raise HTTPException(503,"Launcher platform download configuration is invalid JSON.")
         if not isinstance(configured,dict): raise HTTPException(503,"Launcher platform downloads must be a JSON object.")
+        supported=("windows-x64","windows-arm64","macos-intel-x64","macos-arm64","linux-x64","linux-arm64")
         for platform,item in configured.items():
-            if platform not in ("windows-x64","windows-arm64","macos-x64","macos-arm64","linux-x64","linux-arm64") or not isinstance(item,dict):
+            if platform not in supported or not isinstance(item,dict):
                 raise HTTPException(503,"Launcher platform download entry is invalid.")
             package_url=str(item.get("downloadUrl","")).strip()
             package_sha=str(item.get("sha256","")).strip().lower()
             if not package_url.startswith("https://") or not re.fullmatch(r"[a-f0-9]{64}",package_sha):
                 raise HTTPException(503,f"Invalid HTTPS URL or SHA-256 for {platform}.")
             downloads[platform]={"downloadUrl":package_url,"sha256":package_sha}
-    result={"version":version,"downloadUrl":url,"sha256":sha,"notes":notes}
-    if downloads: result["downloads"]=downloads
+    legacy_valid=bool(url and re.fullmatch(r"[a-f0-9]{64}",sha))
+    if not version or (not legacy_valid and not downloads):
+        raise HTTPException(503,"Launcher updates are not configured.")
+    if legacy_valid and not url.startswith("https://"):
+        raise HTTPException(503,"Launcher update downloads must use HTTPS.")
+    result={"version":version,"notes":notes}
+    if legacy_valid:
+        result["downloadUrl"]=url
+        result["sha256"]=sha
+    if downloads:
+        result["downloads"]=downloads
     return result
