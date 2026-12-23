@@ -29,11 +29,14 @@ final class LauncherUi {
         if (component instanceof JComponent jc) {
             Color bg = jc.getBackground();
             if (bg != null && !isAccent(bg)) {
-                if (bg.getRed() < 90 && bg.getGreen() < 90 && bg.getBlue() < 100) {
+                if (saturation(bg) < .30f && luminance(bg) < 100) {
                     int lift = bg.getRed() < 20 ? 0 : bg.getRed() < 32 ? 8 : 16;
-                    jc.setBackground(light ? new Color(255-lift, 255-lift, 255-lift) : bg);
+                    if (light) jc.setBackground(new Color(255-lift, 255-lift, 255-lift));
                 } else if (light && luminance(bg) < 150 && saturation(bg) < .30f) {
                     jc.setBackground(new Color(238, 240, 243));
+                } else if (!light && luminance(bg) > 220 && saturation(bg) < .30f) {
+                    int shade = luminance(bg) > 250 ? 13 : luminance(bg) > 243 ? 18 : luminance(bg) > 235 ? 24 : 35;
+                    jc.setBackground(new Color(shade, shade, shade));
                 }
             }
             Color fg = jc.getForeground();
