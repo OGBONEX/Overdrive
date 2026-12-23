@@ -31,12 +31,28 @@ final class MinecraftLaunch {
         if(!p.startsWith(root.normalize())||Path.of(relative).isAbsolute())throw new IOException("Invalid download path");
         return p;
     }
-    private static void download(Path file,String url,String sha) throws Exception {
+    private static void download(Path file,String url,String sha,Consumer<String> progress) throws Exception {
         if(Files.isRegularFile(file)&&(sha.isEmpty()||hash(Files.readAllBytes(file)).equalsIgnoreCase(sha)))return;
-        byte[] bytes=get(url);
-        if(!sha.isEmpty()&&!hash(bytes).equalsIgnoreCase(sha))throw new IOException("Checksum mismatch: "+file.getFileName());
-        Files.createDirectories(file.getParent());Path tmp=Files.createTempFile(file.getParent(),"download-",".tmp");
-        try{Files.write(tmp,bytes);Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(tmp);}
+        Files.createDirectories(file.getParent());
+        Path tmp=Files.createTempFile(file.getParent(),"download-",".tmp");
+        try {
+            HttpRequest request=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(5)).GET().build();
+            HttpResponse<InputStream> response=HTTP.send(request,HttpResponse.BodyHandlers.ofInputStream());
+            if(response.statusCode()!=200)throw new IOException("Download failed: HTTP "+response.statusCode()+" ("+file.getFileName()+")");
+            long total=response.headers().firstValueAsLong("Content-Length").orElse(-1), received=0,last=0;
+            try(InputStream in=response.body();OutputStream out=Files.newOutputStream(tmp)) {
+                byte[] buffer=new byte[65536];int n;
+                while((n=in.read(buffer))!=-1) {
+                    out.write(buffer,0,n);received+=n;long now=System.nanoTime();
+                    if(now-last>150_000_000L) {
+                        String detail=total>0?file.getFileName()+" · "+(int)Math.min(100,received*100.0/total)+"%":"Downloading "+file.getFileName()+"…";
+                        progress.accept(detail);last=now;
+                    }
+                }
+            }
+            if(!sha.isEmpty()&&!hash(Files.readAllBytes(tmp)).equalsIgnoreCase(sha))throw new IOException("Checksum mismatch: "+file.getFileName());
+            Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);
+        } finally { Files.deleteIfExists(tmp); }
     }
     private static boolean allowed(JsonObject item){
         if(!item.has("rules"))return true;
@@ -77,7 +93,7 @@ final class MinecraftLaunch {
         JsonObject client=meta.getAsJsonObject("downloads").getAsJsonObject("client");
         Path jar=versionDir.resolve(version+".jar");
         progress.accept("Downloading Minecraft");
-        download(jar,client.get("url").getAsString(),str(client,"sha1",""));
+        download(jar,client.get("url").getAsString(),str(client,"sha1",""),progress);
         Path libraries=cache.resolve("libraries"), natives=versionDir.resolve("natives-"+UUID.randomUUID());
         Files.createDirectories(natives);
         List<String> cp=new ArrayList<>();
@@ -87,7 +103,7 @@ final class MinecraftLaunch {
             JsonObject downloads=lib.getAsJsonObject("downloads");
             if(downloads.has("artifact")){
                 JsonObject a=downloads.getAsJsonObject("artifact");Path file=safe(libraries,a.get("path").getAsString());
-                download(file,a.get("url").getAsString(),str(a,"sha1",""));cp.add(file.toString());
+                download(file,a.get("url").getAsString(),str(a,"sha1",""),progress);cp.add(file.toString());
             }
             if(lib.has("natives")&&downloads.has("classifiers")){
                 String classifier=str(lib.getAsJsonObject("natives"),os(),"").replace("${arch}",System.getProperty("os.arch").contains("64")?"64":"32");
@@ -113,7 +129,7 @@ final class MinecraftLaunch {
                 Path file=safe(libraries,rel);
                 String base=str(lib,"url","https://maven.fabricmc.net/");
                 if(!base.endsWith("/"))base+="/";
-                download(file,base+rel,"");cp.add(file.toString());
+                download(file,base+rel,"",progress);cp.add(file.toString());
             }
         }
         cp.add(jar.toString());
@@ -121,14 +137,14 @@ final class MinecraftLaunch {
         JsonObject index=meta.getAsJsonObject("assetIndex");
         String indexId=index.get("id").getAsString();
         Path assets=cache.resolve("assets"), indexFile=safe(assets.resolve("indexes"),indexId+".json");
-        download(indexFile,index.get("url").getAsString(),str(index,"sha1",""));
+        download(indexFile,index.get("url").getAsString(),str(index,"sha1",""),progress);
         JsonObject objects=JsonParser.parseString(Files.readString(indexFile)).getAsJsonObject().getAsJsonObject("objects");
         int count=0;
         for(var obj:objects.entrySet()){
             String h=obj.getValue().getAsJsonObject().get("hash").getAsString();
             if(!h.matches("[a-f0-9]{40}"))throw new IOException("Invalid asset hash");
             String rel=h.substring(0,2)+"/"+h;
-            download(safe(assets.resolve("objects"),rel),"https://resources.download.minecraft.net/"+rel,h);
+            download(safe(assets.resolve("objects"),rel),"https://resources.download.minecraft.net/"+rel,h,progress);
             if(++count%100==0)progress.accept("Preparing assets: "+count+" / "+objects.size());
         }
         Map<String,String> vars=new HashMap<>();
