@@ -82,7 +82,7 @@ jobs:
           if (-not $jar) { throw "Missing launcher jar" }
           New-Item -ItemType Directory -Force dist | Out-Null
           java launcher/src/main/java/com/overdrive/launcher/BrandIcon.java dist/astrax.ico
-          jpackage --type exe --input $lib --dest dist --name AstraX --app-version "${{ needs.version.outputs.version }}" --icon dist/astrax.ico --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher
+          jpackage --type exe --input $lib --dest dist --name AstraX --app-version "${{ needs.version.outputs.version }}" --icon dist/astrax.ico --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher --win-dir-chooser
           if ($LASTEXITCODE -ne 0) { throw "jpackage installer failed" }
           jpackage --type app-image --input $lib --dest dist --name AstraX --app-version "${{ needs.version.outputs.version }}" --icon dist/astrax.ico --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher
           if ($LASTEXITCODE -ne 0) { throw "jpackage update image failed" }
