@@ -788,7 +788,7 @@ public final class OverdriveLauncher {
     }
 
     private void installModpackLoader(String instance,String mcVersion,String loader,String loaderVersion) throws Exception {
-        if("Fabric".equals(loader)){installFabricForModpack(instance,mcVersion);return;}
+        if("Fabric".equals(loader)){installFabricForModpack(instance,mcVersion,loaderVersion);return;}
         if(loaderVersion==null||loaderVersion.isBlank())throw new IOException("The modpack does not specify a "+loader+" loader version.");
         String installerUrl;
         List<String> args=new ArrayList<>();
@@ -826,7 +826,7 @@ public final class OverdriveLauncher {
         if(process.exitValue()!=0)throw new IOException(loader+" installer failed. See "+log);
     }
 
-    private void installFabricForModpack(String instance,String mcVersion) throws Exception {
+    private void installFabricForModpack(String instance,String mcVersion,String loaderVersion) throws Exception {
         HttpRequest req=HttpRequest.newBuilder(URI.create("https://meta.fabricmc.net/v2/versions/installer")).timeout(Duration.ofSeconds(20)).GET().build();
         HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
         if(res.statusCode()!=200)throw new IOException("Could not retrieve Fabric installer metadata.");
@@ -839,7 +839,7 @@ public final class OverdriveLauncher {
         if(downloaded.statusCode()!=200)throw new IOException("Fabric installer download failed.");
         Path gameDir=ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft");Files.createDirectories(gameDir);
         String javaExe=PREFS.get("javaPath","").isBlank()?"java":PREFS.get("javaPath","");
-        Process process=new ProcessBuilder(javaExe,"-jar",installer.toString(),"client","-dir",gameDir.toString(),"-mcversion",mcVersion,"-noprofile").redirectErrorStream(true).start();
+        Process process=new ProcessBuilder(javaExe,"-jar",installer.toString(),"client","-dir",gameDir.toString(),"-mcversion",mcVersion,"-loader",loaderVersion,"-noprofile").redirectErrorStream(true).start();
         String output;try(var reader=new java.io.BufferedReader(new java.io.InputStreamReader(process.getInputStream()))){output=reader.lines().limit(100).collect(java.util.stream.Collectors.joining("\n"));}
         if(process.waitFor()!=0)throw new IOException("Fabric installer failed: "+output);
     }
