@@ -113,8 +113,7 @@ final class LauncherUpdater {
                     else extractSafely(archive,staged);
                     Path distribution=findDistribution(staged);
                     if(distribution==null) throw new IOException("The update archive is not a valid AstraX launcher distribution.");
-                    if(!isWindows() && Files.isRegularFile(distribution.resolve("bin/launcher")) && !distribution.resolve("bin/launcher").toFile().setExecutable(true))
-                        throw new IOException("Could not mark the updated launcher start script as executable.");
+                    if(!isWindows()) makeUnixDistributionExecutable(distribution);
                     Path installRoot=installationRoot();
                     if(installRoot==null) throw new IOException("Automatic replacement is supported when running from the packaged launcher distribution.");
                     Path script=createRestartScript(installRoot,distribution);
@@ -177,7 +176,8 @@ final class LauncherUpdater {
     }
 
     private static void extractMacZip(Path archive,Path target)throws Exception {
-        long total=0;int entries=0;
+        long total=0;
+        int entries=0;
         try(java.util.zip.ZipFile zip=new java.util.zip.ZipFile(archive.toFile())) {
             var all=zip.entries();
             while(all.hasMoreElements()) {
@@ -189,12 +189,33 @@ final class LauncherUpdater {
                 Path relative=Path.of(name).normalize(),output=target.resolve(relative).normalize();
                 if(relative.isAbsolute()||relative.startsWith("..")||!output.startsWith(target.normalize()))
                     throw new IOException("Unsafe path in macOS update archive.");
-                if(entry.getSize()>0){total+=entry.getSize();if(total>500L*1024*1024)throw new IOException("Expanded update archive exceeds the 500 MB safety limit.");}
+                if(!entry.isDirectory()) {
+                    try(InputStream input=zip.getInputStream(entry)) {
+                        byte[] buffer=new byte[8192];
+                        int count;
+                        while((count=input.read(buffer))!=-1) {
+                            total+=count;
+                            if(total>500L*1024*1024)
+                                throw new IOException("Expanded update archive exceeds the 500 MB safety limit.");
+                        }
+                    }
+                }
             }
         }
         Process ditto=new ProcessBuilder("/usr/bin/ditto","-x","-k",archive.toString(),target.toString()).redirectErrorStream(true).start();
         if(!ditto.waitFor(5,java.util.concurrent.TimeUnit.MINUTES)){ditto.destroyForcibly();throw new IOException("macOS update extraction timed out.");}
-        if(ditto.exitValue()!=0)throw new IOException("macOS could not extract the signed update package.");
+        if(ditto.exitValue()!=0)throw new IOException("macOS could not extract the update package.");
+    }
+
+    private static void makeUnixDistributionExecutable(Path distribution)throws IOException {
+        Path launcher=distribution.resolve("bin/launcher");
+        if(Files.isRegularFile(launcher)&&!launcher.toFile().setExecutable(true,true))
+            throw new IOException("Could not mark the updated launcher start script as executable.");
+        Path java=distribution.resolve("runtime/bin/java");
+        if(Files.isRegularFile(java)&&!java.toFile().setExecutable(true,true))
+            throw new IOException("Could not mark the bundled Java runtime as executable.");
+        if(!Files.isRegularFile(launcher)&&!Files.isRegularFile(distribution.resolve("Contents/MacOS/AstraX")))
+            throw new IOException("The update package is missing its Unix launcher entry point.");
     }
 
     private static Path findDistribution(Path staged)throws IOException {
