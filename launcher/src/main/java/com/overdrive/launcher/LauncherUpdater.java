@@ -109,7 +109,8 @@ final class LauncherUpdater {
                     Path staged=UPDATE_DIR.resolve("staged-"+version);
                     if(Files.exists(staged)) deleteTree(staged);
                     Files.createDirectories(staged);
-                    extractSafely(archive,staged);
+                    if(isMac())extractMacZip(archive,staged);
+                    else extractSafely(archive,staged);
                     Path distribution=findDistribution(staged);
                     if(distribution==null) throw new IOException("The update archive is not a valid AstraX launcher distribution.");
                     if(!isWindows() && Files.isRegularFile(distribution.resolve("bin/launcher")) && !distribution.resolve("bin/launcher").toFile().setExecutable(true))
@@ -175,6 +176,27 @@ final class LauncherUpdater {
         }
     }
 
+    private static void extractMacZip(Path archive,Path target)throws Exception {
+        long total=0;int entries=0;
+        try(java.util.zip.ZipFile zip=new java.util.zip.ZipFile(archive.toFile())) {
+            var all=zip.entries();
+            while(all.hasMoreElements()) {
+                java.util.zip.ZipEntry entry=all.nextElement();
+                if(++entries>30000)throw new IOException("Update archive contains too many entries.");
+                String name=entry.getName();
+                if(name.isBlank()||name.startsWith("/")||name.startsWith("\\\\")||name.contains("\\\\")||name.matches("^[A-Za-z]:.*"))
+                    throw new IOException("Unsafe path in macOS update archive.");
+                Path relative=Path.of(name).normalize(),output=target.resolve(relative).normalize();
+                if(relative.isAbsolute()||relative.startsWith("..")||!output.startsWith(target.normalize()))
+                    throw new IOException("Unsafe path in macOS update archive.");
+                if(entry.getSize()>0){total+=entry.getSize();if(total>500L*1024*1024)throw new IOException("Expanded update archive exceeds the 500 MB safety limit.");}
+            }
+        }
+        Process ditto=new ProcessBuilder("/usr/bin/ditto","-x","-k",archive.toString(),target.toString()).redirectErrorStream(true).start();
+        if(!ditto.waitFor(5,java.util.concurrent.TimeUnit.MINUTES)){ditto.destroyForcibly();throw new IOException("macOS update extraction timed out.");}
+        if(ditto.exitValue()!=0)throw new IOException("macOS could not extract the signed update package.");
+    }
+
     private static Path findDistribution(Path staged)throws IOException {
         try(var paths=Files.walk(staged,5)) {
             return paths.filter(Files::isDirectory).filter(p ->
@@ -231,6 +253,7 @@ final class LauncherUpdater {
         if("macos".equals(platform)&&"x64".equals(architecture))return "macos-intel-x64";
         return platform+"-"+architecture;
     }
+    private static boolean isMac(){String os=System.getProperty("os.name","").toLowerCase(Locale.ROOT);return os.contains("mac")||os.contains("darwin");}
     private static boolean isWindows(){return System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("win");}
     private static String hex(byte[] bytes){StringBuilder b=new StringBuilder();for(byte x:bytes)b.append(String.format("%02x",x));return b.toString();}
     private static int compareVersions(String a,String b) {
