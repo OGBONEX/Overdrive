@@ -179,28 +179,20 @@ final class MinecraftLaunch {
         pb.redirectOutput(ProcessBuilder.Redirect.appendTo(game.resolve("logs/overdrive-launch.log").toFile()));
         return pb.start();
     }
-    /** Split user JVM arguments without invoking a shell. Quotes group whitespace; backslash escapes a quote or backslash. */
+    /** Split user JVM arguments without invoking a shell. Single or double quotes group whitespace. */
     private static List<String> splitArguments(String input) throws IOException {
         List<String> result = new ArrayList<>();
         if (input == null || input.isBlank()) return result;
         StringBuilder token = new StringBuilder();
         char quote = 0;
-        boolean escaping = false;
         boolean started = false;
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
-            if (escaping) {
-                if (c != '\\\\' && c != '"' && c != '\\'') token.append('\\\\');
-                token.append(c);
-                escaping = false;
-                started = true;
-            } else if (c == '\\\\') {
-                escaping = true;
-            } else if (quote != 0) {
+            if (quote != 0) {
                 if (c == quote) quote = 0;
                 else token.append(c);
                 started = true;
-            } else if (c == '"' || c == '\\'') {
+            } else if (c == '"' || c == 39) {
                 quote = c;
                 started = true;
             } else if (Character.isWhitespace(c)) {
@@ -214,7 +206,6 @@ final class MinecraftLaunch {
                 started = true;
             }
         }
-        if (escaping) token.append('\\\\');
         if (quote != 0) throw new IOException("Unclosed quote in Additional JVM arguments.");
         if (started) result.add(token.toString());
         return result;
