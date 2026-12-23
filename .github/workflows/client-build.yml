@@ -28,8 +28,23 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.0'
-      - name: Build all version-specific client targets
-        run: gradle :client:build :client-1.20:build :client-1.21:build :client-1.20.2:build :client-1.20.3:build :client-1.21.2:build :client-1.21.3:build :client-1.21.6:build :client-1.21.7:build :client-1.21.9:build :client-1.21.10:build :client-26.1.2:build :client-26.2:build :client-26.3:build :client-1.20.4:build :client-1.20.5:build :client-1.20.6:build :client-1.21.1:build :client-1.21.4:build :client-1.21.5:build :client-1.21.8:build :client-1.21.11:build :client-26.4.1:build --no-daemon
+      - name: Build all version-specific Fabric clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          tasks=":client:build :client-1.20:build :client-1.21:build :client-1.20.2:build :client-1.20.3:build :client-1.21.2:build :client-1.21.3:build :client-1.21.6:build :client-1.21.7:build :client-1.21.9:build :client-1.21.10:build :client-26.1.2:build :client-26.2:build :client-26.3:build :client-1.20.4:build :client-1.20.5:build :client-1.20.6:build :client-1.21.1:build :client-1.21.4:build :client-1.21.5:build :client-1.21.8:build :client-1.21.11:build :client-26.4.1:build"
+          for attempt in 1 2 3; do
+            echo "Build attempt ${attempt}/3"
+            if gradle ${tasks} --no-daemon; then
+              exit 0
+            fi
+            if [ "${attempt}" -lt 3 ]; then
+              echo "Build failed. Retrying in 20 seconds to tolerate temporary dependency-repository errors."
+              sleep 20
+            fi
+          done
+          echo "All build attempts failed."
+          exit 1
       - name: Upload Minecraft 1.20.1
         uses: actions/upload-artifact@v4
         with:
