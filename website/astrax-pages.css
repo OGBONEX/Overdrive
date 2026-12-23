@@ -76,3 +76,9 @@
  .hero-actions{gap:14px}
 }
 @media(prefers-reduced-motion:reduce){.feature-card,.hero-secondary span{transition:none}}
+
+/* Keep legacy enhancement layers on the AstraX violet palette. */
+body:not(.skin-studio-page) .hero:before{
+ background:radial-gradient(ellipse at 80% 20%,rgba(155,105,255,.18),transparent 60%);
+}
+body:not(.skin-studio-page) .preview:before{box-shadow:0 0 38px #a77aff24}
