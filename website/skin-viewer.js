@@ -60,7 +60,7 @@
           skin: image,
           model: "default",
           fov: 42,
-          zoom: 0.9,
+          zoom: 0.68,
           background: null
         });
         this.instance.controls.enablePan = false;
@@ -138,19 +138,31 @@
     async setCamera(view) {
       await this.ready;
       this.camera = view;
-      this.instance.controls.reset();
-      this.instance.playerWrapper.rotation.y = ({ back: Math.PI, side: Math.PI / 2, front: 0 })[view] || 0;
+      // OrbitControls captured its initial camera position before skinview3d
+      // applied the configured zoom. controls.reset() restores that stale pose
+      // and can place the camera too close to the player. Rebuild the pose from
+      // the current FOV and zoom instead.
+      this.instance.controls.target.set(0, 0, 0);
+      this.instance.resetCameraPose();
+      this.instance.controls.update();
+      const angles = { back: Math.PI, side: Math.PI / 2, front: 0 };
+      this.instance.playerWrapper.rotation.y = angles[view] ?? angles.front;
     }
 
     async setZoom(value) {
       await this.ready;
       this.zoom = Math.max(0.6, Math.min(1.5, Number(value) || 1));
-      this.instance.zoom = this.zoom * 0.9;
+      // 1.0 on the UI slider maps to a calmer 0.68 library zoom. skinview3d
+      // fills almost the entire canvas at zoom 1.0, so this leaves room around
+      // the head, feet and cape in every preset view.
+      this.instance.zoom = this.zoom * 0.68;
     }
 
     async reset() {
       await this.ready;
-      this.instance.controls.reset();
+      this.instance.controls.target.set(0, 0, 0);
+      this.instance.resetCameraPose();
+      this.instance.controls.update();
       this.instance.playerWrapper.rotation.set(0, 0, 0);
       await this.setZoom(1);
       await this.setAnimation("idle");
