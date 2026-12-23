@@ -1009,7 +1009,19 @@ public final class OverdriveLauncher {
         for (String instance : listInstances()) {
             JPanel row = new JPanel(new BorderLayout(12, 0)); row.setBackground(PANEL);
             row.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 14), new EmptyBorder(16, 16, 16, 16)));
-            row.add(label("▣   " + instance, 15, TEXT), BorderLayout.CENTER);
+            JPanel identity = new JPanel(new BorderLayout(13, 0));
+            identity.setOpaque(false);
+            JLabel texture = new JLabel(instanceTextureIcon(instance));
+            texture.setPreferredSize(new Dimension(52, 52));
+            identity.add(texture, BorderLayout.WEST);
+            JPanel details = new JPanel();
+            details.setOpaque(false);
+            details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+            details.add(label(instance, 15, TEXT));
+            details.add(Box.createVerticalStrut(6));
+            details.add(label("Minecraft " + instanceVersion(instance), 11, MUTED));
+            identity.add(details, BorderLayout.CENTER);
+            row.add(identity, BorderLayout.CENTER);
             JButton select = actionButton(instance.equals(selectedInstance) ? "Selected" : "Select");
             select.addActionListener(e -> { selectedInstance = instance; status.setText("  Active instance: " + instance); feedback.notify("Selected "+instance); openPage("Instances"); });
             JButton manage=actionButton("Manage"); manage.addActionListener(e->manageInstance(instance));
@@ -1019,6 +1031,54 @@ public final class OverdriveLauncher {
             list.add(row); list.add(Box.createVerticalStrut(8));
         }
         body.add(list, BorderLayout.CENTER);
+    }
+
+    /**
+     * Uses the real vanilla block texture shipped by Mojang in the downloaded
+     * Minecraft asset index. No generated artwork or approximated pixel art.
+     * Nearest-neighbour scaling preserves the original pixel edges.
+     */
+    private ImageIcon instanceTextureIcon(String instance) {
+        String[] candidates = {
+                "minecraft/textures/block/grass_block_top.png",
+                "minecraft/textures/block/grass_block_side.png",
+                "minecraft/textures/block/dirt.png"
+        };
+        try {
+            Path indexes = ROOT.resolve("game/assets/indexes");
+            if (Files.isDirectory(indexes)) {
+                try (var files = Files.list(indexes)) {
+                    for (Path indexFile : files.filter(p -> p.getFileName().toString().endsWith(".json"))
+                            .sorted(Comparator.comparingLong((Path p) -> p.toFile().lastModified()).reversed()).toList()) {
+                        JsonObject objects = JsonParser.parseString(Files.readString(indexFile))
+                                .getAsJsonObject().getAsJsonObject("objects");
+                        if (objects == null) continue;
+                        for (String asset : candidates) {
+                            if (!objects.has(asset)) continue;
+                            String hash = value(objects.getAsJsonObject(asset), "hash", "");
+                            if (!hash.matches("[a-f0-9]{40}")) continue;
+                            Path textureFile = indexes.getParent().resolve("objects")
+                                    .resolve(hash.substring(0, 2)).resolve(hash);
+                            if (!Files.isRegularFile(textureFile)) continue;
+                            java.awt.image.BufferedImage source = javax.imageio.ImageIO.read(textureFile.toFile());
+                            if (source == null) continue;
+                            java.awt.image.BufferedImage scaled = new java.awt.image.BufferedImage(
+                                    48, 48, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                            Graphics2D graphics = scaled.createGraphics();
+                            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                            graphics.drawImage(source, 0, 0, 48, 48, null);
+                            graphics.dispose();
+                            return new ImageIcon(scaled);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Missing optional artwork must never prevent the instance list from opening.
+        }
+        return new ImageIcon(new java.awt.image.BufferedImage(48, 48,
+                java.awt.image.BufferedImage.TYPE_INT_ARGB));
     }
 
     private void createInstance() {
