@@ -176,10 +176,14 @@ final class MinecraftLaunch {
             if(extra.has("jvm"))append(cmd,extra.getAsJsonArray("jvm"),vars);
         }
         cmd.add(loaderProfile==null?meta.get("mainClass").getAsString():str(loaderProfile,"mainClass",meta.get("mainClass").getAsString()));
-        append(cmd,args.getAsJsonArray("game"),vars);
-        if(loaderProfile!=null&&loaderProfile.has("arguments")){
-            JsonObject extra=loaderProfile.getAsJsonObject("arguments");
-            if(extra.has("game"))append(cmd,extra.getAsJsonArray("game"),vars);
+        if(loaderProfile!=null&&loaderProfile.has("minecraftArguments")) {
+            for(String argument:splitArguments(loaderProfile.get("minecraftArguments").getAsString()))add(cmd,argument,vars);
+        } else {
+            append(cmd,args.getAsJsonArray("game"),vars);
+            if(loaderProfile!=null&&loaderProfile.has("arguments")){
+                JsonObject extra=loaderProfile.getAsJsonObject("arguments");
+                if(extra.has("game"))append(cmd,extra.getAsJsonArray("game"),vars);
+            }
         }
         if(!startGame){progress.accept("Game files installed successfully");return null;}
         progress.accept("Starting Minecraft");
