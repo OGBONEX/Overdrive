@@ -806,8 +806,8 @@ public final class OverdriveLauncher {
             if(installers.isEmpty())throw new IOException("No Quilt installer is currently available.");
             String installerVersion=value(installers.get(0).getAsJsonObject(),"version","");
             installerUrl="https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-installer/"+installerVersion+"/quilt-installer-"+installerVersion+".jar";
-            args.add("install");args.add("client");args.add(mcVersion);args.add("--loader");args.add(loaderVersion);
-            args.add("--install-dir");args.add(ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft").toString());
+            args.add("install");args.add("client");args.add(mcVersion);args.add(loaderVersion);
+            args.add("--install-dir="+ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft"));
         }else throw new IOException("Unsupported modpack loader: "+loader);
         Path installer=ROOT.resolve("cache").resolve("loaders").resolve(loader.toLowerCase(Locale.ROOT)+"-installer.jar");
         Files.createDirectories(installer.getParent());
