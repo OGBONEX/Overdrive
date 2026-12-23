@@ -75,9 +75,9 @@ final class JavaRuntimeManager {
     }
 
     static String validate(String configured, int requiredMajor) throws Exception {
-        Path java = Path.of(configured).toAbsolutePath().normalize();
-        if (!Files.isRegularFile(java)) throw new IOException("Java executable was not found: " + java);
-        Process process = new ProcessBuilder(java.toString(), "-version").redirectErrorStream(true).start();
+        Path javaExecutable = Path.of(configured).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(javaExecutable)) throw new IOException("Java executable was not found: " + javaExecutable);
+        Process process = new ProcessBuilder(javaExecutable.toString(), "-version").redirectErrorStream(true).start();
         String output;
         try (InputStream in = process.getInputStream()) {
             output = new String(in.readAllBytes(), StandardCharsets.UTF_8);
@@ -96,7 +96,7 @@ final class JavaRuntimeManager {
             throw new IOException("Minecraft requires Java " + requiredMajor + ", but the selected runtime is Java " + actual
                     + ". Clear the custom Java executable in Settings to let AstraX install the correct runtime.");
         }
-        return java.toString();
+        return javaExecutable.toString();
     }
 
     private static void download(String url, Path destination, java.util.function.Consumer<String> progress) throws Exception {
