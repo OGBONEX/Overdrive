@@ -109,7 +109,9 @@ final class LauncherUi {
             float opacity = 0f;
             @Override protected void paintChildren(Graphics graphics) {
                 Graphics2D g = (Graphics2D) graphics.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setComposite(AlphaComposite.SrcOver.derive(opacity));
+                g.translate(0, Math.round((1f - opacity) * 16f));
                 super.paintChildren(g);
                 g.dispose();
             }

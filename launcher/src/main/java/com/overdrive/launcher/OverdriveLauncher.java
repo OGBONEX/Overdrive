@@ -42,6 +42,8 @@ public final class OverdriveLauncher {
     private final AtomicLong transferId = new AtomicLong();
     private final JPanel content = new JPanel(new BorderLayout(0, 18));
     private JPanel sidebarPanel;
+    private boolean sidebarExpanded = true;
+    private final Map<String, JButton> navigationButtons = new LinkedHashMap<>();
     private JComboBox<String> gameVersionFilter, loaderFilter, sortFilter;
     private int searchOffset = 0;
     private final AtomicLong searchRequestCounter = new AtomicLong();
@@ -92,61 +94,142 @@ public final class OverdriveLauncher {
     }
 
     private JPanel sidebar() {
+        navigationButtons.clear();
         JPanel side = new JPanel();
         side.setBackground(SIDEBAR);
-        side.setPreferredSize(new Dimension(232, 0));
+        side.setPreferredSize(new Dimension(sidebarExpanded ? 232 : 76, 0));
         side.setBorder(new MatteBorder(0, 0, 0, 1, BORDER));
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        JLabel brand = label("  AstraX", 21, TEXT);
+
+        JPanel brandRow = new JPanel(new BorderLayout(4, 0));
+        brandRow.setOpaque(false);
+        brandRow.setBorder(new EmptyBorder(18, sidebarExpanded ? 16 : 10, 8, sidebarExpanded ? 12 : 10));
+        JLabel brand = label(sidebarExpanded ? "AstraX" : "", sidebarExpanded ? 21 : 15, TEXT);
         brand.setIcon(new ImageIcon(BrandIcon.image(32)));
-        brand.setBorder(new EmptyBorder(24, 10, 5, 8));
-        side.add(brand);
-        JLabel sub = label("      Minecraft launcher", 11, MUTED);
-        sub.setBorder(new EmptyBorder(0, 10, 26, 8));
-        side.add(sub);
+        brand.setIconTextGap(9);
+        brandRow.add(brand, BorderLayout.CENTER);
+        JButton collapse = new JButton(sidebarExpanded ? "‹" : "›");
+        collapse.setFont(new Font("Dialog", Font.BOLD, 20));
+        collapse.setForeground(MUTED);
+        collapse.setBackground(SIDEBAR);
+        collapse.setBorder(BorderFactory.createEmptyBorder(2, 7, 2, 7));
+        collapse.setFocusPainted(false);
+        collapse.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        collapse.setToolTipText(sidebarExpanded ? "Collapse sidebar" : "Expand sidebar");
+        collapse.addActionListener(e -> animateSidebarToggle());
+        brandRow.add(collapse, BorderLayout.EAST);
+        side.add(brandRow);
+
+        if (sidebarExpanded) {
+            JLabel sub = label("Minecraft launcher", 11, MUTED);
+            sub.setBorder(new EmptyBorder(0, 19, 22, 8));
+            side.add(sub);
+        } else {
+            side.add(Box.createVerticalStrut(12));
+        }
+
         addNavGroup(side, "BROWSE", List.of("Discover", "Modpacks", "Mods", "Resource Packs", "Shaders", "Data Packs"));
         addNavGroup(side, "LIBRARY", List.of("My Library", "Instances"));
         addNavGroup(side, "ACCOUNT", List.of("Accounts", "Player"));
         addNavGroup(side, "PREFERENCES", List.of("Settings"));
         side.add(Box.createVerticalGlue());
-        JLabel account = label("  Local profile  •  Not signed in", 11, MUTED);
-        account.setBorder(new EmptyBorder(14, 8, 20, 8));
-        side.add(account);
+        if (sidebarExpanded) {
+            JLabel account = label("Local profile  •  Not signed in", 11, MUTED);
+            account.setBorder(new EmptyBorder(14, 18, 20, 8));
+            side.add(account);
+        } else {
+            JLabel profile = label("●", 12, GREEN);
+            profile.setAlignmentX(Component.CENTER_ALIGNMENT);
+            profile.setBorder(new EmptyBorder(14, 0, 20, 0));
+            profile.setToolTipText("Local profile");
+            side.add(profile);
+        }
         return side;
     }
 
     private void addNavGroup(JPanel side, String title, List<String> items) {
-        JLabel heading = label("  " + title, 10, MUTED);
-        heading.setBorder(new EmptyBorder(7, 12, 7, 8));
-        side.add(heading);
+        if (sidebarExpanded) {
+            JLabel heading = label("  " + title, 10, MUTED);
+            heading.setBorder(new EmptyBorder(7, 12, 7, 8));
+            side.add(heading);
+        } else {
+            side.add(Box.createVerticalStrut(7));
+        }
         for (String item : items) {
-            JButton button = new JButton(item);
             boolean active = item.equals(page);
+            JButton button = new JButton(sidebarExpanded ? item : "");
             button.setIcon(NavigationIcons.forPage(item, active ? TEXT : MUTED));
-            button.setIconTextGap(12);
+            button.setIconTextGap(sidebarExpanded ? 12 : 0);
+            button.setToolTipText(item);
             button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             button.setRolloverEnabled(true);
-            button.setHorizontalAlignment(SwingConstants.LEFT);
+            button.setHorizontalAlignment(sidebarExpanded ? SwingConstants.LEFT : SwingConstants.CENTER);
             button.setFont(new Font("Dialog", Font.PLAIN, 14));
-            button.setForeground(item.equals(page) ? TEXT : MUTED);
-            button.setBackground(item.equals(page) ? new Color(47, 20, 68) : SIDEBAR);
+            button.setForeground(active ? TEXT : MUTED);
+            button.setBackground(active ? new Color(47, 20, 68) : SIDEBAR);
             button.setBorder(BorderFactory.createCompoundBorder(
                     new MatteBorder(0, active ? 3 : 0, 0, 0, active ? GREEN : SIDEBAR),
-                    new EmptyBorder(9, active ? 17 : 20, 9, 8)));
+                    new EmptyBorder(9, sidebarExpanded ? (active ? 17 : 20) : 0, 9, sidebarExpanded ? 8 : 0)));
             button.setFocusPainted(false);
-            button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+            button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+            button.setPreferredSize(new Dimension(sidebarExpanded ? 230 : 74, 40));
             LauncherUi.animateHover(button);
             button.addActionListener(e -> openPage(item));
+            navigationButtons.put(item, button);
             side.add(button);
         }
-        side.add(Box.createVerticalStrut(14));
+        side.add(Box.createVerticalStrut(12));
+    }
+
+    private void updateNavigationStyles() {
+        for (var entry : navigationButtons.entrySet()) {
+            String item = entry.getKey();
+            JButton button = entry.getValue();
+            boolean active = item.equals(page);
+            button.setText(sidebarExpanded ? item : "");
+            button.setForeground(active ? TEXT : MUTED);
+            button.setBackground(active ? new Color(47, 20, 68) : SIDEBAR);
+            button.setIcon(NavigationIcons.forPage(item, active ? TEXT : MUTED));
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    new MatteBorder(0, active ? 3 : 0, 0, 0, active ? GREEN : SIDEBAR),
+                    new EmptyBorder(9, sidebarExpanded ? (active ? 17 : 20) : 0, 9, sidebarExpanded ? 8 : 0)));
+        }
+    }
+
+    private void animateSidebarToggle() {
+        if (sidebarPanel == null) return;
+        int startWidth = sidebarPanel.getWidth() > 0 ? sidebarPanel.getWidth() : (sidebarExpanded ? 232 : 76);
+        sidebarExpanded = !sidebarExpanded;
+        int targetWidth = sidebarExpanded ? 232 : 76;
+        JPanel next = sidebar();
+        next.setPreferredSize(new Dimension(startWidth, 0));
+        frame.remove(sidebarPanel);
+        sidebarPanel = next;
+        frame.add(sidebarPanel, BorderLayout.WEST);
+        final long started = System.nanoTime();
+        javax.swing.Timer timer = new javax.swing.Timer(16, null);
+        timer.addActionListener(e -> {
+            if (!frame.isDisplayable()) { timer.stop(); return; }
+            float t = Math.min(1f, (System.nanoTime() - started) / 230_000_000f);
+            float eased = 1f - (float)Math.pow(1f - t, 3);
+            int width = Math.round(startWidth + (targetWidth - startWidth) * eased);
+            sidebarPanel.setPreferredSize(new Dimension(width, 0));
+            frame.revalidate();
+            frame.repaint();
+            if (t >= 1f) {
+                sidebarPanel.setPreferredSize(new Dimension(targetWidth, 0));
+                frame.revalidate();
+                timer.stop();
+            }
+        });
+        timer.start();
     }
 
     private void openPage(String name) {
         searchRequestCounter.incrementAndGet();
         page = name;
         discordPresence.setPage(name);
-        if (sidebarPanel != null) { frame.remove(sidebarPanel); sidebarPanel = sidebar(); frame.add(sidebarPanel, BorderLayout.WEST); }
+        updateNavigationStyles();
         content.removeAll();
         JPanel top = new JPanel(new BorderLayout(12, 10));
         top.setOpaque(false);
