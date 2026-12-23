@@ -1,5 +1,5 @@
 (()=>{
-const $=s=>document.querySelector(s), panel=$('#minecraft-panel'), account=$('#account-panel'), canvas=$('#mc-preview'), status=$('#mc-status');
+const $=s=>document.querySelector(s), dialog=$('#settings-dialog'), panel=$('#minecraft-panel'), account=$('#account-panel'), canvas=$('#mc-preview'), status=$('#mc-status');
 const key='overdrive-local-minecraft-v1';
 
 let profile={name:'',skin:'',cape:'',model:'wide',wearCape:true},draft={skin:null,cape:null},viewer=null,revision=0;
@@ -7,10 +7,12 @@ let profile={name:'',skin:'',cape:'',model:'wide',wearCape:true},draft={skin:nul
 $('#mc-wear-cape').checked=profile.wearCape!==false;
 $('#mc-name').value=profile.name||'';$('#mc-model').value=profile.model==='slim'?'slim':'wide';
 const previewStatus=document.createElement('p');previewStatus.setAttribute('role','status');canvas.after(previewStatus);
+dialog.addEventListener('close',()=>{if(viewer)viewer.stop();});
 function show(mc){
  document.querySelectorAll('#security-panel,#appearance-panel,#accessibility-panel,#general-panel,#preview-panel,#storage-panel').forEach(p=>p.hidden=true);
  account.hidden=mc;panel.hidden=!mc;
  for(const [b,on] of [[$('#settings-account'),!mc],[$('#settings-minecraft'),mc]]){if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+ if(mc&&dialog.open)init().start();else if(viewer)viewer.stop();
 }
 $('#settings-account').onclick=()=>show(false);$('#settings-minecraft').onclick=()=>{show(true);render();};
 function image(src){return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('Could not decode the PNG.'));i.src=src;});}
@@ -32,11 +34,16 @@ async function render(){
   const v=init();
   const skin=draft.skin!==null?draft.skin:($('#mc-remove-skin').checked?'':profile.skin);
   const cape=draft.cape!==null?draft.cape:($('#mc-remove-cape').checked?'':profile.cape);
-  const [s,c]=await Promise.all([skin?image(skin):Promise.resolve(null),cape?image(cape):Promise.resolve(null)]);
+  const [skinResult,capeResult]=await Promise.allSettled([skin?image(skin):Promise.resolve(null),cape?image(cape):Promise.resolve(null)]);
   if(n!==revision)return;
-  v.skin=s||v.defaultSkin();v.cape=$('#mc-wear-cape').checked?c:null;
+  const warnings=[];
+  if(skinResult.status==='fulfilled')v.skin=skinResult.value||v.defaultSkin();
+  else{v.skin=v.defaultSkin();warnings.push('Skin image could not be decoded.');}
+  if(capeResult.status==='fulfilled')v.cape=$('#mc-wear-cape').checked?capeResult.value:null;
+  else{v.cape=null;warnings.push('Cape image could not be decoded.');}
   syncGear();v.model=$('#mc-model').value;v.mode=$('#mc-animation').value;
-  previewStatus.textContent='Drag to rotate. Scroll to zoom.';
+  previewStatus.textContent=warnings.length?warnings.join(' '):'Drag to rotate. Scroll to zoom.';
+  if(dialog.open&&!panel.hidden)v.start();else v.stop();
  }catch(e){if(n===revision)previewStatus.textContent=e.message||'Preview failed.';}
 }
 for(const [id,kind,w,h] of [['mc-skin','skin',64,64],['mc-cape','cape',64,32]]){
