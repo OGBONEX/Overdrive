@@ -131,38 +131,15 @@ final class MinecraftLaunch {
                 JsonObject a=downloads.getAsJsonObject("artifact");Path file=safe(libraries,a.get("path").getAsString());
                 download(file,a.get("url").getAsString(),str(a,"sha1",""),progress);cp.add(file.toString());
             }
-            if(lib.has("natives")&&downloads.has("classifiers")){
-                String classifier=str(lib.getAsJsonObject("natives"),os(),"").replace("${arch}",System.getProperty("os.arch").contains("64")?"64":"32");
-                JsonObject classifiers=downloads.getAsJsonObject("classifiers");
-                if(!classifier.isEmpty()&&classifiers.has(classifier)){
-                    JsonObject a=classifiers.getAsJsonObject(classifier);Path file=safe(libraries,a.get("path").getAsString());
-                    download(file,a.get("url").getAsString(),str(a,"sha1",""),progress);
-                    try(ZipInputStream zip=new ZipInputStream(Files.newInputStream(file))){
-                        ZipEntry z;while((z=zip.getNextEntry())!=null){if(z.isDirectory()||z.getName().startsWith("META-INF/"))continue;
-                            Path out=safe(natives,z.getName());Files.createDirectories(out.getParent());Files.copy(zip,out,StandardCopyOption.REPLACE_EXISTING);
-                        }
-                    }
-                }
-            }
+            extractNativeClassifier(lib,libraries,natives,progress);
         }
         if(loaderProfile!=null){
             progress.accept("Preparing "+loaderType+" libraries");
             if(loaderProfile.has("libraries"))for(JsonElement e:loaderProfile.getAsJsonArray("libraries")){
                 JsonObject lib=e.getAsJsonObject();if(!allowed(lib))continue;
-                if(lib.has("downloads")&&lib.getAsJsonObject("downloads").has("artifact")){
-                    JsonObject artifact=lib.getAsJsonObject("downloads").getAsJsonObject("artifact");
-                    Path file=safe(libraries,artifact.get("path").getAsString());
-                    download(file,artifact.get("url").getAsString(),str(artifact,"sha1",""),progress);
-                    cp.add(file.toString());
-                }else{
-                    String[] parts=str(lib,"name","").split(":");
-                    if(parts.length<3)continue;
-                    String rel=parts[0].replace('.','/')+"/"+parts[1]+"/"+parts[2]+"/"+parts[1]+"-"+parts[2]+(parts.length>3?"-"+parts[3]:"")+".jar";
-                    Path file=safe(libraries,rel);
-                    String base=str(lib,"url","https://maven.fabricmc.net/");
-                    if(!base.endsWith("/"))base+="/";
-                    download(file,base+rel,"",progress);cp.add(file.toString());
-                }
+                Path file=prepareLoaderLibrary(lib,libraries,game,progress);
+                if(file!=null)cp.add(file.toString());
+                extractNativeClassifier(lib,libraries,natives,progress);
             }
         }
         cp.add(jar.toString());
@@ -194,13 +171,13 @@ final class MinecraftLaunch {
         if(!meta.has("arguments"))throw new IOException("This version uses unsupported legacy arguments.");
         JsonObject args=meta.getAsJsonObject("arguments");
         append(cmd,args.getAsJsonArray("jvm"),vars);
-        if(loaderProfile!=null&&fabric.has("arguments")){
+        if(loaderProfile!=null&&loaderProfile.has("arguments")){
             JsonObject extra=loaderProfile.getAsJsonObject("arguments");
             if(extra.has("jvm"))append(cmd,extra.getAsJsonArray("jvm"),vars);
         }
         cmd.add(loaderProfile==null?meta.get("mainClass").getAsString():str(loaderProfile,"mainClass",meta.get("mainClass").getAsString()));
         append(cmd,args.getAsJsonArray("game"),vars);
-        if(loaderProfile!=null&&fabric.has("arguments")){
+        if(loaderProfile!=null&&loaderProfile.has("arguments")){
             JsonObject extra=loaderProfile.getAsJsonObject("arguments");
             if(extra.has("game"))append(cmd,extra.getAsJsonArray("game"),vars);
         }
@@ -211,6 +188,61 @@ final class MinecraftLaunch {
         pb.redirectOutput(ProcessBuilder.Redirect.appendTo(game.resolve("logs/overdrive-launch.log").toFile()));
         return pb.start();
     }
+    private static Path prepareLoaderLibrary(JsonObject lib,Path libraries,Path game,Consumer<String> progress)throws Exception {
+        if(lib.has("downloads")&&lib.getAsJsonObject("downloads").has("artifact")) {
+            JsonObject artifact=lib.getAsJsonObject("downloads").getAsJsonObject("artifact");
+            String relative=str(artifact,"path","");
+            if(relative.isBlank())throw new IOException("Loader library has no artifact path.");
+            Path file=safe(libraries,relative);
+            String url=str(artifact,"url","");
+            if(!url.isBlank())download(file,url,str(artifact,"sha1",""),progress);
+            else {
+                Path installed=safe(game.resolve("libraries"),relative);
+                if(!Files.isRegularFile(file)&&Files.isRegularFile(installed)) {
+                    Files.createDirectories(file.getParent());
+                    Files.copy(installed,file,StandardCopyOption.REPLACE_EXISTING);
+                }
+                if(!Files.isRegularFile(file))throw new IOException("Missing generated loader library: "+relative);
+            }
+            return file;
+        }
+        String[] parts=str(lib,"name","").split(":");
+        if(parts.length<3)return null;
+        String relative=parts[0].replace('.','/')+"/"+parts[1]+"/"+parts[2]+"/"+parts[1]+"-"+parts[2]+(parts.length>3?"-"+parts[3]:"")+".jar";
+        Path file=safe(libraries,relative);
+        Path installed=safe(game.resolve("libraries"),relative);
+        if(!Files.isRegularFile(file)&&Files.isRegularFile(installed)) {
+            Files.createDirectories(file.getParent());
+            Files.copy(installed,file,StandardCopyOption.REPLACE_EXISTING);
+        }
+        if(!Files.isRegularFile(file)) {
+            String base=str(lib,"url","https://libraries.minecraft.net/");
+            if(!base.endsWith("/"))base+="/";
+            download(file,base+relative,"",progress);
+        }
+        return file;
+    }
+
+    private static void extractNativeClassifier(JsonObject lib,Path libraries,Path natives,Consumer<String> progress)throws Exception {
+        if(!lib.has("natives")||!lib.has("downloads")||!lib.getAsJsonObject("downloads").has("classifiers"))return;
+        String classifier=str(lib.getAsJsonObject("natives"),os(),"")
+                .replace("${arch}",System.getProperty("os.arch").contains("64")?"64":"32");
+        JsonObject classifiers=lib.getAsJsonObject("downloads").getAsJsonObject("classifiers");
+        if(classifier.isBlank()||!classifiers.has(classifier))return;
+        JsonObject artifact=classifiers.getAsJsonObject(classifier);
+        Path file=safe(libraries,artifact.get("path").getAsString());
+        download(file,artifact.get("url").getAsString(),str(artifact,"sha1",""),progress);
+        try(ZipInputStream zip=new ZipInputStream(Files.newInputStream(file))) {
+            ZipEntry entry;
+            while((entry=zip.getNextEntry())!=null) {
+                if(entry.isDirectory()||entry.getName().startsWith("META-INF/"))continue;
+                Path output=safe(natives,entry.getName());
+                Files.createDirectories(output.getParent());
+                Files.copy(zip,output,StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+    }
+
     /** Split user JVM arguments without invoking a shell. Single or double quotes group whitespace. */
     private static List<String> splitArguments(String input) throws IOException {
         List<String> result = new ArrayList<>();

@@ -819,7 +819,7 @@ public final class OverdriveLauncher {
         if("Forge".equals(loader)||"NeoForge".equals(loader)){args.add(gameDir.toString());}
         String javaExe=PREFS.get("javaPath","").trim();
         if(javaExe.isBlank())javaExe="java";
-        List<String> command=new ArrayList<>();command.add(javaExe);command.add("-jar");command.add(installer.toString());command.addAll(args);
+        List<String> command=new ArrayList<>();command.add(javaExe);command.add("-Djava.awt.headless=true");command.add("-jar");command.add(installer.toString());command.addAll(args);
         Path log=gameDir.resolve("logs").resolve("astrax-loader-install.log");Files.createDirectories(log.getParent());
         Process process=new ProcessBuilder(command).directory(gameDir.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         if(!process.waitFor(5,java.util.concurrent.TimeUnit.MINUTES)){process.destroyForcibly();throw new IOException(loader+" installer timed out. See "+log);}
@@ -839,9 +839,11 @@ public final class OverdriveLauncher {
         if(downloaded.statusCode()!=200)throw new IOException("Fabric installer download failed.");
         Path gameDir=ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft");Files.createDirectories(gameDir);
         String javaExe=PREFS.get("javaPath","").isBlank()?"java":PREFS.get("javaPath","");
-        Process process=new ProcessBuilder(javaExe,"-jar",installer.toString(),"client","-dir",gameDir.toString(),"-mcversion",mcVersion,"-loader",loaderVersion,"-noprofile").redirectErrorStream(true).start();
-        String output;try(var reader=new java.io.BufferedReader(new java.io.InputStreamReader(process.getInputStream()))){output=reader.lines().limit(100).collect(java.util.stream.Collectors.joining("\n"));}
-        if(process.waitFor()!=0)throw new IOException("Fabric installer failed: "+output);
+        Path log=gameDir.resolve("logs").resolve("astrax-loader-install.log");Files.createDirectories(log.getParent());
+        Process process=new ProcessBuilder(javaExe,"-Djava.awt.headless=true","-jar",installer.toString(),"client","-dir",gameDir.toString(),"-mcversion",mcVersion,"-loader",loaderVersion,"-noprofile")
+                .directory(gameDir.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        if(!process.waitFor(5,java.util.concurrent.TimeUnit.MINUTES)){process.destroyForcibly();throw new IOException("Fabric installer timed out. See "+log);}
+        if(process.exitValue()!=0)throw new IOException("Fabric installer failed. See "+log);
     }
 
     private void importMrpackArchive(Path archive,Path root) throws Exception {
