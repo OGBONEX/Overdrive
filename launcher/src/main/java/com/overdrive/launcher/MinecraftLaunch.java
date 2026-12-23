@@ -112,6 +112,8 @@ final class MinecraftLaunch {
                 if(matches)loaderProfile=candidate;
             }
         }
+        if(!"Vanilla".equalsIgnoreCase(loaderType)&&loaderProfile==null)
+            throw new IOException("The "+loaderType+" profile for Minecraft "+version+" was not found. Reinstall the loader from the instance manager.");
         Files.createDirectories(game);Files.createDirectories(cache);
         Path versionDir=safe(cache.resolve("versions"),version);
         JsonObject client=meta.getAsJsonObject("downloads").getAsJsonObject("client");
