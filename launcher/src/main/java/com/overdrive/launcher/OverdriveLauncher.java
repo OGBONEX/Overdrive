@@ -360,7 +360,7 @@ public final class OverdriveLauncher {
         try {
             int major = Integer.parseInt(matcher.group(1));
             int minor = Integer.parseInt(matcher.group(2));
-            return major > 1 || (major == 1 && minor >= 20);
+            return major > 1 || (major == 1 && minor >= 19);
         } catch (NumberFormatException ex) {
             return false;
         }
