@@ -91,9 +91,11 @@ $('#mc-form').onsubmit=async e=>{
   render();
   try{
    const res=await fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
-   if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error('Shared storage unavailable');
+   if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Profile API is not available on this deployment.');
+   const result=await res.json();
+   if(!res.ok)throw Error(result.error||('Profile API returned '+res.status));
    feedback.textContent='Saved locally and shared by name.';
-  }catch{feedback.textContent='Saved on this browser only. Shared storage is unavailable.';}
+  }catch(e){feedback.textContent='Saved on this browser only. '+(e.message||'Shared storage is unavailable.');}
   status.textContent=feedback.textContent;
  }catch(e){feedback.textContent='Could not save: '+(e.message||'Browser storage unavailable.');status.textContent=feedback.textContent;}
  finally{button.disabled=false;button.textContent='Save profile';}
