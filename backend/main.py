@@ -1,4 +1,4 @@
-import hashlib, os, re, secrets, sqlite3, tempfile, uuid
+import hashlib, json, os, re, secrets, sqlite3, tempfile, uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from contextlib import contextmanager
@@ -163,4 +163,20 @@ def launcher_latest():
         raise HTTPException(503,"Launcher updates are not configured.")
     if not url.startswith("https://"):
         raise HTTPException(503,"Launcher update downloads must use HTTPS.")
-    return {"version":version,"downloadUrl":url,"sha256":sha,"notes":notes}
+    downloads={}
+    raw=os.getenv("OVERDRIVE_LAUNCHER_DOWNLOADS","").strip()
+    if raw:
+        try: configured=json.loads(raw)
+        except json.JSONDecodeError: raise HTTPException(503,"Launcher platform download configuration is invalid JSON.")
+        if not isinstance(configured,dict): raise HTTPException(503,"Launcher platform downloads must be a JSON object.")
+        for platform,item in configured.items():
+            if platform not in ("windows-x64","windows-arm64","macos-x64","macos-arm64","linux-x64","linux-arm64") or not isinstance(item,dict):
+                raise HTTPException(503,"Launcher platform download entry is invalid.")
+            package_url=str(item.get("downloadUrl","")).strip()
+            package_sha=str(item.get("sha256","")).strip().lower()
+            if not package_url.startswith("https://") or not re.fullmatch(r"[a-f0-9]{64}",package_sha):
+                raise HTTPException(503,f"Invalid HTTPS URL or SHA-256 for {platform}.")
+            downloads[platform]={"downloadUrl":package_url,"sha256":package_sha}
+    result={"version":version,"downloadUrl":url,"sha256":sha,"notes":notes}
+    if downloads: result["downloads"]=downloads
+    return result

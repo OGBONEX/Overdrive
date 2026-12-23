@@ -34,7 +34,7 @@ final class LauncherUpdater {
                     if(res.statusCode()==404||res.statusCode()==503) throw new IOException("The update feed is not configured on the AstraX service yet.");
                     if(res.statusCode()!=200) throw new IOException("Update check failed (HTTP "+res.statusCode()+").");
                     JsonObject obj=JsonParser.parseString(res.body()).getAsJsonObject();
-                    if(!obj.has("version")||!obj.has("downloadUrl")||!obj.has("sha256")) throw new IOException("The update feed is incomplete.");
+                    if(!obj.has("version")) throw new IOException("The update feed is incomplete.");
                     return obj;
                 } catch(Exception ex) { failure=ex.getMessage(); return null; }
             }
@@ -47,9 +47,17 @@ final class LauncherUpdater {
                     }
                     String latest=update.get("version").getAsString();
                     if(!latest.matches("[0-9A-Za-z.+_-]{1,64}")) throw new IOException("The update feed contains an invalid version string.");
-                    String expectedHash=update.get("sha256").getAsString();
+                    JsonObject packageInfo=update;
+                    String platform=platformKey();
+                    if(update.has("downloads")&&update.get("downloads").isJsonObject()){
+                        JsonObject downloads=update.getAsJsonObject("downloads");
+                        if(!downloads.has(platform)) throw new IOException("No AstraX update package is published for "+platform+".");
+                        packageInfo=downloads.getAsJsonObject(platform);
+                    }
+                    if(!packageInfo.has("downloadUrl")||!packageInfo.has("sha256")) throw new IOException("The update feed has no package for "+platform+".");
+                    String expectedHash=packageInfo.get("sha256").getAsString();
                     if(!expectedHash.matches("(?i)[a-f0-9]{64}")) throw new IOException("The update feed contains an invalid SHA-256 digest.");
-                    URI downloadUri=URI.create(update.get("downloadUrl").getAsString());
+                    URI downloadUri=URI.create(packageInfo.get("downloadUrl").getAsString());
                     if(!"https".equalsIgnoreCase(downloadUri.getScheme()) || downloadUri.getHost()==null || downloadUri.getUserInfo()!=null)
                         throw new IOException("Update downloads must use a valid HTTPS URL.");
                     String current=OverdriveLauncher.class.getPackage().getImplementationVersion();
@@ -104,7 +112,7 @@ final class LauncherUpdater {
                     extractSafely(archive,staged);
                     Path distribution=findDistribution(staged);
                     if(distribution==null) throw new IOException("The update archive is not a valid AstraX launcher distribution.");
-                    if(!isWindows() && !distribution.resolve("bin/launcher").toFile().setExecutable(true))
+                    if(!isWindows() && Files.isRegularFile(distribution.resolve("bin/launcher")) && !distribution.resolve("bin/launcher").toFile().setExecutable(true))
                         throw new IOException("Could not mark the updated launcher start script as executable.");
                     Path installRoot=installationRoot();
                     if(installRoot==null) throw new IOException("Automatic replacement is supported when running from the packaged launcher distribution.");
@@ -132,9 +140,11 @@ final class LauncherUpdater {
             Path jar=Path.of(OverdriveLauncher.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toAbsolutePath();
             if(!jar.toString().toLowerCase(Locale.ROOT).endsWith(".jar")) return null;
             Path root=jar.getParent()==null?null:jar.getParent().getParent();
+            if(root!=null&&"Contents".equals(root.getFileName().toString()))root=root.getParent();
             return root!=null && (Files.isRegularFile(root.resolve("AstraX.exe"))
                     || Files.isRegularFile(root.resolve("bin").resolve("launcher.bat"))
-                    || Files.isRegularFile(root.resolve("bin").resolve("launcher")))?root:null;
+                    || Files.isRegularFile(root.resolve("bin").resolve("launcher"))
+                    || Files.isRegularFile(root.resolve("Contents").resolve("MacOS").resolve("AstraX")))?root:null;
         } catch(Exception ex) { return null; }
     }
 
@@ -170,7 +180,8 @@ final class LauncherUpdater {
             return paths.filter(Files::isDirectory).filter(p ->
                     Files.isRegularFile(p.resolve("AstraX.exe"))
                     || Files.isRegularFile(p.resolve("bin").resolve("launcher.bat"))
-                    || Files.isRegularFile(p.resolve("bin").resolve("launcher")))
+                    || Files.isRegularFile(p.resolve("bin").resolve("launcher"))
+                    || Files.isRegularFile(p.resolve("Contents").resolve("MacOS").resolve("AstraX")))
                     .findFirst().orElse(null);
         }
     }
@@ -191,7 +202,8 @@ final class LauncherUpdater {
                     +"Start-Sleep -Seconds 2\r\nif (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }\r\n";
             Files.writeString(script,body);
         } else {
-            String launcher=t+"/bin/launcher";
+            String launcher=Files.isRegularFile(staged.resolve("Contents").resolve("MacOS").resolve("AstraX"))
+                    ?t+"/Contents/MacOS/AstraX":t+"/bin/launcher";
             String body="#!/bin/sh\nwhile kill -0 "+pid+" 2>/dev/null; do sleep 1; done\n"
                     +"rm -rf "+shellQuote(backup)+"\n"
                     +"mv "+shellQuote(t)+" "+shellQuote(backup)+"\n"
@@ -211,6 +223,13 @@ final class LauncherUpdater {
         else new ProcessBuilder("sh","-c","nohup "+shellQuote(script.toString())+" >/dev/null 2>&1 &").start();
     }
     private static String shellQuote(String value){return "'"+value.replace("'","'\\''")+"'";}
+    private static String platformKey() {
+        String os=System.getProperty("os.name","").toLowerCase(Locale.ROOT);
+        String arch=System.getProperty("os.arch","").toLowerCase(Locale.ROOT);
+        String platform=os.contains("win")?"windows":os.contains("mac")||os.contains("darwin")?"macos":os.contains("linux")?"linux":"unknown";
+        String architecture=arch.equals("aarch64")||arch.equals("arm64")?"arm64":"x64";
+        return platform+"-"+architecture;
+    }
     private static boolean isWindows(){return System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("win");}
     private static String hex(byte[] bytes){StringBuilder b=new StringBuilder();for(byte x:bytes)b.append(String.format("%02x",x));return b.toString();}
     private static int compareVersions(String a,String b) {
