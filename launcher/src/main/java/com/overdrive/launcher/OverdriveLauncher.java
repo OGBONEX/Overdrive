@@ -610,7 +610,7 @@ public final class OverdriveLauncher {
         JPanel panel=new JPanel(new BorderLayout(10,12));panel.setBackground(PANEL);
         panel.setBorder(new EmptyBorder(22,24,22,24));
         JLabel message=label("Preparing Minecraft…",14,TEXT);
-        JProgressBar bar=new JProgressBar();bar.setIndeterminate(true);bar.setForeground(GREEN);
+        JProgressBar bar=new JProgressBar();bar.setIndeterminate(true);bar.setForeground(GREEN);bar.setStringPainted(true);bar.setString("Preparing…");
         panel.add(message,BorderLayout.NORTH);panel.add(bar,BorderLayout.CENTER);
         dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         dialog.setContentPane(panel);dialog.setSize(390,110);dialog.setLocationRelativeTo(frame);dialog.setVisible(true);
@@ -621,7 +621,7 @@ public final class OverdriveLauncher {
         int memory=PREFS.getInt("memoryGb",4);
         CompletableFuture.runAsync(()->{
             try{
-                var account=MicrosoftAuth.refreshForLaunch(text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);}));
+                var account=MicrosoftAuth.refreshForLaunch(text->SwingUtilities.invokeLater(()->{message.setText(text);bar.setIndeterminate(false);bar.setString(text);status.setText("  "+text);}));
                 String token=MicrosoftAuth.accessTokenForLaunch();
                 if(account==null||token==null)throw new IllegalStateException("Sign in under Accounts before launching Minecraft.");
                 Process game=MinecraftLaunch.launch(version,folder.resolve("minecraft").toAbsolutePath(),
@@ -636,7 +636,7 @@ public final class OverdriveLauncher {
                     status.setText("  Minecraft exited ("+exit+")");
                     if(exit!=0&&frame.isDisplayable())error("Minecraft exited with code "+exit+". See "+folder.resolve("minecraft/logs/overdrive-launch.log"));
                 });
-            }catch(Exception ex){SwingUtilities.invokeLater(()->{dialog.dispose();error("Could not launch Minecraft: "+ex.getMessage());});}
+            }catch(Exception ex){Path report=folder.resolve("minecraft/logs/astrax-launch-error.txt");try{Files.createDirectories(report.getParent());try(var writer=Files.newBufferedWriter(report,java.nio.charset.StandardCharsets.UTF_8)){writer.write("AstraX launch failure\\nInstance: "+instance+"\\nMinecraft version: "+version+"\\nJava: "+executable+"\\nTime: "+java.time.Instant.now()+"\\n\\n");ex.printStackTrace(new java.io.PrintWriter(writer));}}catch(IOException ignored){}SwingUtilities.invokeLater(()->{dialog.dispose();error("Could not launch Minecraft: "+ex.getMessage()+"\\n\\nA diagnostic report was saved to:\\n"+report);});}
         });
     }
 
