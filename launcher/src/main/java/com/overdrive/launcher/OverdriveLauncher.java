@@ -658,7 +658,7 @@ public final class OverdriveLauncher {
 
     private void installProjectVersion(String title,String type,JsonObject version,JButton sourceButton) {
         if("modpack".equals(type)){
-            error("Modpack installation needs its own instance-import flow. This release has not been downloaded.");
+            installModpackAsNewInstance(title,version);
             return;
         }
         String targetInstance=chooseProjectInstance(title,type);
@@ -711,6 +711,132 @@ public final class OverdriveLauncher {
                 error("Install failed: "+ex.getMessage());
             });}
         });
+    }
+
+    private void installModpackAsNewInstance(String title,JsonObject version) {
+        JsonArray files=version.getAsJsonArray("files");
+        if(files==null||files.isEmpty()){error("This modpack release has no downloadable file.");return;}
+        JsonObject chosen=null;
+        for(JsonElement item:files){JsonObject f=item.getAsJsonObject();String name=value(f,"filename","").toLowerCase(Locale.ROOT);
+            if(name.endsWith(".mrpack")&&f.has("primary")&&f.get("primary").getAsBoolean()){chosen=f;break;}}
+        if(chosen==null)for(JsonElement item:files){JsonObject f=item.getAsJsonObject();if(value(f,"filename","").toLowerCase(Locale.ROOT).endsWith(".mrpack")){chosen=f;break;}}
+        if(chosen==null){error("This release does not contain a Modrinth .mrpack file.");return;}
+        String url=value(chosen,"url",""),filename=value(chosen,"filename","modpack.mrpack");
+        if(url.isBlank()){error("Modrinth did not provide a modpack download URL.");return;}
+        String release=value(version,"version_number","latest");
+        status.setText("  Preparing modpack "+title+" "+release+"…");
+        CompletableFuture.runAsync(()->{
+            try{
+                URI uri=URI.create(url);
+                if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null)throw new IOException("Modpack download must use HTTPS.");
+                Path cache=ROOT.resolve("cache").resolve("modpacks");Files.createDirectories(cache);
+                Path archive=Files.createTempFile(cache,"astrax-",".mrpack");
+                try{
+                    HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(5)).header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
+                    downloadProject(request,archive,filename);
+                    JsonObject manifest;
+                    try(ZipFile zip=new ZipFile(archive.toFile())){
+                        ZipEntry entry=zip.getEntry("modrinth.index.json");
+                        if(entry==null||entry.getSize()>2_000_000)throw new IOException("Downloaded file is not a valid Modrinth modpack.");
+                        try(var in=zip.getInputStream(entry)){manifest=JsonParser.parseReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();}
+                    }
+                    if(!"1".equals(value(manifest,"formatVersion","")))throw new IOException("Unsupported Modrinth modpack format.");
+                    JsonObject deps=manifest.has("dependencies")?manifest.getAsJsonObject("dependencies"):new JsonObject();
+                    String mc=value(deps,"minecraft","");
+                    if(mc.isBlank()||!isMinecraft119OrNewer(mc))throw new IOException("This modpack does not specify a supported Minecraft Java version (1.19 or newer).");
+                    String loader="Vanilla";
+                    if(deps.has("fabric-loader"))loader="Fabric";
+                    else if(deps.has("forge")||deps.has("neoforge")||deps.has("quilt-loader"))throw new IOException("This modpack uses Forge, NeoForge, or Quilt. AstraX currently supports automatic modpack loader setup for Fabric and Vanilla only.");
+                    String suggested=value(manifest,"name",title)+" "+mc;
+                    SwingUtilities.invokeAndWait(()->{
+                        JTextField name=new JTextField(suggested,24);
+                        JPanel prompt=new JPanel(new GridLayout(0,1,6,6));
+                        prompt.add(new JLabel("New instance name"));prompt.add(name);
+                        prompt.add(new JLabel("Minecraft "+mc+" • "+loader+" • "+release));
+                        if(JOptionPane.showConfirmDialog(frame,prompt,"Install modpack as new instance",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
+                        String instance=name.getText().trim(),safe=safeName(instance);
+                        if(instance.isBlank()||safe.isBlank()||safe.equals(".")||safe.equals("..")){error("Enter a valid instance name.");return;}
+                        Path root=ROOT.resolve("instances").resolve(safe).toAbsolutePath().normalize();
+                        try{
+                            if(Files.exists(root)){error("An instance with that name already exists.");return;}
+                            Files.createDirectories(root.resolve("mods"));Files.createDirectories(root.resolve("resourcepacks"));
+                            Files.createDirectories(root.resolve("config"));Files.createDirectories(root.resolve("shaderpacks"));
+                            JsonObject metadata=new JsonObject();metadata.addProperty("name",instance);metadata.addProperty("gameVersion",mc);metadata.addProperty("loader",loader);
+                            Files.writeString(root.resolve("instance.json"),metadata.toString(),java.nio.charset.StandardCharsets.UTF_8);
+                            selectedInstance=safe;
+                            status.setText("  Importing "+title+" into new instance "+safe+"…");
+                            CompletableFuture.runAsync(()->{
+                                try{
+                                    if("Fabric".equals(loader))installFabricForModpack(safe,mc);
+                                    importMrpackArchive(archive,root);
+                                    SwingUtilities.invokeLater(()->{status.setText("  Modpack installed: "+safe);feedback.notify("Modpack installed: "+safe);openPage("Instances");});
+                                }catch(Exception ex){SwingUtilities.invokeLater(()->error("Modpack installation failed: "+ex.getMessage()));}
+                                finally{try{Files.deleteIfExists(archive);}catch(IOException ignored){}}
+                            });
+                        }catch(Exception ex){error("Could not create modpack instance: "+ex.getMessage());}
+                    });
+                }catch(Exception ex){Files.deleteIfExists(archive);throw ex;}
+            }catch(Exception ex){SwingUtilities.invokeLater(()->error("Modpack installation failed: "+ex.getMessage()));}
+        });
+    }
+
+    private void installFabricForModpack(String instance,String mcVersion) throws Exception {
+        HttpRequest req=HttpRequest.newBuilder(URI.create("https://meta.fabricmc.net/v2/versions/installer")).timeout(Duration.ofSeconds(20)).GET().build();
+        HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
+        if(res.statusCode()!=200)throw new IOException("Could not retrieve Fabric installer metadata.");
+        JsonArray installers=JsonParser.parseString(res.body()).getAsJsonArray();
+        if(installers.isEmpty())throw new IOException("No Fabric installer is available.");
+        String installerVersion=value(installers.get(0).getAsJsonObject(),"version","");
+        String installerUrl="https://maven.fabricmc.net/net/fabricmc/fabric-installer/"+installerVersion+"/fabric-installer-"+installerVersion+".jar";
+        Path installer=ROOT.resolve("cache").resolve("fabric-installer-"+installerVersion+".jar");Files.createDirectories(installer.getParent());
+        HttpResponse<Path> downloaded=HTTP.send(HttpRequest.newBuilder(URI.create(installerUrl)).timeout(Duration.ofMinutes(2)).GET().build(),HttpResponse.BodyHandlers.ofFile(installer));
+        if(downloaded.statusCode()!=200)throw new IOException("Fabric installer download failed.");
+        Path gameDir=ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft");Files.createDirectories(gameDir);
+        String javaExe=PREFS.get("javaPath","").isBlank()?"java":PREFS.get("javaPath","");
+        Process process=new ProcessBuilder(javaExe,"-jar",installer.toString(),"client","-dir",gameDir.toString(),"-mcversion",mcVersion,"-noprofile").redirectErrorStream(true).start();
+        String output;try(var reader=new java.io.BufferedReader(new java.io.InputStreamReader(process.getInputStream()))){output=reader.lines().limit(100).collect(java.util.stream.Collectors.joining("\n"));}
+        if(process.waitFor()!=0)throw new IOException("Fabric installer failed: "+output);
+    }
+
+    private void importMrpackArchive(Path archive,Path root) throws Exception {
+        try(ZipFile zip=new ZipFile(archive.toFile())){
+            ZipEntry manifestEntry=zip.getEntry("modrinth.index.json");
+            if(manifestEntry==null||manifestEntry.getSize()>2_000_000)throw new IOException("Invalid Modrinth modpack manifest.");
+            JsonObject manifest;
+            try(var in=zip.getInputStream(manifestEntry)){manifest=JsonParser.parseReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();}
+            if(!"1".equals(value(manifest,"formatVersion","")))throw new IOException("Unsupported Modrinth pack format.");
+            JsonArray files=manifest.getAsJsonArray("files");
+            if(files==null||files.size()>5000)throw new IOException("Modpack file list is invalid or too large.");
+            int count=0,overrides=0;
+            for(JsonElement item:files){
+                JsonObject f=item.getAsJsonObject();String relative=value(f,"path","");
+                Path target=root.resolve(relative).normalize();
+                if(relative.isBlank()||relative.startsWith("/")||relative.contains("\\")||!target.startsWith(root))throw new IOException("Unsafe path in modpack manifest.");
+                if(f.has("env")&&"unsupported".equals(value(f.getAsJsonObject("env"),"client","")))continue;
+                JsonArray urls=f.getAsJsonArray("downloads");if(urls==null||urls.isEmpty())continue;
+                URI uri=URI.create(urls.get(0).getAsString());
+                if(!"https".equalsIgnoreCase(uri.getScheme())||uri.getHost()==null||!(uri.getHost().equals("cdn.modrinth.com")||uri.getHost().equals("modrinth.com")||uri.getHost().endsWith(".modrinth.com")))throw new IOException("Blocked external modpack download host.");
+                HttpResponse<byte[]> response=HTTP.send(HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(3)).header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+                if(response.statusCode()!=200||response.body().length>100_000_000)throw new IOException("Modpack download failed or exceeded the 100 MB per-file limit.");
+                if(f.has("hashes")&&f.getAsJsonObject("hashes").has("sha1")){
+                    byte[] digest=MessageDigest.getInstance("SHA-1").digest(response.body());StringBuilder hex=new StringBuilder();
+                    for(byte v:digest)hex.append(String.format("%02x",v));
+                    if(!hex.toString().equalsIgnoreCase(f.getAsJsonObject("hashes").get("sha1").getAsString()))throw new IOException("A modpack file failed its SHA-1 check.");
+                }
+                Files.createDirectories(target.getParent());Files.write(target,response.body());count++;
+            }
+            var entries=zip.entries();
+            while(entries.hasMoreElements()){
+                ZipEntry entry=entries.nextElement();if(entry.isDirectory()||!entry.getName().startsWith("overrides/"))continue;
+                String relative=entry.getName().substring("overrides/".length());Path target=root.resolve(relative).normalize();
+                if(relative.isBlank()||relative.contains("\\")||!target.startsWith(root)||entry.getSize()>100_000_000)throw new IOException("Unsafe or oversized override file.");
+                Files.createDirectories(target.getParent());
+                try(var in=zip.getInputStream(entry)){byte[] bytes=in.readNBytes(100_000_001);if(bytes.length>100_000_000)throw new IOException("Override exceeds 100 MB.");Files.write(target,bytes);}
+                overrides++;
+            }
+            int total=count,overrideCount=overrides;
+            SwingUtilities.invokeLater(()->status.setText("  Modpack imported: "+total+" downloads and "+overrideCount+" overrides"));
+        }
     }
 
     private String chooseProjectInstance(String title,String type) {
