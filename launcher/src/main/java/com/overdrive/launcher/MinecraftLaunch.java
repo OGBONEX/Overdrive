@@ -69,7 +69,15 @@ final class MinecraftLaunch {
         }return result;
     }
     static Process launch(String version,Path game,Path cache,String javaPath,int memory,String customJvmArgs,String username,String uuid,String token,Consumer<String> progress) throws Exception {
-        if(token==null||token.isBlank())throw new IOException("Sign in to Minecraft first.");
+        return prepare(version,game,cache,javaPath,memory,customJvmArgs,username,uuid,token,true,progress);
+    }
+
+    static void install(String version,Path game,Path cache,String javaPath,int memory,String customJvmArgs,Consumer<String> progress) throws Exception {
+        prepare(version,game,cache,javaPath,memory,customJvmArgs,"AstraX","00000000000000000000000000000000","",false,progress);
+    }
+
+    private static Process prepare(String version,Path game,Path cache,String javaPath,int memory,String customJvmArgs,String username,String uuid,String token,boolean startGame,Consumer<String> progress) throws Exception {
+        if(startGame&&(token==null||token.isBlank()))throw new IOException("Sign in to Minecraft first.");
         if(!version.matches("[A-Za-z0-9._+-]+"))throw new IOException("Invalid version");
         progress.accept("Loading version manifest");
         JsonObject entry=null;
@@ -173,6 +181,7 @@ final class MinecraftLaunch {
             JsonObject extra=fabric.getAsJsonObject("arguments");
             if(extra.has("game"))append(cmd,extra.getAsJsonArray("game"),vars);
         }
+        if(!startGame){progress.accept("Game files installed successfully");return null;}
         progress.accept("Starting Minecraft");
         ProcessBuilder pb=new ProcessBuilder(cmd).directory(game.toFile()).redirectErrorStream(true);
         Files.createDirectories(game.resolve("logs"));

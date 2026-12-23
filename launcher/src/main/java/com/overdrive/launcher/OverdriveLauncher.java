@@ -908,7 +908,7 @@ public final class OverdriveLauncher {
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JPanel panel=new JPanel(new GridLayout(0,1,8,8));panel.setBackground(BG);
         JButton mods=actionButton("Open mods folder"), packs=actionButton("Open resource packs folder"), shaders=actionButton("Open shader packs folder");
-        JButton duplicate=actionButton("Duplicate instance…"), importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), importBackup=actionButton("Import backup as new instance…"), installFabric=actionButton("Install Fabric"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
+        JButton duplicate=actionButton("Duplicate instance…"), importFile=actionButton("Import local content…"), importPack=actionButton("Import .mrpack modpack…"), importBackup=actionButton("Import backup as new instance…"), installFabric=actionButton("Install Fabric"), installGame=actionButton("Install / repair game files"), exportBackup=actionButton("Export instance backup…"), launch=actionButton("Launch"), delete=actionButton("Delete instance");
         duplicate.addActionListener(e->duplicateInstance(instance));
         mods.addActionListener(e->openPath(folder.resolve("mods")));
         packs.addActionListener(e->openPath(folder.resolve("resourcepacks")));
@@ -917,15 +917,40 @@ public final class OverdriveLauncher {
         importPack.addActionListener(e->importMrpack(instance));
         importBackup.addActionListener(e->importInstanceBackup());
         installFabric.addActionListener(e->installFabric(instance));
+        installGame.addActionListener(e->{((Window)SwingUtilities.getWindowAncestor(panel)).dispose();installInstanceFiles(instance);});
         exportBackup.addActionListener(e->exportInstanceBackup(instance));
         launch.addActionListener(e->{ ((Window)SwingUtilities.getWindowAncestor(panel)).dispose(); launchInstance(instance); });
         delete.addActionListener(e->{if(instance.equals("Default")){error("The Default instance cannot be deleted.");return;}
             if(JOptionPane.showConfirmDialog(frame,"Delete instance '"+instance+"' and its files?","Confirm deletion",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION){
                 try{deleteTree(folder);if(selectedInstance.equals(instance))selectedInstance="Default";openPage("Instances");}catch(IOException ex){error("Could not delete instance: "+ex.getMessage());}
             }});
-        for(JButton b:List.of(duplicate,mods,packs,shaders,importFile,importPack,importBackup,installFabric,exportBackup,launch,delete))panel.add(b);
+        for(JButton b:List.of(duplicate,mods,packs,shaders,importFile,importPack,importBackup,installFabric,installGame,exportBackup,launch,delete))panel.add(b);
         JOptionPane.showMessageDialog(frame,panel,"Manage "+instance,JOptionPane.PLAIN_MESSAGE);
     }
+    private void installInstanceFiles(String instance) {
+        Path folder=ROOT.resolve("instances").resolve(safeName(instance));
+        String version=instanceVersion(instance);
+        String javaExe=PREFS.get("javaPath","").trim();
+        int memory=PREFS.getInt("memoryGb",4);
+        JDialog dialog=new JDialog(frame,"Installing Minecraft",false);
+        JPanel panel=new JPanel(new BorderLayout(10,12));panel.setBackground(PANEL);
+        panel.setBorder(new EmptyBorder(22,24,22,24));
+        JLabel message=label("Preparing Minecraft files…",14,TEXT);
+        JProgressBar bar=new JProgressBar();bar.setIndeterminate(true);bar.setForeground(GREEN);bar.setStringPainted(true);bar.setString("Preparing…");
+        panel.add(message,BorderLayout.NORTH);panel.add(bar,BorderLayout.CENTER);
+        dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        dialog.setContentPane(panel);dialog.setSize(430,115);dialog.setLocationRelativeTo(frame);dialog.setVisible(true);
+        CompletableFuture.runAsync(()->{
+            try{
+                MinecraftLaunch.install(version,folder.resolve("minecraft").toAbsolutePath(),
+                    Path.of(PREFS.get("gameDirectory",ROOT.resolve("game").toString())).toAbsolutePath(),
+                    javaExe,memory,PREFS.get("jvmArgs",""),
+                    text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);java.util.regex.Matcher m=Pattern.compile("(\\\\d+)%").matcher(text);if(m.find()){bar.setIndeterminate(false);bar.setValue(Integer.parseInt(m.group(1)));bar.setString(text);}else bar.setString(text);}));
+                SwingUtilities.invokeLater(()->{dialog.dispose();status.setText("  Minecraft files installed for "+instance);feedback.notify("Game files installed");});
+            }catch(Exception ex){SwingUtilities.invokeLater(()->{dialog.dispose();error("Could not install Minecraft files: "+ex.getMessage());});}
+        });
+    }
+
     private void launchInstance(String instance) {
         Path folder=ROOT.resolve("instances").resolve(safeName(instance));
         JDialog dialog=new JDialog(frame,"Starting Minecraft",false);
@@ -946,7 +971,7 @@ public final class OverdriveLauncher {
                 String token=MicrosoftAuth.accessTokenForLaunch();
                 if(account==null||token==null)throw new IllegalStateException("Sign in under Accounts before launching Minecraft.");
                 Process game=MinecraftLaunch.launch(version,folder.resolve("minecraft").toAbsolutePath(),
-                    ROOT.resolve("game").toAbsolutePath(),executable,memory,PREFS.get("jvmArgs",""),account.username(),account.uuid(),token,
+                    Path.of(PREFS.get("gameDirectory",ROOT.resolve("game").toString())).toAbsolutePath(),executable,memory,PREFS.get("jvmArgs",""),account.username(),account.uuid(),token,
                     text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);java.util.regex.Matcher m=Pattern.compile("(\\d+)%").matcher(text);if(m.find()){bar.setIndeterminate(false);bar.setValue(Integer.parseInt(m.group(1)));bar.setString(text);}else{bar.setString(text);}}));
                 SwingUtilities.invokeLater(()->{
                     dialog.dispose();status.setText("  Minecraft started");feedback.notify("Minecraft started");
