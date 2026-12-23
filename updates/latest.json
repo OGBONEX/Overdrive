@@ -1,5 +1,26 @@
 {
-  "version": "0.0.0",
-  "notes": "AstraX automatic updates will be available after the first complete desktop release.",
-  "downloads": {}
+  "version": "0.1.4",
+  "notes": "Windows EXE, macOS DMG and Linux DEB installers. Unsigned preview.",
+  "downloads": {
+    "windows-x64": {
+      "downloadUrl": "https://github.com/OGBONEX/Overdrive/releases/download/v0.1.4/AstraX-0.1.4-windows-x64-update.zip",
+      "sha256": "5802f4f38ec34df322b4e67d7e2b698da29942da463a1a7be376c1fca41063ee"
+    },
+    "macos-intel-x64": {
+      "downloadUrl": "https://github.com/OGBONEX/Overdrive/releases/download/v0.1.4/AstraX-0.1.4-macos-intel-x64-update.zip",
+      "sha256": "202754b9b2a9cf20fa9b0effb27a3a092dc5638ec1d88f5bc0d9b1372d1b6f4a"
+    },
+    "macos-arm64": {
+      "downloadUrl": "https://github.com/OGBONEX/Overdrive/releases/download/v0.1.4/AstraX-0.1.4-macos-arm64-update.zip",
+      "sha256": "177f73de04253177e32692594125f2b182dadfa24645824b998c7be02487689e"
+    },
+    "linux-x64": {
+      "downloadUrl": "https://github.com/OGBONEX/Overdrive/releases/download/v0.1.4/AstraX-0.1.4-linux-x64-update.zip",
+      "sha256": "49604b0f5f078b84ee1759235c25eccdb72960aa4cc6c8e440ea7d92f8bd0c0d"
+    },
+    "linux-arm64": {
+      "downloadUrl": "https://github.com/OGBONEX/Overdrive/releases/download/v0.1.4/AstraX-0.1.4-linux-arm64-update.zip",
+      "sha256": "6e04ae7614ffcff8ccee3c9eeb7dfeed3c71974cfafbd7d40775a161287d3ccd"
+    }
+  }
 }
