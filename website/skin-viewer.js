@@ -2,7 +2,7 @@
  Source: InventivetalentDev/minecraft-assets, 1.20.4, player/wide/steve.png */
 window.OverdriveSkinViewer=class {
  constructor(canvas){
-  this.canvas=canvas;this.ctx=canvas.getContext('2d');this.yaw=-.35;this.pitch=.12;this.zoom=1;this.model='wide';this.mode='idle';this.back=false;this.cape=null;this.skin=null;this.drag=null;
+  this.canvas=canvas;this.ctx=canvas.getContext('2d');this.yaw=0;this.pitch=.12;this.zoom=1;this.model='wide';this.mode='idle';this.back=false;this.cape=null;this.skin=null;this.drag=null;
   this.defaultImage=new Image();this.defaultImage.onload=()=>{if(!this.skin)this.skin=this.defaultImage;};this.defaultImage.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAdVBMVEUAAAD///+3g2sAzMyzeV4KvLyqclkAr68ApKSbY0mUYD4ElZWPXj6QWT8FiIiBUzkAf38Denp2SzNVVVV3QjVSPYlqQDBKSkpGOqUAaGhBNZs/Pz86MYk3Nzc/KhVJJRAoKCg0JRIzJBFCHQorHg0mGgokGAjoejraAAAAAXRSTlMAQObYZgAAAtFJREFUeNrtlm132jAMhelKFWuOHdr1hYYkZcbz//+Ju5LjsXRwEujHcSNsOefc50gmEK+KYgyIEJtRq0sVw4AQwBN0DQBmudyTyl0OgDvgcz0g5iZcbuFyQAggxGFoXAO5+nKA7AFUN/m6GAB3BCM29QfU1MuN4kwyDhAIWASZgmZxye7HlEJAwC9XEhxikPvDot6jDLz+tib+qeshBC0D1FmAVpxiZFqviYjVldvQRuYB+vhxorsX4pc7Suz0VkgKCku+/5AYInp9JWIoaf0pCSTOAlJMjuvmu6s/np8PSJqaHW4KIC4BNA5+FuPh44Dv32HBTh7HX9DCX2UH9f1+X9b3xMDSfTeq3K+qyjARnQTs933/B8AO4pMAAvxsBbOABwDmKzjfgpEWPlfQtl273W47TG2L2UKVIWYyVc4NRlgrZJg2kCyOgO4I2ELWe1tVlgij5pDa1Q/A+/sG6REwGtsC8I+P3sAiA3IlWAm1G6sALE4DEI9QMUluxIXPZtQ7JPMEIG0IoYPE5I0C/AiwAmFmJ5cKi2kFCLgVJGV7YxQwtqAFERETY4CboCkAKrOHrJSNbSi5LJkyQgGII6CdAiw8Xso2xkquACMAlTYyqaBTo2CQQdZbhNEiNEMCv2diBUBTwNtbN+pNBZcyYLQiccPvCYBCmAD6HVw/xLqTdJe/DNTjYZMEHSHZZgBnAP8N6PudGHc9hBEA7Wnbep/3BSyMTPDmLVDE6qb/Ug9ZlYEqJKubbvqk2ZetvJOIiCW/5sChAMdEX6jgoSLoKxUYx4taKOeFti0v3Q1UXu2ieUBxdgBB+jpXgo7LAJ0A2iPAZjNiaQUFgKycB4rG/4OiI/DcecGJWC6Vm68AZkgrkJxhzUeDrMtagASgdqUwLd9ESABOASqdFjxE5UlABmnvap8BnDsvFL/YZwCnzwsK4ALgGcCJ8wLnTUCQTP/8Hn4DsAh5tPm8HxQAAAAASUVORK5CYII=';
   canvas.style.touchAction='none';
   canvas.addEventListener('pointerdown',e=>{this.drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
@@ -33,7 +33,7 @@ window.OverdriveSkinViewer=class {
   }
   ctx.putImageData(pixels,0,0);this.capeSource=img;this.capeMasked=out;return out;
  }
- reset(){this.yaw=-.35;this.pitch=.12;this.zoom=1;this.back=false;}
+ reset(){this.yaw=0;this.pitch=.12;this.zoom=1;this.back=false;}
  draw(t){
   const c=this.ctx,W=this.canvas.width,H=this.canvas.height;c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;
   const yaw=this.yaw+(this.back?Math.PI:0),p=this.pitch,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(p),sp=Math.sin(p),s=Math.min(W/24,H/36)*this.zoom;
