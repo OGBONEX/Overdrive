@@ -152,7 +152,7 @@ jobs:
           cd ..
           mkdir -p release-meta
           gh release download "v$VERSION" --pattern SHA256SUMS.txt --dir release-meta
-          gh release view "v$VERSION" --json tagName,body,assets > release-meta/release.json
+          gh api "repos/$GH_REPO/releases/tags/v$VERSION" > release-meta/release.json
           python3 scripts/build_update_feed.py --release release-meta/release.json --checksums release-meta/SHA256SUMS.txt --output updates/latest.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

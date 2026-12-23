@@ -49,6 +49,12 @@ final class LauncherUpdater {
                     }
                     String latest=update.get("version").getAsString();
                     if(!latest.matches("[0-9A-Za-z.+_-]{1,64}")) throw new IOException("The update feed contains an invalid version string.");
+                    String current=OverdriveLauncher.class.getPackage().getImplementationVersion();
+                    if(current==null||current.isBlank()) current="0.1.0-alpha";
+                    if(compareVersions(latest,current)<=0) {
+                        if(!automatic) JOptionPane.showMessageDialog(parent,"AstraX is up to date ("+current+").","AstraX updates",JOptionPane.INFORMATION_MESSAGE);
+                        return;
+                    }
                     JsonObject packageInfo=update;
                     String platform=platformKey();
                     if(update.has("downloads")&&update.get("downloads").isJsonObject()){
@@ -62,12 +68,6 @@ final class LauncherUpdater {
                     URI downloadUri=URI.create(packageInfo.get("downloadUrl").getAsString());
                     if(!"https".equalsIgnoreCase(downloadUri.getScheme()) || downloadUri.getHost()==null || downloadUri.getUserInfo()!=null)
                         throw new IOException("Update downloads must use a valid HTTPS URL.");
-                    String current=OverdriveLauncher.class.getPackage().getImplementationVersion();
-                    if(current==null||current.isBlank()) current="0.1.0-alpha";
-                    if(compareVersions(latest,current)<=0) {
-                        if(!automatic) JOptionPane.showMessageDialog(parent,"AstraX is up to date ("+current+").","AstraX updates",JOptionPane.INFORMATION_MESSAGE);
-                        return;
-                    }
                     String notes=update.has("notes")?update.get("notes").getAsString():"A newer version is available.";
                     int choice=JOptionPane.showConfirmDialog(parent,"AstraX "+latest+" is available.\n\n"+notes+"\n\nDownload and install now?","AstraX update",JOptionPane.YES_NO_OPTION,JOptionPane.INFORMATION_MESSAGE);
                     if(choice==JOptionPane.YES_OPTION) install(parent,latest,downloadUri.toString(),expectedHash);

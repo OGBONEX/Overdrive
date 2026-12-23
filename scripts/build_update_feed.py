@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Build the public AstraX update manifest from a completed GitHub Release."""
 import argparse
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -27,13 +26,13 @@ def read_checksums(path: Path) -> dict[str, str]:
 
 
 def build(release: dict, checksums: dict[str, str]) -> dict:
-    tag = str(release.get("tagName", ""))
+    tag = str(release.get("tag_name", ""))
     match = re.fullmatch(r"v([0-9A-Za-z.+_-]{1,64})", tag)
     if not match:
         raise ValueError(f"Unsupported AstraX release tag: {tag!r}")
     version = match.group(1)
     assets = {
-        str(asset.get("name", "")): str(asset.get("url", ""))
+        str(asset.get("name", "")): str(asset.get("browser_download_url", ""))
         for asset in release.get("assets", [])
     }
     downloads = {}
