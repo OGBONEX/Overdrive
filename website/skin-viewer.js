@@ -9,10 +9,9 @@ window.OverdriveSkinViewer=class {
   canvas.addEventListener('pointermove',e=>{if(!this.drag)return;this.yaw+=(e.clientX-this.drag[0])*.012;this.pitch=Math.max(-.8,Math.min(.8,this.pitch+(e.clientY-this.drag[1])*.008));this.drag=[e.clientX,e.clientY];});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>this.drag=null);
   canvas.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.65,Math.min(1.5,this.zoom-e.deltaY*.001));},{passive:false});
-  this.pose={lean:0,legL:0,legR:0,armL:0,armR:0,lift:0};this.lastTime=0;this.running=false;this.frame=0;
+  this.pose={lean:0,legL:0,legR:0,armL:0,armR:0,lift:0};this.lastTime=0;
+  this.frame=requestAnimationFrame(t=>this.draw(t));
  }
- start(){if(this.running)return;this.running=true;this.lastTime=0;this.frame=requestAnimationFrame(t=>this.draw(t));}
- stop(){this.running=false;if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;}
  sampleCape(){
   if(this.sample)return this.sample;
   const a=document.createElement('canvas');a.width=64;a.height=32;
@@ -87,6 +86,6 @@ window.OverdriveSkinViewer=class {
   }
   faces.sort((a,b)=>a.z-b.z);
   for(const {q,uv,tex,mirror} of faces){const [u,v,w,h]=uv;c.save();c.transform((q[1][0]-q[0][0])/w,(q[1][1]-q[0][1])/w,(q[3][0]-q[0][0])/h,(q[3][1]-q[0][1])/h,q[0][0],q[0][1]);if(mirror){c.translate(w,0);c.scale(-1,1);}c.drawImage(tex,u,v,w,h,0,0,w,h);c.restore();}
-  if(this.running)this.frame=requestAnimationFrame(n=>this.draw(n));
+  this.frame=requestAnimationFrame(n=>this.draw(n));
  }
 };
