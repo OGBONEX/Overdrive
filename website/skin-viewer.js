@@ -22,6 +22,17 @@ window.OverdriveSkinViewer=class {
   a.naturalWidth=64;this.sample=a;return a;
  }
  defaultSkin(){return this.defaultImage;}
+ capeTexture(img){
+  if(this.capeSource===img)return this.capeMasked;
+  const out=document.createElement('canvas');out.width=64;out.height=32;
+  const ctx=out.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(0,0,64,32),data=pixels.data;
+  for(let y=1;y<17;y++)for(let x=0;x<10;x++){
+   const a=(y*64+1+x)*4+3,b=(y*64+12+(9-x))*4+3;
+   const alpha=Math.min(data[a],data[b]);data[a]=alpha;data[b]=alpha;
+  }
+  ctx.putImageData(pixels,0,0);this.capeSource=img;this.capeMasked=out;return out;
+ }
  reset(){this.yaw=-.35;this.pitch=.12;this.zoom=1;this.back=false;}
  draw(t){
   const c=this.ctx,W=this.canvas.width,H=this.canvas.height;c.clearRect(0,0,W,H);c.imageSmoothingEnabled=false;
@@ -71,7 +82,7 @@ window.OverdriveSkinViewer=class {
   part(4+arm/2,2,0,arm,12,4,32,48,48,48,[4,8,0],armR,.25,upper);
   if(this.cape&&this.cape.naturalWidth){
    // The cape uses the standard 64x32 cape atlas and hinges at the shoulders.
-   cube(0,0,-3,10,16,1,0,0,this.cape,[0,8,-2.5],.12+((walk||run)?Math.abs(stride)*.22:0),0,upper);
+   cube(0,0,-3,10,16,1,0,0,this.capeTexture(this.cape),[0,8,-2.5],.12+((walk||run)?Math.abs(stride)*.22:0),0,upper);
   }
   faces.sort((a,b)=>a.z-b.z);
   for(const {q,uv,tex,mirror} of faces){const [u,v,w,h]=uv;c.save();c.transform((q[1][0]-q[0][0])/w,(q[1][1]-q[0][1])/w,(q[3][0]-q[0][0])/h,(q[3][1]-q[0][1])/h,q[0][0],q[0][1]);if(mirror){c.translate(w,0);c.scale(-1,1);}c.drawImage(tex,u,v,w,h,0,0,w,h);c.restore();}
