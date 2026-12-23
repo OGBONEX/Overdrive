@@ -748,14 +748,18 @@ public final class OverdriveLauncher {
                     String mc=value(deps,"minecraft","");
                     if(mc.isBlank()||!isMinecraft119OrNewer(mc))throw new IOException("This modpack does not specify a supported Minecraft Java version (1.19 or newer).");
                     String loader="Vanilla";
-                    if(deps.has("fabric-loader"))loader="Fabric";
-                    else if(deps.has("forge")||deps.has("neoforge")||deps.has("quilt-loader"))throw new IOException("This modpack uses Forge, NeoForge, or Quilt. AstraX currently supports automatic modpack loader setup for Fabric and Vanilla only.");
+                    String loaderVersion="";
+                    if(deps.has("fabric-loader")){loader="Fabric";loaderVersion=value(deps,"fabric-loader","");}
+                    else if(deps.has("forge")){loader="Forge";loaderVersion=value(deps,"forge","");}
+                    else if(deps.has("neoforge")){loader="NeoForge";loaderVersion=value(deps,"neoforge","");}
+                    else if(deps.has("quilt-loader")){loader="Quilt";loaderVersion=value(deps,"quilt-loader","");}
+                    final String packLoader=loader, packLoaderVersion=loaderVersion;
                     String suggested=value(manifest,"name",title)+" "+mc;
                     SwingUtilities.invokeAndWait(()->{
                         JTextField name=new JTextField(suggested,24);
                         JPanel prompt=new JPanel(new GridLayout(0,1,6,6));
                         prompt.add(new JLabel("New instance name"));prompt.add(name);
-                        prompt.add(new JLabel("Minecraft "+mc+" • "+loader+" • "+release));
+                        prompt.add(new JLabel("Minecraft "+mc+" • "+packLoader+" • "+release));
                         if(JOptionPane.showConfirmDialog(frame,prompt,"Install modpack as new instance",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
                         String instance=name.getText().trim(),safe=safeName(instance);
                         if(instance.isBlank()||safe.isBlank()||safe.equals(".")||safe.equals("..")){error("Enter a valid instance name.");return;}
@@ -764,13 +768,13 @@ public final class OverdriveLauncher {
                             if(Files.exists(root)){error("An instance with that name already exists.");return;}
                             Files.createDirectories(root.resolve("mods"));Files.createDirectories(root.resolve("resourcepacks"));
                             Files.createDirectories(root.resolve("config"));Files.createDirectories(root.resolve("shaderpacks"));
-                            JsonObject metadata=new JsonObject();metadata.addProperty("name",instance);metadata.addProperty("gameVersion",mc);metadata.addProperty("loader",loader);
+                            JsonObject metadata=new JsonObject();metadata.addProperty("name",instance);metadata.addProperty("gameVersion",mc);metadata.addProperty("loader",packLoader);metadata.addProperty("loaderVersion",packLoaderVersion);
                             Files.writeString(root.resolve("instance.json"),metadata.toString(),java.nio.charset.StandardCharsets.UTF_8);
                             selectedInstance=safe;
                             status.setText("  Importing "+title+" into new instance "+safe+"…");
                             CompletableFuture.runAsync(()->{
                                 try{
-                                    if("Fabric".equals(loader))installFabricForModpack(safe,mc);
+                                    if(!"Vanilla".equals(packLoader))installModpackLoader(safe,mc,packLoader,packLoaderVersion);
                                     importMrpackArchive(archive,root);
                                     SwingUtilities.invokeLater(()->{status.setText("  Modpack installed: "+safe);feedback.notify("Modpack installed: "+safe);openPage("Instances");});
                                 }catch(Exception ex){SwingUtilities.invokeLater(()->error("Modpack installation failed: "+ex.getMessage()));}
@@ -781,6 +785,45 @@ public final class OverdriveLauncher {
                 }catch(Exception ex){Files.deleteIfExists(archive);throw ex;}
             }catch(Exception ex){SwingUtilities.invokeLater(()->error("Modpack installation failed: "+ex.getMessage()));}
         });
+    }
+
+    private void installModpackLoader(String instance,String mcVersion,String loader,String loaderVersion) throws Exception {
+        if("Fabric".equals(loader)){installFabricForModpack(instance,mcVersion);return;}
+        if(loaderVersion==null||loaderVersion.isBlank())throw new IOException("The modpack does not specify a "+loader+" loader version.");
+        String installerUrl;
+        List<String> args=new ArrayList<>();
+        if("Forge".equals(loader)){
+            installerUrl="https://maven.minecraftforge.net/net/minecraftforge/forge/"+mcVersion+"-"+loaderVersion+"/forge-"+mcVersion+"-"+loaderVersion+"-installer.jar";
+            args.add("--installClient");
+        }else if("NeoForge".equals(loader)){
+            installerUrl="https://maven.neoforged.net/releases/net/neoforged/neoforge/"+loaderVersion+"/neoforge-"+loaderVersion+"-installer.jar";
+            args.add("--installClient");
+        }else if("Quilt".equals(loader)){
+            HttpRequest metadataRequest=HttpRequest.newBuilder(URI.create("https://meta.quiltmc.org/v3/versions/installer")).timeout(Duration.ofSeconds(20)).GET().build();
+            HttpResponse<String> metadataResponse=HTTP.send(metadataRequest,HttpResponse.BodyHandlers.ofString());
+            if(metadataResponse.statusCode()!=200)throw new IOException("Could not retrieve Quilt installer metadata.");
+            JsonArray installers=JsonParser.parseString(metadataResponse.body()).getAsJsonArray();
+            if(installers.isEmpty())throw new IOException("No Quilt installer is currently available.");
+            String installerVersion=value(installers.get(0).getAsJsonObject(),"version","");
+            installerUrl="https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-installer/"+installerVersion+"/quilt-installer-"+installerVersion+".jar";
+            args.add("install");args.add("client");args.add(mcVersion);args.add("--loader");args.add(loaderVersion);
+            args.add("--install-dir");args.add(ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft").toString());
+        }else throw new IOException("Unsupported modpack loader: "+loader);
+        Path installer=ROOT.resolve("cache").resolve("loaders").resolve(loader.toLowerCase(Locale.ROOT)+"-installer.jar");
+        Files.createDirectories(installer.getParent());
+        HttpResponse<Path> response=HTTP.send(HttpRequest.newBuilder(URI.create(installerUrl)).timeout(Duration.ofMinutes(3)).GET().build(),
+                HttpResponse.BodyHandlers.ofFile(installer));
+        if(response.statusCode()!=200)throw new IOException(loader+" installer download failed (HTTP "+response.statusCode()+").");
+        Path gameDir=ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft");
+        Files.createDirectories(gameDir);
+        if("Forge".equals(loader)||"NeoForge".equals(loader)){args.add(gameDir.toString());}
+        String javaExe=PREFS.get("javaPath","").trim();
+        if(javaExe.isBlank())javaExe="java";
+        List<String> command=new ArrayList<>();command.add(javaExe);command.add("-jar");command.add(installer.toString());command.addAll(args);
+        Path log=gameDir.resolve("logs").resolve("astrax-loader-install.log");Files.createDirectories(log.getParent());
+        Process process=new ProcessBuilder(command).directory(gameDir.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        if(!process.waitFor(5,java.util.concurrent.TimeUnit.MINUTES)){process.destroyForcibly();throw new IOException(loader+" installer timed out. See "+log);}
+        if(process.exitValue()!=0)throw new IOException(loader+" installer failed. See "+log);
     }
 
     private void installFabricForModpack(String instance,String mcVersion) throws Exception {
