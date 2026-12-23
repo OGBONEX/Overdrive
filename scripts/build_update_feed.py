@@ -60,7 +60,7 @@ def main() -> None:
     release = json.loads(args.release.read_text(encoding="utf-8"))
     manifest = build(release, read_checksums(args.checksums))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
