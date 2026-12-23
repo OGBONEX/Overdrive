@@ -128,6 +128,7 @@ public final class OverdriveLauncher {
             side.add(Box.createVerticalStrut(12));
         }
 
+        addNavGroup(side, "PLAY", List.of("Home", "Create"));
         addNavGroup(side, "BROWSE", List.of("Discover", "Modpacks", "Mods", "Resource Packs", "Shaders", "Data Packs"));
         addNavGroup(side, "LIBRARY", List.of("My Library", "Instances"));
         addNavGroup(side, "ACCOUNT", List.of("Accounts", "Player"));
@@ -249,6 +250,7 @@ public final class OverdriveLauncher {
         switch (name) {
             case "Discover", "Mods", "Modpacks", "Resource Packs", "Shaders", "Data Packs" -> buildDiscover(body, name);
             case "Instances" -> buildInstances(body);
+            case "Create" -> buildCreatePage(body);
             case "My Library" -> buildLibrary(body);
             case "Settings" -> buildSettings(body);
             case "Accounts" -> body.add(new AccountManagerPanel(), BorderLayout.CENTER);
@@ -265,6 +267,7 @@ public final class OverdriveLauncher {
         return switch (name) {
             case "Discover" -> "Explore community-made content for Minecraft.";
             case "Instances" -> "Separate game installations, versions, and mod collections.";
+            case "Create" -> "Create a Minecraft instance with the version and loader you want.";
             case "My Library" -> "Your saved projects and recently viewed content.";
             case "Settings" -> "Configure game paths, memory, and launcher preferences.";
             case "Player" -> "Manage your player profile and local skin and cape files.";
@@ -1081,14 +1084,45 @@ public final class OverdriveLauncher {
                 java.awt.image.BufferedImage.TYPE_INT_ARGB));
     }
 
+    private void buildCreatePage(JPanel body) {
+        JPanel panel = new JPanel();
+        panel.setOpaque(false);
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(new EmptyBorder(8, 4, 8, 4));
+        JLabel heading = label("Create a new instance", 20, TEXT);
+        heading.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(heading);
+        panel.add(Box.createVerticalStrut(8));
+        JLabel description = label("Choose a Minecraft version and a supported installation type.", 12, MUTED);
+        description.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(description);
+        panel.add(Box.createVerticalStrut(22));
+        JPanel card = new JPanel(new BorderLayout(14, 10));
+        card.setBackground(PANEL);
+        card.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 14), new EmptyBorder(22, 22, 22, 22)));
+        JLabel title = label("New Minecraft instance", 16, TEXT);
+        card.add(title, BorderLayout.NORTH);
+        JLabel detail = label("AstraX will create an isolated game folder for this instance.", 12, MUTED);
+        card.add(detail, BorderLayout.CENTER);
+        JButton create = actionButton("＋  Configure instance");
+        create.addActionListener(e -> createInstance());
+        card.add(create, BorderLayout.EAST);
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 104));
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(card);
+        body.add(panel, BorderLayout.CENTER);
+    }
+
     private void createInstance() {
         JTextField name = new JTextField("My instance", 18);
+        JComboBox<String> loader = new JComboBox<>(new String[]{"Vanilla", "Fabric"});
         JComboBox<String> versions = new JComboBox<>(new String[]{PREFS.get("defaultVersion", "1.20.1")});
         versions.setEditable(true);
         JLabel loading = label("Loading official Minecraft versions…", 11, MUTED);
         JButton reload = actionButton("Refresh versions");
         JPanel form = new JPanel(new GridLayout(0,1,7,7));
         form.add(new JLabel("Instance name")); form.add(name);
+        form.add(new JLabel("Mod loader")); form.add(loader);
         form.add(new JLabel("Minecraft Java version (releases and snapshots)")); form.add(versions);
         form.add(loading); form.add(reload);
         reload.addActionListener(e -> {
@@ -1112,10 +1146,14 @@ public final class OverdriveLauncher {
         try {
             Path folder=ROOT.resolve("instances").resolve(safeName(instanceName));
             Files.createDirectories(folder.resolve("mods"));Files.createDirectories(folder.resolve("resourcepacks"));Files.createDirectories(folder.resolve("config"));
-            JsonObject metadata=new JsonObject();metadata.addProperty("name",instanceName);metadata.addProperty("gameVersion",version);metadata.addProperty("loader","Fabric");
+            JsonObject metadata=new JsonObject();metadata.addProperty("name",instanceName);metadata.addProperty("gameVersion",version);String selectedLoader = String.valueOf(loader.getSelectedItem());
+            metadata.addProperty("loader", selectedLoader);
             Files.writeString(folder.resolve("instance.json"),metadata.toString());
             selectedInstance=folder.getFileName().toString();PREFS.put("defaultVersion",version);
-            status.setText("  Created "+selectedInstance+" for Minecraft "+version);feedback.notify("Instance created: "+selectedInstance);openPage("Instances");
+            status.setText("  Created "+selectedInstance+" for Minecraft "+version+" ("+selectedLoader+")");
+            feedback.notify("Instance created: "+selectedInstance);
+            openPage("Instances");
+            if ("Fabric".equals(selectedLoader)) installFabric(selectedInstance);
         } catch(IOException ex){error("Could not create instance: "+ex.getMessage());}
     }
 
