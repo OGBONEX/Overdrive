@@ -1,6 +1,6 @@
 (() => {
 const root=document.documentElement;
-try { root.dataset.theme=localStorage.getItem('overdrive-theme') || 'light'; } catch {}
+try { root.dataset.theme=localStorage.getItem('overdrive-theme') || 'dark'; } catch {}
 const toggle=document.getElementById('theme-toggle');
 function label(){if(toggle){toggle.textContent=root.dataset.theme==='dark'?'Light theme':'Dark theme';toggle.setAttribute('aria-pressed',String(root.dataset.theme==='dark'));}}
 label();

@@ -1,35 +1,211 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AstraX — Minecraft Launcher</title>
-<link rel="icon" type="image/svg+xml" href="astrax-logo.svg">
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AstraX | A better way to play Minecraft</title>
+  <meta name="description" content="Discover mods, manage Minecraft instances and customize your experience with AstraX.">
+  <meta name="theme-color" content="#0b0813">
+  <link rel="icon" type="image/svg+xml" href="/astrax-logo.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AstraX">
+  <meta property="og:title" content="AstraX | A better way to play Minecraft">
+  <meta property="og:description" content="Discover mods, manage Minecraft instances and customize your experience with AstraX.">
+  <meta property="og:url" content="https://astraxclient.pages.dev/">
+  <meta property="og:image" content="https://astraxclient.pages.dev/astrax-discord.jpg?v=3">
+  <meta property="og:image:secure_url" content="https://astraxclient.pages.dev/astrax-discord.jpg?v=3">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="600">
+  <meta property="og:image:height" content="315">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AstraX | A better way to play Minecraft">
+  <meta name="twitter:description" content="Discover mods, manage Minecraft instances and customize your experience with AstraX.">
+  <meta name="twitter:image" content="https://astraxclient.pages.dev/astrax-discord.jpg?v=3">
 
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="AstraX">
-<meta property="og:title" content="AstraX — Minecraft Launcher">
-<meta property="og:description" content="Discover mods, organize instances and customize your Minecraft experience with AstraX.">
-<meta property="og:url" content="https://astraxclient.pages.dev/">
-<meta name="theme-color" content="#8618ed">
-<meta property="og:image" content="https://astraxclient.pages.dev/astrax-discord.jpg?v=3">
-<meta property="og:image:secure_url" content="https://astraxclient.pages.dev/astrax-discord.jpg?v=3">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="600">
-<meta property="og:image:height" content="315">
-<meta property="og:image:alt" content="AstraX Minecraft Launcher">
-<meta name="twitter:title" content="AstraX — Minecraft Launcher">
-<meta name="twitter:description" content="Discover mods, organize instances and customize your Minecraft experience with AstraX.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://astraxclient.pages.dev/astrax-discord.jpg?v=3">
+  <link rel="stylesheet" href="/site.css?v=6">
+  <link rel="stylesheet" href="/site-upgrade.css?v=7">
+  <link rel="stylesheet" href="/motion.css?v=4">
+  <link rel="stylesheet" href="/extras.css?v=9">
+  <link rel="stylesheet" href="/community.css?v=5">
+  <link rel="stylesheet" href="/polish.css?v=1">
+  <link rel="stylesheet" href="/skeleton.css?v=1">
+  <link rel="stylesheet" href="/experience.css?v=1">
+  <link rel="stylesheet" href="/preferences.css?v=3">
+  <link rel="stylesheet" href="/finder.css?v=1">
+  <link rel="stylesheet" href="/astrax-design.css?v=1">
 
-<link rel="stylesheet" href="site.css?v=6"><link rel="stylesheet" href="site-upgrade.css?v=7">
-<link rel="stylesheet" href="motion.css?v=3">
-<link rel="stylesheet" href="extras.css"><script src="extras.js?v=8" defer></script><link rel="stylesheet" href="community.css?v=4"><script src="community.js?v=4" defer></script><script src="releases.js" defer></script><link rel="stylesheet" href="polish.css?v=1"><link rel="stylesheet" href="skeleton.css?v=1"><script src="skeleton.js?v=1" defer></script><link rel="stylesheet" href="experience.css?v=1"><script src="experience.js?v=1" defer></script><script src="first-launch.js" defer></script><style>.launch-steps{display:grid;gap:.7rem;margin:1rem 0}.launch-steps label{display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;border:1px solid #7775;border-radius:14px}.launch-steps input{accent-color:#8618ed}#launch-checklist progress{width:100%;accent-color:#8618ed}</style><link rel="stylesheet" href="preferences.css?v=2"><script src="site-preferences.js?v=3"></script><link rel="stylesheet" href="finder.css?v=1"><script src="quick-finder.js?v=2" defer></script><script src="site-upgrade.js?v=3" defer></script><script src="/nav-language.js?v=1" defer></script></head><body><a class="skip-link" href="#main-content">Skip to content</a><nav class="compact-nav upgraded-nav" aria-label="Main navigation"><a class="brand" href="/"><img src="astrax-logo.svg" alt="">AstraX</a><a href="/features">Features</a><a href="/docs">Docs</a><a href="/account">Account</a><a class="nav-download" href="/download">Download</a><details class="nav-more"><summary>Explore</summary><div class="nav-menu"><a href="/showcase">Showcase</a><a href="/gallery">Gallery</a><a href="/faq">FAQ &amp; help</a><a href="/changelog">Changelog</a><a href="/support">Support</a><a href="https://github.com/OGBONEX/Overdrive">GitHub</a><a href="/account?settings=1">Settings</a></div></details><details class="nav-mobile"><summary aria-label="Open navigation menu">☰ Menu</summary><div class="nav-menu"><a href="/features">Features</a><a href="/docs">Docs</a><a href="/download">Download</a><a href="/account">Account</a><a href="/showcase">Showcase</a><a href="/gallery">Gallery</a><a href="/faq">FAQ &amp; help</a><a href="/changelog">Changelog</a><a href="/support">Support</a><a href="https://github.com/OGBONEX/Overdrive">GitHub</a><a href="/account?settings=1">Settings</a></div></details></nav>
-<main id="main-content"><div class="site-tools"><label for="site-language">Navigation language</label><select id="site-language"><option value="en">English</option><option value="es">Español</option><option value="pt">Português</option></select></div><section class="hero"><div><div class="eyebrow">Minecraft Java launcher</div><h1>Your Minecraft.<br><span>Your way.</span></h1><p>Discover mods, organize instances and customize your Minecraft experience with AstraX.</p><a class="button" href="/download">Download AstraX</a></div><div class="preview"><header><img src="astrax-logo.svg" alt="">AstraX Launcher</header><div class="screen"><div class="eyebrow">Launcher preview</div><strong>Discover</strong><p>Browse projects and manage your instances.</p></div></div></section>
-<section id="quick-finder" aria-labelledby="finder-title"><div class="eyebrow">Navigation</div><h2 id="finder-title">Quick finder</h2><p>Jump to a page or your account settings.</p><div class="finder-search"><label for="finder-input">Find a page</label><input id="finder-input" type="search" placeholder="Try download, cape or support"><button type="button" hidden>Clear</button></div><p role="status" aria-live="polite"></p><div class="finder-links"><a href="/download">Download launcher</a><a href="/features">Features</a><a href="/docs">Documentation</a><a href="/showcase">Showcase</a><a href="/gallery">Gallery</a><a href="/faq">FAQ</a><a href="/changelog">Changelog</a><a href="/support">Support</a><a href="/account">Account</a><a href="/account?settings=1&amp;panel=minecraft">Minecraft skin &amp; cape</a><a href="/account?settings=1&amp;panel=appearance">Appearance settings</a><a href="/account?settings=1&amp;panel=accessibility">Accessibility settings</a></div></section>
-<section class="extra-section quick-links"><div class="eyebrow">Quick access</div><p><a class="button" href="/account?settings=1">Open account &amp; Minecraft settings</a></p><h2>Explore AstraX</h2><div class="features"><a class="card" href="/download"><h3>Download launcher</h3><p>Choose your platform and get the latest installer.</p></a><a class="card" href="/changelog"><h3>Changelog</h3><p>See release notes and recent updates.</p></a><a class="card" href="/support"><h3>Help center</h3><p>Find answers or prepare a bug report.</p></a></div></section><section class="extra-section settings-shortcuts"><div class="eyebrow">Personalize</div><h2>Make AstraX yours</h2><div class="features"><a class="card" href="/account?settings=1&amp;panel=minecraft"><h3>Minecraft profile</h3><p>Preview your skin and cape.</p></a><a class="card" href="/account?settings=1&amp;panel=appearance"><h3>Appearance</h3><p>Choose a theme and accent color.</p></a><a class="card" href="/account?settings=1&amp;panel=accessibility"><h3>Accessibility</h3><p>Adjust motion and contrast.</p></a></div></section><div class="section-label" id="features">Built for your workflow</div><section class="features" aria-label="Launcher features"><article class="card"><h2>Mod discovery</h2><p>Explore Modrinth projects from the launcher.</p></article><article class="card"><h2>Instances</h2><p>Create, import and manage your setups.</p></article><article class="card"><h2>Customization</h2><p>Configure your launcher settings.</p></article></section><section class="extra-section" aria-labelledby="get-started"><div class="eyebrow">Get started</div><h2 id="get-started">From download to your first launch</h2><div class="features"><article class="card"><div class="step">01</div><h3>Download</h3><p>Choose the installer for your operating system.</p></article><article class="card"><div class="step">02</div><h3>Install</h3><p>Open the installer and follow the setup instructions.</p></article><article class="card"><div class="step">03</div><h3>Explore</h3><p>Open AstraX to manage your Minecraft instances.</p></article></div></section>
-<section class="extra-section" id="faq"><div class="eyebrow">Help center</div><h2>Frequently asked questions</h2><label for="faq-search">Search FAQs</label><input class="faq-search" id="faq-search" type="search" placeholder="Search questions"><p id="faq-count" role="status"></p><label for="faq-sort">Sort questions</label> <select id="faq-sort"><option value="default">Recommended</option><option value="az">A to Z</option><option value="za">Z to A</option></select><details><summary>Which platforms have installers?</summary><p>Windows x64, macOS Intel and Apple Silicon, and Linux x64 and ARM64 Debian packages.</p></details><details><summary>Which Mac download should I choose?</summary><p>Choose Apple Silicon for an Apple M-series Mac, or Intel for an Intel-based Mac. Check About This Mac to see your processor.</p></details><details><summary>Where can I find releases?</summary><p>Visit the <a href="https://github.com/OGBONEX/Overdrive/releases">GitHub releases page</a> for published versions.</p></details><details><summary>How do I report a bug?</summary><p>Open an issue on <a href="https://github.com/OGBONEX/Overdrive/issues">GitHub</a> and include your operating system, launcher version and what happened.</p></details><details><summary>Where do mods come from?</summary><p>AstraX uses Modrinth for project discovery and downloads.</p></details><details><summary>Does AstraX support snapshots?</summary><p>Snapshots can be enabled in launcher settings; they are disabled by default.</p></details><details><summary>Can I use multiple Minecraft setups?</summary><p>Yes. Create separate instances to organize versions and mods.</p></details><details><summary>Can I turn off launcher updates?</summary><p>Automatic launcher updates are required.</p></details><details><summary>Where can I get help?</summary><p>Read the <a href="/docs">documentation</a> or open a <a href="https://github.com/OGBONEX/Overdrive/issues">GitHub issue</a>.</p></details><details><summary>How do I get a Minecraft skin?</summary><p>Create a 64×64 PNG in a skin editor, or download a skin you have permission to use. In Account → Settings → Minecraft, upload it, choose classic or slim arms, and save your shared profile.</p></details><details><summary>How do I upload a cape?</summary><p>Open Account → Settings → Minecraft, upload a 64×32 PNG cape and save. Use the cape preview to check it.</p></details><details><summary>Will other players see my skin and cape?</summary><p>Compatible AstraX clients can display shared cosmetics using your saved Minecraft name. Vanilla clients do not display AstraX cosmetics. Shared profiles require the website service to be configured.</p></details><details><summary>Why is my skin not showing?</summary><p>Check that you are signed in, saved your profile, and use the same Minecraft name in the launcher. Make sure your skin is a 64×64 PNG and your client supports shared cosmetics.</p></details><details><summary>Can I change or remove my skin?</summary><p>Open Minecraft settings, replace or remove the uploaded skin, then save the profile again.</p></details><details><summary>What is the difference between classic and slim arms?</summary><p>Classic skins use four-pixel-wide arms; slim skins use three-pixel-wide arms. Select the model that matches your skin.</p></details></section>
-<section class="extra-section"><div class="eyebrow">Ready to play?</div><h2>Get AstraX</h2><p>Get the newest published installer for your platform.</p><a class="button" href="/download">Choose your platform</a></section>
-<section class="extra-section" id="showcase"><div class="eyebrow">Interactive preview</div><h2>Explore the launcher</h2><div class="showcase"><div class="preview-tabs" role="group" aria-label="Preview screens"><button data-screen="discover" aria-pressed="true">Discover</button><button data-screen="instances" aria-pressed="false">Instances</button><button data-screen="settings" aria-pressed="false">Settings</button></div><div class="demo-window"><div class="eyebrow">Illustrative launcher preview</div><h3 id="demo-title">Discover</h3><p id="demo-text">Browse Modrinth projects from the launcher.</p></div></div></section>
-<section class="extra-section"><div class="eyebrow">Release hub</div><h2>Latest release</h2><p id="release-status" role="status">Checking GitHub releases...</p><p id="release-stats"></p><div class="stat-tile"><strong id="total-downloads">Loading…</strong>Total release asset downloads</div><div id="release-notes"></div><a class="button" href="/changelog">Release notes and changelog</a></section>
-<section class="extra-section" id="gallery"><div class="eyebrow">Gallery</div><h2>AstraX artwork</h2><p>AstraX visual identity, launcher-inspired details and a world built around the violet X.</p><button class="gallery-open" type="button" aria-label="Enlarge AstraX artwork"><img src="astrax-gallery-art.svg" alt="AstraX violet world and launcher artwork" loading="lazy"></button><dialog id="gallery-dialog"><button type="button" id="gallery-close">Close</button><img src="astrax-gallery-art.svg" alt="AstraX violet world and launcher artwork enlarged"></dialog></section>
-<section class="extra-section" id="status"><div class="eyebrow">Service health</div><h2>GitHub release status</h2><p id="health-status" role="status">Checking release API...</p><button type="button" id="refresh-status">Refresh status</button><p>This checks access to GitHub releases, not Minecraft server uptime.</p></section>
-<section class="extra-section" id="launch-checklist"><div class="eyebrow">Getting started</div><h2>First launch checklist</h2><p>Track your setup progress on this browser.</p><progress max="4" value="0" aria-label="Setup progress"></progress><p role="status">0 of 4 steps completed</p><div class="launch-steps"><label><input type="checkbox"> Choose your platform</label><label><input type="checkbox"> Download the latest installer</label><label><input type="checkbox"> Install and open AstraX</label><label><input type="checkbox"> Create your first instance</label></div><button type="button">Reset checklist</button><noscript>Enable JavaScript to save your progress.</noscript></section>
-</main><footer>AstraX · Minecraft Java Edition launcher · <a href="https://github.com/OGBONEX/Overdrive">GitHub</a></footer><footer class="site-footer"><a class="footer-brand" href="/">AstraX</a><div class="footer-links"><a href="/download">Download</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/support">Support</a><a href="/changelog">Changelog</a><a href="https://github.com/OGBONEX/Overdrive">GitHub</a></div><span>Minecraft Java Edition launcher</span></footer></body></html>
+  <script src="/extras.js?v=9" defer></script>
+  <script src="/community.js?v=5" defer></script>
+  <script src="/releases.js?v=2" defer></script>
+  <script src="/skeleton.js?v=1" defer></script>
+  <script src="/experience.js?v=1" defer></script>
+  <script src="/first-launch.js?v=1" defer></script>
+  <script src="/site-preferences.js?v=4"></script>
+  <script src="/quick-finder.js?v=2" defer></script>
+  <script src="/site-upgrade.js?v=4" defer></script>
+  <script src="/nav-language.js?v=2" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <nav class="compact-nav upgraded-nav" aria-label="Main navigation">
+    <a class="brand" href="/"><img src="/astrax-logo.svg" alt="">AstraX</a>
+    <a href="/features">Features</a>
+    <a href="/docs">Docs</a>
+    <a href="/account">Skin Studio</a>
+    <a class="nav-download" href="/download">Download</a>
+    <details class="nav-more">
+      <summary>Explore</summary>
+      <div class="nav-menu">
+        <a href="/showcase">Showcase</a><a href="/gallery">Gallery</a>
+        <a href="/faq">FAQ &amp; help</a><a href="/changelog">Changelog</a>
+        <a href="/support">Support</a><a href="https://github.com/OGBONEX/Overdrive">GitHub</a>
+      </div>
+    </details>
+    <details class="nav-mobile">
+      <summary aria-label="Open navigation menu">☰ Menu</summary>
+      <div class="nav-menu">
+        <a href="/features">Features</a><a href="/docs">Docs</a><a href="/download">Download</a>
+        <a href="/account">Skin Studio</a><a href="/showcase">Showcase</a><a href="/gallery">Gallery</a>
+        <a href="/faq">FAQ &amp; help</a><a href="/changelog">Changelog</a>
+        <a href="/support">Support</a><a href="https://github.com/OGBONEX/Overdrive">GitHub</a>
+      </div>
+    </details>
+    <label class="nav-language"><span>Language</span><select id="site-language" aria-label="Navigation language">
+      <option value="en">English</option><option value="es">Español</option><option value="pt">Português</option>
+    </select></label>
+  </nav>
+
+  <main id="main-content" class="home-page">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">A launcher built around your playstyle</div>
+        <h1>Your Minecraft.<br><span>Reimagined.</span></h1>
+        <p>Find the projects you love, keep every setup organised and make your Minecraft experience feel like yours. Meet AstraX.</p>
+        <div class="hero-actions">
+          <a class="button" href="/download">Get AstraX <span aria-hidden="true">↗</span></a>
+          <a class="hero-secondary" href="/features">Explore features <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-note"><span class="status-dot"></span> Built for Minecraft: Java Edition</div>
+      </div>
+      <div class="preview" aria-label="Illustrative AstraX launcher interface">
+        <header><img src="/astrax-logo.svg" alt=""> <span>AstraX</span><span class="mock-window-dots" aria-hidden="true">● ● ●</span></header>
+        <div class="screen">
+          <aside class="mock-sidebar" aria-hidden="true">
+            <span class="active">✦ Discover</span><span>▦ Instances</span><span>◈ Library</span><span>⚙ Settings</span>
+          </aside>
+          <div class="mock-main">
+            <div class="mock-kicker">Your next adventure</div>
+            <strong>Discover</strong>
+            <p>Explore projects and build your perfect setup.</p>
+            <div class="mock-projects" aria-hidden="true">
+              <span><b>Sodium</b><small>Performance</small></span>
+              <span><b>Lithium</b><small>Optimisation</small></span>
+              <span><b>Mod Menu</b><small>Utility</small></span>
+              <span><b>Iris Shaders</b><small>Visuals</small></span>
+            </div>
+          </div>
+        </div>
+        <div class="mock-caption"><span>PRODUCT PREVIEW</span><span>ASTRAX / 01</span></div>
+      </div>
+    </section>
+
+    <div class="value-strip" aria-label="AstraX highlights">
+      <div><b>MOD DISCOVERY</b><span>Explore Modrinth projects</span></div>
+      <div><b>INSTANCE CONTROL</b><span>Keep separate setups organised</span></div>
+      <div><b>YOUR IDENTITY</b><span>Customize your player look</span></div>
+    </div>
+
+    <section id="features" class="content-section">
+      <div class="section-heading">
+        <div><div class="eyebrow">Made to fit your flow</div><h2>Everything in its place.</h2></div>
+        <a class="subtle-link" href="/features">All features <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="features">
+        <article class="card"><div class="card-index">01 / DISCOVER</div><h3>Find your next favourite.</h3><p>Explore mods and other Minecraft projects from Modrinth, all from your launcher.</p></article>
+        <article class="card"><div class="card-index">02 / ORGANISE</div><h3>One world. Many setups.</h3><p>Create, import, duplicate and manage separate instances without mixing your installs.</p></article>
+        <article class="card"><div class="card-index">03 / PERSONALISE</div><h3>Make it feel like yours.</h3><p>Shape your launcher preferences, keep your player look close and make the details count.</p></article>
+      </div>
+    </section>
+
+    <section class="feature-band">
+      <div>
+        <div class="eyebrow">Player customization</div>
+        <h2>Your skin deserves a proper close-up.</h2>
+        <p>Build your look in the AstraX Skin Studio. Upload a skin, add a cape and inspect your character in a smooth interactive 3D preview.</p>
+        <a class="button" href="/account">Open Skin Studio <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="studio-mini" aria-hidden="true"><div class="studio-mini-glow"></div><div class="studio-mini-avatar"><span class="avatar-head"></span><span class="avatar-body"></span><span class="avatar-arm left"></span><span class="avatar-arm right"></span><span class="avatar-leg left"></span><span class="avatar-leg right"></span></div><div class="studio-mini-label">LIVE 3D PREVIEW <span>✦</span></div></div>
+    </section>
+
+    <section id="showcase" class="content-section">
+      <div class="section-heading"><div><div class="eyebrow">A closer look</div><h2>See the AstraX flow.</h2></div></div>
+      <div class="showcase">
+        <div class="preview-tabs" role="group" aria-label="Preview screens">
+          <button data-screen="discover" aria-pressed="true">Discover</button>
+          <button data-screen="instances" aria-pressed="false">Instances</button>
+          <button data-screen="settings" aria-pressed="false">Settings</button>
+        </div>
+        <div class="demo-window">
+          <div class="demo-window-top"><span></span><span></span><span></span><b>ASTRAX / INTERFACE PREVIEW</b></div>
+          <div class="demo-content"><div class="demo-symbol" aria-hidden="true">✦</div><div class="eyebrow">Illustrative launcher preview</div><h3 id="demo-title">Discover</h3><p id="demo-text">Browse Modrinth projects from the launcher.</p></div>
+          <div class="demo-window-foot"><span>DESIGNED FOR YOUR SETUP</span><span>01 — 03</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quick-finder" class="content-section quick-finder-section" aria-labelledby="finder-title">
+      <div class="eyebrow">Find your way</div><h2 id="finder-title">Where to next?</h2>
+      <p>Jump straight to the page or tool you need.</p>
+      <div class="finder-search"><label for="finder-input">Search AstraX</label><input id="finder-input" type="search" placeholder="Try “download”, “skin” or “support”"><button type="button" hidden>Clear</button></div>
+      <p role="status" aria-live="polite"></p>
+      <div class="finder-links">
+        <a href="/download">Download launcher</a><a href="/features">Features</a><a href="/docs">Documentation</a>
+        <a href="/showcase">Showcase</a><a href="/gallery">Gallery</a><a href="/faq">FAQ</a>
+        <a href="/changelog">Changelog</a><a href="/support">Support</a><a href="/account">Skin Studio</a>
+      </div>
+    </section>
+
+    <section id="faq" class="content-section">
+      <div class="section-heading"><div><div class="eyebrow">A little help</div><h2>Good questions. Clear answers.</h2></div><a class="subtle-link" href="/faq">Visit help centre ↗</a></div>
+      <div class="faq-tools"><label for="faq-search">Search questions</label><input class="faq-search" id="faq-search" type="search" placeholder="What do you need to know?"><label for="faq-sort">Sort</label><select id="faq-sort"><option value="default">Recommended</option><option value="az">A to Z</option><option value="za">Z to A</option></select></div>
+      <p id="faq-count" role="status" aria-live="polite"></p>
+      <details><summary>Which platforms can I download AstraX for?</summary><p>Published installers are offered for Windows x64, macOS Intel and Apple Silicon, and Linux x64 and ARM64 Debian packages when those assets are available. Check the <a href="/download">download page</a> for current availability.</p></details>
+      <details><summary>Where do mods and projects come from?</summary><p>AstraX uses Modrinth for project discovery and downloads.</p></details>
+      <details><summary>Can I keep multiple Minecraft setups?</summary><p>Yes. Create separate instances to organise different versions, mods and configurations.</p></details>
+      <details><summary>Can I customize my Minecraft skin and cape?</summary><p>Yes. Open the <a href="/account">Skin Studio</a> to upload a 64×64 skin and a 64×32 cape, then preview your player in 3D.</p></details>
+      <details><summary>Will other players see AstraX cosmetics?</summary><p>Compatible AstraX clients can display shared cosmetics using the saved player name. Vanilla clients do not display AstraX cosmetics. Shared profiles are public and names are not verified as Minecraft account ownership.</p></details>
+      <details><summary>How do I report a bug?</summary><p>Visit <a href="/support">Support</a> to send a report or open an issue on <a href="https://github.com/OGBONEX/Overdrive/issues">GitHub</a>. Include your operating system, launcher version and steps to reproduce.</p></details>
+    </section>
+
+    <section class="closing-cta">
+      <div class="eyebrow">Ready when you are</div><h2>Make your next session an AstraX session.</h2><p>Choose your platform and get started.</p><a class="button" href="/download">Download AstraX <span aria-hidden="true">↗</span></a>
+    </section>
+
+    <section id="launch-checklist" class="extra-section">
+      <div class="eyebrow">First launch</div><h2>Your setup, one step at a time.</h2><p>Keep track of your first steps on this browser.</p>
+      <progress max="4" value="0" aria-label="Setup progress"></progress><p role="status">0 of 4 steps completed</p>
+      <div class="launch-steps"><label><input type="checkbox"> Choose your platform</label><label><input type="checkbox"> Download the latest installer</label><label><input type="checkbox"> Install and open AstraX</label><label><input type="checkbox"> Create your first instance</label></div>
+      <button type="button">Reset checklist</button>
+    </section>
+
+    <section id="release-hub" class="extra-section">
+      <div class="eyebrow">Release hub</div><h2>What’s new with AstraX.</h2><p id="release-status" role="status">Checking GitHub releases…</p>
+      <p id="release-stats"></p><div class="stat-tile"><strong id="total-downloads">Loading…</strong><span>Total release asset downloads</span></div>
+      <div id="release-notes"></div><a class="button" href="/changelog">Explore the changelog ↗</a>
+    </section>
+
+    <section id="status" class="extra-section status-section">
+      <div><div class="eyebrow">Service check</div><h2>Release service status.</h2><p id="health-status" role="status">Checking release API…</p></div>
+      <button type="button" id="refresh-status" class="button-secondary">Refresh status</button>
+      <p class="status-caption">This checks access to GitHub releases, not Minecraft server uptime.</p>
+    </section>
+
+    <section id="gallery" class="extra-section">
+      <div class="eyebrow">The AstraX universe</div><h2>Built around the violet X.</h2><p>A look at the visual world behind the launcher.</p>
+      <button class="gallery-open" type="button" aria-label="Enlarge AstraX artwork"><img src="/astrax-gallery-art.svg" alt="AstraX violet world and launcher artwork" loading="lazy"></button>
+      <dialog id="gallery-dialog"><button type="button" id="gallery-close">Close</button><img src="/astrax-gallery-art.svg" alt="AstraX violet world and launcher artwork enlarged"></dialog>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="footer-brand" href="/">AstraX</a><div class="footer-links"><a href="/features">Features</a><a href="/download">Download</a><a href="/docs">Docs</a><a href="/faq">FAQ</a><a href="/support">Support</a><a href="/changelog">Changelog</a><a href="https://github.com/OGBONEX/Overdrive">GitHub</a></div><span>Minecraft Java Edition launcher</span></footer>
+</body>
+</html>
