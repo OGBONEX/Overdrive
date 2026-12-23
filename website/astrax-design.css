@@ -35,7 +35,7 @@ h1,h2,h3,h4{color:var(--ink);line-height:1.12;letter-spacing:-.045em}
 nav.upgraded-nav,body:not(.skin-studio-page) nav.compact-nav{
  width:min(var(--page-width),calc(100% - 40px));min-height:68px;margin:16px auto 0;padding:10px 14px;
  display:flex;align-items:center;gap:clamp(10px,1.4vw,22px);flex-wrap:nowrap;
- border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--surface) 82%,transparent);
+ border:1px solid var(--line);border-radius:18px;background:var(--surface);
  box-shadow:0 12px 42px #0002,inset 0 1px 0 #ffffff0a;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
 }
 .upgraded-nav .brand{display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--ink);font-size:19px;font-weight:850;letter-spacing:-.055em;white-space:nowrap}
@@ -80,7 +80,7 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 }
 .features,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .card,.release-entry,.stat-tile,.showcase,.demo-window,.account-card,.security-card{
- border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(150deg,color-mix(in srgb,var(--surface) 97%,#a36aff 3%),var(--surface));
+ border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(150deg,var(--surface-2),var(--surface));
  box-shadow:0 16px 45px #00000020,inset 0 1px 0 #ffffff09;
 }
 .card{position:relative;min-width:0;min-height:164px;padding:25px;overflow:hidden;transition:transform .22s var(--ease),border-color .22s ease,box-shadow .22s ease}
@@ -91,7 +91,7 @@ button:disabled{opacity:.55;cursor:wait;transform:none}
 .card p{margin:0;font-size:13px;line-height:1.75}
 .card .step{margin-bottom:16px;color:var(--accent);font-size:13px;font-weight:850;letter-spacing:.15em}
 .section-label{margin:48px 0 16px;color:var(--accent);font-size:11px;font-weight:850;letter-spacing:.17em;text-transform:uppercase}
-#quick-finder{padding:clamp(22px,4vw,34px);border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--surface-2) 70%,transparent));box-shadow:0 20px 60px #0002}
+#quick-finder{padding:clamp(22px,4vw,34px);border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg,var(--surface),var(--surface-2));box-shadow:0 20px 60px #0002}
 #quick-finder h2{margin:10px 0 8px;font-size:clamp(28px,4vw,42px);font-weight:850;letter-spacing:-.06em}
 .finder-search{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:20px 0 12px}
 .finder-search label{width:100%;font-size:12px;font-weight:750;color:var(--muted)}
@@ -141,7 +141,7 @@ input:focus,select:focus,textarea:focus{border-color:#aa7bff;box-shadow:0 0 0 3p
 #faq-search{width:min(100%,440px)}
 #faq-sort{min-height:44px;min-width:170px}
 #faq details{margin:9px 0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--surface);transition:border-color .2s,background .2s}
-#faq details:hover,#faq details[open]{border-color:#a77be566;background:color-mix(in srgb,var(--surface) 90%,#a16aff 10%)}
+#faq details:hover,#faq details[open]{border-color:#a77be566;background:var(--surface-2)}
 #faq summary{position:relative;list-style:none;cursor:pointer;padding:17px 52px 17px 19px;color:var(--ink);font-size:13px;font-weight:750}
 #faq summary::-webkit-details-marker{display:none}
 #faq summary:after{content:"+";position:absolute;top:50%;right:20px;transform:translateY(-50%);color:var(--accent);font-size:21px;font-weight:500}
@@ -285,3 +285,11 @@ body.page-loading:before{background:linear-gradient(90deg,#8b50ec,#c2a0ff)}
  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
  .preview,.preview:hover,.card:hover{transform:none}
 }
+
+/* Search inputs stay within the chosen theme, including older preference rules. */
+input[type=search],input.faq-search{
+ color-scheme:dark!important;background:var(--surface-2)!important;color:var(--ink)!important;
+ caret-color:var(--accent)!important;border:1px solid var(--line-strong)!important;
+}
+input[type=search]::placeholder,input.faq-search::placeholder{color:var(--muted)!important;opacity:.8}
+:root[data-theme=light] input[type=search],:root[data-theme=light] input.faq-search{color-scheme:light!important}
