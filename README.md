@@ -52,7 +52,7 @@ The repository includes an optional `paper-plugin/` companion for servers that w
 
 ## Launcher updates
 
-The launcher checks the configured AstraX service's `/v1/launcher/latest` endpoint. Configure `OVERDRIVE_LAUNCHER_VERSION`, `OVERDRIVE_LAUNCHER_NOTES`, and `OVERDRIVE_LAUNCHER_DOWNLOADS` on the backend. The latter is a JSON object mapping platform keys (`windows-x64`, `macos-intel-x64`, `macos-arm64`, `linux-x64`, `linux-arm64`) to HTTPS `downloadUrl` and SHA-256 values for the matching `*-update.zip` app-image artifacts. The legacy single-package variables `OVERDRIVE_LAUNCHER_URL` and `OVERDRIVE_LAUNCHER_SHA256` remain supported. The launcher verifies the download before staging a restart update. Automatic updating requires the packaged distribution and a deployed update feed; it does not work when running from an IDE.
+AstraX updates use a free, public JSON manifest stored in this repository at `updates/latest.json`, with packages hosted as GitHub Release assets. The desktop release workflow creates the manifest automatically after publishing all platform packages and their SHA-256 checksums. The launcher verifies each downloaded ZIP before staging a restart update. No Render service, paid hosting, database, or persistent disk is needed for updates. For testing, the feed URL can be overridden with `ASTRAX_UPDATE_FEED_URL` or `-Dastrax.update.feed.url=...`. Automatic updating requires the packaged distribution and does not replace an IDE run.
 
 
 ## Discord Rich Presence
@@ -68,6 +68,6 @@ You can still override the application ID using `OVERDRIVE_DISCORD_APP_ID` or `-
 After building the launcher, open Discover and search for Sodium. Verify that the official green-and-white project icon appears. Repeat in Mods, Modpacks, Resource Packs, Data Packs, and Shaders. Check that missing icons show a fallback and that search remains responsive while icons load.
 
 
-## Microsoft sign-in and service deployment
+## Microsoft sign-in and optional player service
 
-Configure the Microsoft public-client application using [the setup guide](docs/MICROSOFT_AUTH_SETUP.md). AstraX uses device-code sign-in and requires an application client ID that you control; it does not use a client secret. The optional account/player service and automatic update feed can be deployed using the [Render Blueprint](render.yaml). See [backend deployment instructions](backend/DEPLOYMENT.md). Review hosting plan and persistent-disk costs before deploying.
+Configure the Microsoft public-client application using [the setup guide](docs/MICROSOFT_AUTH_SETUP.md). AstraX uses device-code sign-in and requires an application client ID that you control; it does not use a client secret. The automatic update feed is hosted free through GitHub Releases and this repository's raw JSON file. The separate optional OverDrive player-account service is not required for Minecraft launching or launcher updates; it needs its own HTTPS hosting and persistent storage if you choose to use those account features.

@@ -131,11 +131,14 @@ jobs:
     needs: [version, build]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           path: release
           merge-multiple: true
-      - name: Publish release
+      - name: Publish release and checksum manifest
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -146,3 +149,13 @@ jobs:
           cd release
           sha256sum AstraX-* > SHA256SUMS.txt
           gh release create "v$VERSION" ./* --target "$GITHUB_SHA" --title "AstraX $VERSION" --notes "Windows EXE, macOS DMG and Linux DEB installers. Unsigned preview." --prerelease
+          cd ..
+          mkdir -p release-meta
+          gh release download "v$VERSION" --pattern SHA256SUMS.txt --dir release-meta
+          gh release view "v$VERSION" --json tagName,body,assets > release-meta/release.json
+          python3 scripts/build_update_feed.py --release release-meta/release.json --checksums release-meta/SHA256SUMS.txt --output updates/latest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates/latest.json
+          git commit -m "Publish AstraX $VERSION update feed"
+          git push origin HEAD:main

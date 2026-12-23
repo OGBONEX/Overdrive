@@ -22,7 +22,7 @@ API docs: `http://127.0.0.1:8080/docs`.
 - `DELETE /v1/me/skin`, `DELETE /v1/me/cape` remove PNG
 - `POST /v1/server-tickets` issue a one-use 60-second identity ticket (OverDrive account session required)
 - `POST /v1/server-tickets/consume` consume a ticket once from the optional Paper companion plugin
-- `GET /v1/launcher/latest` public launcher update manifest (configured through environment variables)
+- `GET /v1/launcher/latest` optional legacy launcher update manifest (not used by the public AstraX updater)
 - `GET /v1/players/{uuid}` public player profile
 - `GET /v1/players/{uuid}/skin`, `/cape` public images
 
@@ -54,4 +54,4 @@ Set `OVERDRIVE_LAUNCHER_VERSION` and optionally `OVERDRIVE_LAUNCHER_NOTES`. For 
 Each URL must be HTTPS and each digest must be the exact SHA-256 of that platform's `*-update.zip` app-image package. The launcher selects the matching platform automatically. For a single-package feed, the legacy `OVERDRIVE_LAUNCHER_URL` and `OVERDRIVE_LAUNCHER_SHA256` variables are still accepted. The backend returns HTTP 503 until a version and at least one valid package are configured.
 
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for the Render Blueprint and automatic GitHub Release update feed. Once a complete desktop release with platform update ZIPs and SHA256SUMS.txt is published, the feed discovers its verified packages automatically; environment-variable overrides remain available.
+The AstraX launcher update feed is independent of this service and is published for free through GitHub Releases plus `updates/latest.json` in the main repository. This backend remains optional for player-account, skin/cape, and Paper identity features.

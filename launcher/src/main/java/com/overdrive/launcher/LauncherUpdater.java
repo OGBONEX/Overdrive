@@ -25,14 +25,16 @@ final class LauncherUpdater {
             String failure;
             @Override protected JsonObject doInBackground() {
                 try {
-                    String base=OverDriveApi.baseUrlValue();
-                    if(!base.startsWith("https://")&&!base.equals("http://127.0.0.1:8080")&&!base.equals("http://localhost:8080"))
-                        throw new IOException("Configure an HTTPS AstraX service URL first.");
-                    HttpRequest req=HttpRequest.newBuilder(URI.create(base+"/v1/launcher/latest"))
-                            .timeout(Duration.ofSeconds(15)).header("Accept","application/json").GET().build();
+                    String feedUrl=System.getProperty("astrax.update.feed.url",
+                            System.getenv().getOrDefault("ASTRAX_UPDATE_FEED_URL",
+                                    "https://raw.githubusercontent.com/OGBONEX/Overdrive/main/updates/latest.json"));
+                    URI feedUri=URI.create(feedUrl);
+                    if(!"https".equalsIgnoreCase(feedUri.getScheme())||feedUri.getHost()==null||feedUri.getUserInfo()!=null)
+                        throw new IOException("The AstraX update feed must use a valid HTTPS URL.");
+                    HttpRequest req=HttpRequest.newBuilder(feedUri)
+                            .timeout(Duration.ofSeconds(20)).header("Accept","application/json").GET().build();
                     HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
-                    if(res.statusCode()==404||res.statusCode()==503) throw new IOException("The update feed is not configured on the AstraX service yet.");
-                    if(res.statusCode()!=200) throw new IOException("Update check failed (HTTP "+res.statusCode()+").");
+                    if(res.statusCode()!=200) throw new IOException("Update feed request failed (HTTP "+res.statusCode()+").");
                     JsonObject obj=JsonParser.parseString(res.body()).getAsJsonObject();
                     if(!obj.has("version")) throw new IOException("The update feed is incomplete.");
                     return obj;
