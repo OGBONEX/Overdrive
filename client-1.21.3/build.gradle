@@ -13,6 +13,8 @@ dependencies {
 def sharedClientSources = layout.buildDirectory.dir('generated/sharedClientSources')
 tasks.register('copySharedClientSources', Sync) {
     from(rootProject.file('client/src/main/java')) {
+        // Prefer version-specific overrides and avoid compiling/packaging the same FQCN twice.
+        exclude { details -> project.file("src/main/java/${details.path}").exists() }
         exclude 'com/overdrive/client/OverdriveClient.java'
         exclude 'com/overdrive/client/gui/OverdriveTitleScreen.java'
         exclude 'com/overdrive/client/gui/OverdriveAccountScreen.java'
