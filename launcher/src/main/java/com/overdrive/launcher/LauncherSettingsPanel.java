@@ -57,7 +57,7 @@ final class LauncherSettingsPanel extends JPanel {
         tabs.addTab("Java", scroll(form(
                 row("Java executable", withBrowse(javaPath, true)),
                 row("Additional JVM arguments", customArgs),
-                note("Leave Java executable blank to use the Java runtime selected by the launcher.")
+                note("Leave Java executable blank and AstraX will automatically download and manage the exact Temurin Java runtime required by each Minecraft version. A custom executable is checked before launch.")
         )));
         tabs.addTab("Accounts", scroll(form(
                 note("Minecraft sign-in is available from the Accounts page. Set the Microsoft application client ID there, then use the official device-code flow."),

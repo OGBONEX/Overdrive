@@ -76,6 +76,8 @@ final class MinecraftLaunch {
         for(JsonElement e:json(MANIFEST).getAsJsonArray("versions")){JsonObject o=e.getAsJsonObject();if(version.equals(str(o,"id",""))){entry=o;break;}}
         if(entry==null)throw new IOException("Official version not found: "+version);
         JsonObject meta=json(entry.get("url").getAsString());
+        int requiredJava=meta.has("javaVersion")?meta.getAsJsonObject("javaVersion").get("majorVersion").getAsInt():8;
+        String javaExe=javaPath==null||javaPath.isBlank()?JavaRuntimeManager.ensure(requiredJava,cache.resolve("runtimes"),progress):JavaRuntimeManager.validate(javaPath,requiredJava);
         JsonObject fabric=null;
         Path profiles=game.resolve("versions");
         if(Files.isDirectory(profiles))try(var dirs=Files.list(profiles)){
@@ -110,7 +112,7 @@ final class MinecraftLaunch {
                 JsonObject classifiers=downloads.getAsJsonObject("classifiers");
                 if(!classifier.isEmpty()&&classifiers.has(classifier)){
                     JsonObject a=classifiers.getAsJsonObject(classifier);Path file=safe(libraries,a.get("path").getAsString());
-                    download(file,a.get("url").getAsString(),str(a,"sha1",""));
+                    download(file,a.get("url").getAsString(),str(a,"sha1",""),progress);
                     try(ZipInputStream zip=new ZipInputStream(Files.newInputStream(file))){
                         ZipEntry z;while((z=zip.getNextEntry())!=null){if(z.isDirectory()||z.getName().startsWith("META-INF/"))continue;
                             Path out=safe(natives,z.getName());Files.createDirectories(out.getParent());Files.copy(zip,out,StandardCopyOption.REPLACE_EXISTING);
@@ -156,7 +158,7 @@ final class MinecraftLaunch {
         vars.put("launcher_name","OverDrive");vars.put("launcher_version","0.1.0");
         vars.put("classpath",String.join(File.pathSeparator,cp));vars.put("classpath_separator",File.pathSeparator);
         vars.put("library_directory",libraries.toAbsolutePath().toString());vars.put("clientid","");vars.put("auth_xuid","");
-        List<String> cmd=new ArrayList<>();cmd.add(javaPath);cmd.add("-Xmx"+Math.max(2,memory)+"G");
+        List<String> cmd=new ArrayList<>();cmd.add(javaExe);cmd.add("-Xmx"+Math.max(2,memory)+"G");
         if(!meta.has("arguments"))throw new IOException("This version uses unsupported legacy arguments.");
         JsonObject args=meta.getAsJsonObject("arguments");
         append(cmd,args.getAsJsonArray("jvm"),vars);
