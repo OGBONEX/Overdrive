@@ -336,7 +336,7 @@ public final class OverdriveLauncher {
                 for (var entry : entries) {
                     JsonObject version = entry.getAsJsonObject();
                     String id = value(version, "id", "");
-                    if ("release".equals(value(version, "type", "")) && isMinecraft120OrNewer(id)) versions.add(id);
+                    if ("release".equals(value(version, "type", "")) && isMinecraft119OrNewer(id)) versions.add(id);
                 }
                 SwingUtilities.invokeLater(() -> {
                     if (gameVersionFilter != targetFilter) return;
@@ -354,7 +354,7 @@ public final class OverdriveLauncher {
         });
     }
 
-    private static boolean isMinecraft120OrNewer(String version) {
+    private static boolean isMinecraft119OrNewer(String version) {
         java.util.regex.Matcher matcher = Pattern.compile("^(\\d+)\\.(\\d+)").matcher(version);
         if (!matcher.find()) return false;
         try {
@@ -908,7 +908,7 @@ public final class OverdriveLauncher {
         String mcVersion = instanceVersion(instance);
         int choose = JOptionPane.showConfirmDialog(frame, "Install Fabric for Minecraft " + mcVersion + "?", "Fabric installation", JOptionPane.OK_CANCEL_OPTION);
         if (choose != JOptionPane.OK_OPTION) return;
-        if (mcVersion == null || !mcVersion.matches("^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?(?:[-+][A-Za-z0-9._-]+)?$") || !isMinecraft120OrNewer(mcVersion)) { error("AstraX supports Fabric installation for Minecraft 1.20 and newer releases. Check the selected version."); return; }
+        if (mcVersion == null || !mcVersion.matches("^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?(?:[-+][A-Za-z0-9._-]+)?$") || !isMinecraft119OrNewer(mcVersion)) { error("AstraX supports Fabric installation for Minecraft 1.19 and newer releases. Check the selected version."); return; }
         String loaderVersion = JOptionPane.showInputDialog(frame, "Fabric Loader version (blank = latest):", "");
         if (loaderVersion == null) return;
         Path gameDir = ROOT.resolve("instances").resolve(safeName(instance)).resolve("minecraft");
@@ -1123,7 +1123,7 @@ public final class OverdriveLauncher {
         JPanel form = new JPanel(new GridLayout(0,1,7,7));
         form.add(new JLabel("Instance name")); form.add(name);
         form.add(new JLabel("Mod loader")); form.add(loader);
-        form.add(new JLabel("Minecraft Java version (releases and snapshots)")); form.add(versions);
+        form.add(new JLabel("Minecraft Java version (official releases)")); form.add(versions);
         form.add(loading); form.add(reload);
         reload.addActionListener(e -> {
             reload.setEnabled(false); loading.setText("Loading version manifest…");
@@ -1133,8 +1133,8 @@ public final class OverdriveLauncher {
                     HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
                     if(res.statusCode()!=200)throw new IOException("Mojang version manifest returned HTTP "+res.statusCode());
                     JsonArray list=JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonArray("versions");
-                    List<String> ids=new ArrayList<>();for(var item:list){JsonObject entry=item.getAsJsonObject();String id=value(entry,"id","");if("release".equals(value(entry,"type",""))&&isMinecraft120OrNewer(id))ids.add(id);}
-                    SwingUtilities.invokeLater(()->{Object current=versions.getSelectedItem();versions.removeAllItems();for(String id:ids)versions.addItem(id);if(current!=null)versions.setSelectedItem(current);loading.setText("Loaded "+ids.size()+" official versions, including snapshots.");reload.setEnabled(true);});
+                    List<String> ids=new ArrayList<>();for(var item:list){JsonObject entry=item.getAsJsonObject();String id=value(entry,"id","");if("release".equals(value(entry,"type",""))&&isMinecraft119OrNewer(id))ids.add(id);}
+                    SwingUtilities.invokeLater(()->{Object current=versions.getSelectedItem();versions.removeAllItems();for(String id:ids)versions.addItem(id);if(current!=null)versions.setSelectedItem(current);loading.setText("Loaded "+ids.size()+" official Minecraft releases.");reload.setEnabled(true);});
                 } catch(Exception ex){SwingUtilities.invokeLater(()->{loading.setText("Could not load versions: "+ex.getMessage());reload.setEnabled(true);});}
             });
         });
@@ -1142,7 +1142,7 @@ public final class OverdriveLauncher {
         if(JOptionPane.showConfirmDialog(frame,form,"Create Minecraft instance",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return;
         String instanceName=name.getText().trim(), version=String.valueOf(versions.getEditor().getItem()).trim();
         if(instanceName.isBlank()||version.isBlank()){error("Enter an instance name and Minecraft version.");return;}
-        if(!isMinecraft120OrNewer(version)){error("Choose an official Minecraft Java release from 1.20 or newer.");return;}
+        if(!isMinecraft119OrNewer(version)){error("Choose an official Minecraft Java release from 1.19 or newer.");return;}
         try {
             Path folder=ROOT.resolve("instances").resolve(safeName(instanceName));
             Files.createDirectories(folder.resolve("mods"));Files.createDirectories(folder.resolve("resourcepacks"));Files.createDirectories(folder.resolve("config"));
