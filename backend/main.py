@@ -152,9 +152,52 @@ def consume_server_ticket(data:TicketData):
         c.execute("DELETE FROM server_tickets WHERE ticket_hash=?",(digest(data.ticket),))
     return {"player":profile(row)}
 
+def build_release_manifest(releases:list,checksum_text:str)->dict:
+    """Parse a GitHub release and its SHA256SUMS.txt into a verified update feed."""
+    supported=("windows-x64","windows-arm64","macos-intel-x64","macos-arm64","linux-x64","linux-arm64")
+    checksums={}
+    for line in checksum_text.splitlines():
+        parts=line.strip().split()
+        if len(parts)>=2 and re.fullmatch(r"[a-fA-F0-9]{64}",parts[0]):
+            checksums[parts[-1].lstrip("*")]=parts[0].lower()
+    for release in releases:
+        if release.get("draft"): continue
+        assets={item.get("name"):item for item in release.get("assets",[])}
+        if "SHA256SUMS.txt" not in assets: continue
+        version=str(release.get("tag_name","")).removeprefix("v")
+        if not re.fullmatch(r"[0-9A-Za-z.+_-]{1,64}",version): continue
+        downloads={}
+        for platform in supported:
+            filename=f"AstraX-{version}-{platform}-update.zip"
+            asset=assets.get(filename); digest=checksums.get(filename)
+            url=asset.get("browser_download_url","") if asset else ""
+            if url.startswith("https://github.com/OGBONEX/Overdrive/releases/download/") and digest:
+                downloads[platform]={"downloadUrl":url,"sha256":digest}
+        if downloads:
+            return {"version":version,"notes":str(release.get("body") or "A new AstraX launcher version is available.")[:4000],"downloads":downloads}
+    raise HTTPException(503,"No AstraX release with verified platform update packages is available yet.")
+
+def release_download_manifest()->dict:
+    import urllib.request
+    api="https://api.github.com/repos/OGBONEX/Overdrive/releases?per_page=10"
+    request=urllib.request.Request(api,headers={"Accept":"application/vnd.github+json","User-Agent":"AstraX-Launcher-Update-Feed","X-GitHub-Api-Version":"2022-11-28"})
+    with urllib.request.urlopen(request,timeout=8) as response:
+        releases=json.loads(response.read().decode("utf-8"))
+    for release in releases:
+        assets={item.get("name"):item for item in release.get("assets",[])}
+        checksum=assets.get("SHA256SUMS.txt")
+        if not checksum: continue
+        url=checksum.get("browser_download_url","")
+        if not url.startswith("https://github.com/OGBONEX/Overdrive/releases/download/"): continue
+        req=urllib.request.Request(url,headers={"User-Agent":"AstraX-Launcher-Update-Feed"})
+        with urllib.request.urlopen(req,timeout=8) as response:
+            text=response.read(256_000).decode("utf-8")
+        return build_release_manifest([release],text)
+    raise HTTPException(503,"No AstraX release with verified platform update packages is available yet.")
+
 @app.get("/v1/launcher/latest")
 def launcher_latest():
-    """Public launcher update metadata configured by the service operator."""
+    """Return configured packages or discover the newest verified GitHub release."""
     version=os.getenv("OVERDRIVE_LAUNCHER_VERSION","").strip()
     url=os.getenv("OVERDRIVE_LAUNCHER_URL","").strip()
     sha=os.getenv("OVERDRIVE_LAUNCHER_SHA256","").strip().lower()
@@ -167,22 +210,17 @@ def launcher_latest():
         if not isinstance(configured,dict): raise HTTPException(503,"Launcher platform downloads must be a JSON object.")
         supported=("windows-x64","windows-arm64","macos-intel-x64","macos-arm64","linux-x64","linux-arm64")
         for platform,item in configured.items():
-            if platform not in supported or not isinstance(item,dict):
-                raise HTTPException(503,"Launcher platform download entry is invalid.")
-            package_url=str(item.get("downloadUrl","")).strip()
-            package_sha=str(item.get("sha256","")).strip().lower()
-            if not package_url.startswith("https://") or not re.fullmatch(r"[a-f0-9]{64}",package_sha):
-                raise HTTPException(503,f"Invalid HTTPS URL or SHA-256 for {platform}.")
+            if platform not in supported or not isinstance(item,dict): raise HTTPException(503,"Launcher platform download entry is invalid.")
+            package_url=str(item.get("downloadUrl","")).strip(); package_sha=str(item.get("sha256","")).strip().lower()
+            if not package_url.startswith("https://") or not re.fullmatch(r"[a-f0-9]{64}",package_sha): raise HTTPException(503,f"Invalid HTTPS URL or SHA-256 for {platform}.")
             downloads[platform]={"downloadUrl":package_url,"sha256":package_sha}
     legacy_valid=bool(url and re.fullmatch(r"[a-f0-9]{64}",sha))
-    if not version or (not legacy_valid and not downloads):
-        raise HTTPException(503,"Launcher updates are not configured.")
-    if legacy_valid and not url.startswith("https://"):
-        raise HTTPException(503,"Launcher update downloads must use HTTPS.")
-    result={"version":version,"notes":notes}
-    if legacy_valid:
-        result["downloadUrl"]=url
-        result["sha256"]=sha
-    if downloads:
-        result["downloads"]=downloads
-    return result
+    if legacy_valid and not url.startswith("https://"): raise HTTPException(503,"Launcher update downloads must use HTTPS.")
+    if version and (legacy_valid or downloads):
+        result={"version":version,"notes":notes}
+        if legacy_valid: result.update({"downloadUrl":url,"sha256":sha})
+        if downloads: result["downloads"]=downloads
+        return result
+    try: return release_download_manifest()
+    except HTTPException: raise
+    except Exception as ex: raise HTTPException(503,"Could not retrieve the latest verified AstraX GitHub release.") from ex
