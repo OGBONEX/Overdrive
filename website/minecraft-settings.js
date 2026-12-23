@@ -20,6 +20,11 @@
   let draft = { skin: null, cape: null };
   let viewer = null;
   let loadSequence = 0;
+  let skinUploadSequence = 0;
+  let capeUploadSequence = 0;
+  let skinUploadTask = Promise.resolve();
+  let capeUploadTask = Promise.resolve();
+  let lookupSequence = 0;
 
   function validName(name) {
     return /^[A-Za-z0-9_]{3,16}$/.test(name);
@@ -134,33 +139,46 @@
     }
   }
 
-  skinInput.addEventListener("change", async () => {
+  skinInput.addEventListener("change", () => {
+    const sequence = ++skinUploadSequence;
     const file = skinInput.files && skinInput.files[0];
     if (!file) return;
-    try {
-      draft.skin = await validatePng(file, 64, 64);
-      status.textContent = "Skin preview updated. Save to keep the change.";
-      await renderPreview();
-    } catch (error) {
-      skinInput.value = "";
-      status.textContent = error.message;
-    }
+    skinUploadTask = (async () => {
+      try {
+        const data = await validatePng(file, 64, 64);
+        if (sequence !== skinUploadSequence) return;
+        draft.skin = data;
+        status.textContent = "Skin preview updated. Save to keep the change.";
+        await renderPreview();
+      } catch (error) {
+        if (sequence !== skinUploadSequence) return;
+        skinInput.value = "";
+        status.textContent = error.message;
+      }
+    })();
   });
 
-  capeInput.addEventListener("change", async () => {
+  capeInput.addEventListener("change", () => {
+    const sequence = ++capeUploadSequence;
     const file = capeInput.files && capeInput.files[0];
     if (!file) return;
-    try {
-      draft.cape = await validatePng(file, 64, 32);
-      status.textContent = "Cape preview updated. Save to keep the change.";
-      await renderPreview();
-    } catch (error) {
-      capeInput.value = "";
-      status.textContent = error.message;
-    }
+    capeUploadTask = (async () => {
+      try {
+        const data = await validatePng(file, 64, 32);
+        if (sequence !== capeUploadSequence) return;
+        draft.cape = data;
+        status.textContent = "Cape preview updated. Save to keep the change.";
+        await renderPreview();
+      } catch (error) {
+        if (sequence !== capeUploadSequence) return;
+        capeInput.value = "";
+        status.textContent = error.message;
+      }
+    })();
   });
 
   $("#mc-remove-skin").addEventListener("click", () => {
+    ++skinUploadSequence;
     skinInput.value = "";
     draft.skin = "";
     status.textContent = "The default Steve skin will be used. Save to keep the change.";
@@ -168,6 +186,7 @@
   });
 
   $("#mc-remove-cape").addEventListener("click", () => {
+    ++capeUploadSequence;
     capeInput.value = "";
     draft.cape = "";
     status.textContent = "Cape removed from the preview. Save to keep the change.";
@@ -182,6 +201,7 @@
       return;
     }
 
+    const sequence = ++lookupSequence;
     const local = (() => {
       try { return JSON.parse(localStorage.getItem(key) || "null"); }
       catch { return null; }
@@ -202,11 +222,12 @@
       const contentType = response.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) throw new Error("Shared profile storage is not available on this deployment.");
       const data = await response.json();
+      if (sequence !== lookupSequence) return;
       if (!response.ok) throw new Error(data.error || "Profile not found.");
       applyProfile(data);
       status.textContent = "Shared profile loaded.";
     } catch (error) {
-      status.textContent = error.message || "Could not load that profile.";
+      if (sequence === lookupSequence) status.textContent = error.message || "Could not load that profile.";
     } finally {
       button.disabled = false;
       button.textContent = "Load";
@@ -228,15 +249,15 @@
     button.textContent = "Saving…";
     saveStatus.textContent = "Saving your profile…";
 
-    const next = {
-      name,
-      skin: currentSkin(),
-      cape: currentCape(),
-      model: modelSelect.value === "slim" ? "slim" : "wide",
-      wearCape: true
-    };
-
     try {
+      await Promise.all([skinUploadTask, capeUploadTask]);
+      const next = {
+        name,
+        skin: currentSkin(),
+        cape: currentCape(),
+        model: modelSelect.value === "slim" ? "slim" : "wide",
+        wearCape: true
+      };
       localStorage.setItem(key, JSON.stringify(next));
       profile = next;
       draft = { skin: null, cape: null };
