@@ -2,13 +2,18 @@ name: Publish desktop installers (multi-architecture)
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/publish-windows.yml']
+    paths:
+      - '.github/workflows/publish-windows.yml'
+      - 'launcher/src/**'
+      - 'launcher/build.gradle'
+      - 'launcher/build.gradle.kts'
+      - 'gradle/libs.versions.toml'
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: desktop-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   version:
     runs-on: ubuntu-latest
