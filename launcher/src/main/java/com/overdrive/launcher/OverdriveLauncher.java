@@ -616,7 +616,6 @@ public final class OverdriveLauncher {
         dialog.setContentPane(panel);dialog.setSize(390,110);dialog.setLocationRelativeTo(frame);dialog.setVisible(true);
         String version=instanceVersion(instance);
         String javaExe=PREFS.get("javaPath","").trim();
-        if(javaExe.isEmpty())javaExe=Path.of(System.getProperty("java.home"),"bin",System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win")?"java.exe":"java").toString();
         final String executable=javaExe;
         int memory=PREFS.getInt("memoryGb",4);
         CompletableFuture.runAsync(()->{
@@ -626,7 +625,7 @@ public final class OverdriveLauncher {
                 if(account==null||token==null)throw new IllegalStateException("Sign in under Accounts before launching Minecraft.");
                 Process game=MinecraftLaunch.launch(version,folder.resolve("minecraft").toAbsolutePath(),
                     ROOT.resolve("game").toAbsolutePath(),executable,memory,account.username(),account.uuid(),token,
-                    text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);}));
+                    text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);java.util.regex.Matcher m=Pattern.compile("(\\d+)%").matcher(text);if(m.find()){bar.setIndeterminate(false);bar.setValue(Integer.parseInt(m.group(1)));bar.setString(text);}else{bar.setString(text);}}));
                 SwingUtilities.invokeLater(()->{
                     dialog.dispose();status.setText("  Minecraft started");feedback.notify("Minecraft started");
                     if(PREFS.getBoolean("closeAfterLaunch",false))frame.dispose();
