@@ -15,7 +15,7 @@ The launcher is built independently from the Fabric client:
 gradle :launcher:run
 ```
 
-The launcher currently includes Modrinth discovery, project downloads into instances, instance creation/import/export/duplication/repair, Fabric installation, account/player panels, settings, update checking, and Discord Rich Presence. Full Microsoft/Xbox/Minecraft authentication and end-to-end native Minecraft launching are not complete yet; those features must not be considered ready until the official sign-in flow and launch/session validation are implemented and tested.
+The launcher includes Modrinth discovery and version selection, per-instance content installs, Vanilla/Fabric instance creation, modpack imports for Vanilla/Fabric/Forge/NeoForge/Quilt, instance import/export/duplication, install-only game preparation, managed Java runtimes, Microsoft device-code sign-in, native game launching, settings and Discord Rich Presence. These workflows still require end-to-end smoke tests against real accounts and modpacks before being called production-ready.
 
 ### Build the Windows installer
 
@@ -33,7 +33,7 @@ The script builds the launcher, creates the Windows installer and self-update ap
 
 The Launcher macOS and Linux GitHub Actions workflow builds native Java app images with bundled runtimes on each platform. Download the matching `astrax-macos` or `astrax-linux` artifact from a successful workflow run, extract the archive, and launch AstraX. The artifact architecture is shown in its name. These builds are unsigned; macOS may require explicit approval to open the app. Native packages must be built on their target OS. Windows packaging remains in the Windows workflow.
 
-These packages cover the launcher UI, not a guarantee of full Minecraft compatibility: Microsoft sign-in and native game launching remain incomplete. Platform smoke tests are still required.
+These packages include the launcher UI and bundled Java runtime. Minecraft game runtimes are prepared per instance on install or first launch. Platform smoke tests are still required.
 
 ## Client
 
@@ -52,7 +52,7 @@ The repository includes an optional `paper-plugin/` companion for servers that w
 
 ## Launcher updates
 
-The launcher checks the configured AstraX service's `/v1/launcher/latest` endpoint. Configure `OVERDRIVE_LAUNCHER_VERSION`, `OVERDRIVE_LAUNCHER_URL`, `OVERDRIVE_LAUNCHER_SHA256`, and optionally `OVERDRIVE_LAUNCHER_NOTES` on the backend. Publish the Gradle launcher distribution ZIP over HTTPS and set the exact SHA-256 digest. The launcher verifies the download before staging a restart update. Automatic updating requires the packaged distribution and a deployed update feed; it does not work when running from an IDE.
+The launcher checks the configured AstraX service's `/v1/launcher/latest` endpoint. Configure `OVERDRIVE_LAUNCHER_VERSION`, `OVERDRIVE_LAUNCHER_NOTES`, and `OVERDRIVE_LAUNCHER_DOWNLOADS` on the backend. The latter is a JSON object mapping platform keys (`windows-x64`, `macos-intel-x64`, `macos-arm64`, `linux-x64`, `linux-arm64`) to HTTPS `downloadUrl` and SHA-256 values for the matching `*-update.zip` app-image artifacts. The legacy single-package variables `OVERDRIVE_LAUNCHER_URL` and `OVERDRIVE_LAUNCHER_SHA256` remain supported. The launcher verifies the download before staging a restart update. Automatic updating requires the packaged distribution and a deployed update feed; it does not work when running from an IDE.
 
 
 ## Discord Rich Presence

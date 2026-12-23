@@ -39,10 +39,16 @@ The optional Paper companion plugin validates one-use tickets through these rout
 
 ### Launcher update feed configuration
 
-Set these backend environment variables to enable launcher updates:
-- `OVERDRIVE_LAUNCHER_VERSION`: release version, e.g. `0.2.0-alpha`
-- `OVERDRIVE_LAUNCHER_URL`: HTTPS URL to the Gradle distribution ZIP
-- `OVERDRIVE_LAUNCHER_SHA256`: exact 64-character SHA-256 hex digest of the ZIP
-- `OVERDRIVE_LAUNCHER_NOTES`: optional release notes shown before installation
+Set `OVERDRIVE_LAUNCHER_VERSION` and optionally `OVERDRIVE_LAUNCHER_NOTES`. For platform-specific self-update packages, set `OVERDRIVE_LAUNCHER_DOWNLOADS` to a JSON object, for example:
 
-The backend returns HTTP 503 until the required values are configured.
+```json
+{
+  "windows-x64": {"downloadUrl": "https://downloads.example.com/AstraX-windows-update.zip", "sha256": "<64-character-sha256>"},
+  "macos-intel-x64": {"downloadUrl": "https://downloads.example.com/AstraX-macos-intel-update.zip", "sha256": "<64-character-sha256>"},
+  "macos-arm64": {"downloadUrl": "https://downloads.example.com/AstraX-macos-arm64-update.zip", "sha256": "<64-character-sha256>"},
+  "linux-x64": {"downloadUrl": "https://downloads.example.com/AstraX-linux-x64-update.zip", "sha256": "<64-character-sha256>"},
+  "linux-arm64": {"downloadUrl": "https://downloads.example.com/AstraX-linux-arm64-update.zip", "sha256": "<64-character-sha256>"}
+}
+```
+
+Each URL must be HTTPS and each digest must be the exact SHA-256 of that platform's `*-update.zip` app-image package. The launcher selects the matching platform automatically. For a single-package feed, the legacy `OVERDRIVE_LAUNCHER_URL` and `OVERDRIVE_LAUNCHER_SHA256` variables are still accepted. The backend returns HTTP 503 until a version and at least one valid package are configured.
