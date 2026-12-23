@@ -51,7 +51,8 @@
 
       this.ready = Promise.all([loadLibrary(), loadImage(DEFAULT_SKIN)]).then(([, image]) => {
         this.defaultImage = image;
-        const rect = canvas.getBoundingClientRect();
+        this.resizeTarget = canvas.closest(".mc-stage") || canvas.parentElement || canvas;
+        const rect = this.resizeTarget.getBoundingClientRect();
         this.instance = new window.skinview3d.SkinViewer({
           canvas,
           width: Math.max(1, Math.round(rect.width || 640)),
@@ -74,7 +75,7 @@
         this.resizeObserver = "ResizeObserver" in window
           ? new ResizeObserver(() => this.resize())
           : null;
-        this.resizeObserver?.observe(canvas);
+        this.resizeObserver?.observe(this.resizeTarget);
         window.addEventListener("resize", this.onResize);
         document.addEventListener("visibilitychange", this.onVisibility);
         this.instance.renderPaused = document.hidden;
@@ -89,7 +90,7 @@
 
     resize() {
       if (!this.instance) return;
-      const rect = this.canvas.getBoundingClientRect();
+      const rect = this.resizeTarget.getBoundingClientRect();
       const width = Math.max(1, Math.round(rect.width || 640));
       const height = Math.max(1, Math.round(rect.height || 640));
       if (this.instance.width !== width) this.instance.width = width;

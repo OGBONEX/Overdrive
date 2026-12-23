@@ -2,7 +2,7 @@
 .mc-stage{position:relative;isolation:isolate;overflow:hidden;width:100%;aspect-ratio:1/1;min-height:280px;border:1px solid #ffffff20;border-radius:20px;background:radial-gradient(ellipse at 50% 39%,#3e315a 0%,#211b32 42%,#11101b 78%,#0e0c15 100%);box-shadow:inset 0 1px 0 #ffffff14,0 14px 38px #0004;color:#f4efff}
 .mc-stage::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,transparent 49.8%,#ffffff0a 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.8%,#ffffff08 50%,transparent 50.2%),radial-gradient(ellipse at 50% 88%,#a46bff12,transparent 42%)}
 .mc-stage::after{content:"";position:absolute;z-index:0;left:27%;right:27%;bottom:10%;height:7%;border-radius:50%;background:#05040b;filter:blur(18px);opacity:.8;pointer-events:none}
-#mc-preview{position:absolute;z-index:1;inset:0;display:block;width:100%;height:100%;max-width:none;border:0;border-radius:inherit;background:transparent;cursor:grab;touch-action:none}
+#mc-preview{position:absolute;z-index:1;inset:0;display:block;width:100%!important;height:100%!important;max-width:none!important;border:0;border-radius:inherit;background:transparent;cursor:grab;touch-action:none}
 #mc-preview:active{cursor:grabbing}
 .mc-stage-label,.mc-stage-hint{position:absolute;z-index:2;pointer-events:none;border:1px solid #ffffff20;background:#100d1bcc;backdrop-filter:blur(8px);border-radius:999px;color:#eee8fa;font-size:10px;line-height:1.4;padding:6px 10px}
 .mc-stage-label{top:12px;left:12px;letter-spacing:.13em;font-weight:800}
