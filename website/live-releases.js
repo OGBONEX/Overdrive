@@ -21,7 +21,7 @@
         const count=document.createElement('p'); count.textContent=r.assets.length+' downloadable assets';
         el.append(date,title,p,count); return el;
       });
-      main.querySelectorAll('article.extra-section').forEach(el=>el.remove());
+      main.querySelectorAll('article.extra-section').forEach(el=>{ if (/\/releases\/tag\/v\d+\.\d+\.\d+$/.test(el.querySelector('a')?.href || '')) el.remove(); });
       main.append(...articles);
     }
     if (download) {
