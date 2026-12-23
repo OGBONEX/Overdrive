@@ -1,1 +1,127 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AstraX | Skin Studio</title><link rel="stylesheet" href="/astrax-resource.css?v=3"></head><body><a class="skip-link" href="#main-content">Skip to content</a><nav class="upgraded-nav" aria-label="Main navigation"><a class="brand" href="/">AstraX</a><a href="/">Home</a><a href="/features">Features</a><a href="/docs">Docs</a><a href="/download">Download</a><a href="/faq">FAQ</a><a href="/showcase">Showcase</a><a href="/changelog">Changelog</a><a href="/account" aria-current="page">Skin Studio</a><details class="nav-mobile"><summary>Menu</summary><div class="nav-menu"><a href="/">Home</a><a href="/features">Features</a><a href="/docs">Docs</a><a href="/download">Download</a><a href="/faq">FAQ</a><a href="/showcase">Showcase</a><a href="/changelog">Changelog</a><a href="/account">Skin Studio</a></div></details></nav><main id="main-content" class="docs-page"><section class="extra-section"><div class="eyebrow">Customization</div><h1>Skin Studio</h1><p>Preview a Minecraft skin texture locally in your browser. Your image stays on your device.</p></section><section class="extra-section"><h2>Texture preview</h2><label for="skin-file">Choose a PNG skin texture</label><p><input id="skin-file" type="file" accept="image/png"></p><img id="skin-preview" alt="Selected skin texture preview" hidden><p id="skin-status" role="status">No texture selected.</p><p>This preview does not upload or apply a skin to your Minecraft account.</p></section><script>const input=document.getElementById('skin-file'),img=document.getElementById('skin-preview'),status=document.getElementById('skin-status');let url;input.addEventListener('change',()=>{if(url)URL.revokeObjectURL(url);img.hidden=true;const file=input.files[0];if(!file){status.textContent='No texture selected.';return;}if(file.type!=='image/png'){status.textContent='Choose a PNG image.';return;}url=URL.createObjectURL(file);img.onload=()=>{img.hidden=false;status.textContent=img.naturalWidth+' × '+img.naturalHeight+' pixels';};img.onerror=()=>{status.textContent='Unable to read this image.';};img.src=url;});</script></main><footer class="site-footer"><a class="footer-brand" href="/">AstraX</a><div class="footer-links"><a href="/features">Features</a><a href="/docs">Docs</a><a href="/download">Download</a><a href="/faq">FAQ</a><a href="/changelog">Changelog</a><a href="/account">Skin Studio</a></div><span>Minecraft Java Edition launcher</span></footer></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Minecraft Skin Studio | AstraX</title>
+  <meta name="description" content="Customize and preview your Minecraft skin and cape in 3D with AstraX.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AstraX">
+  <meta property="og:title" content="Minecraft Skin Studio | AstraX">
+  <meta property="og:description" content="Customize and preview your Minecraft skin and cape in 3D.">
+  <meta property="og:url" content="https://astraxclient.pages.dev/account">
+  <meta property="og:image" content="https://astraxclient.pages.dev/astrax-discord.jpg?v=3">
+  <meta property="og:image:secure_url" content="https://astraxclient.pages.dev/astrax-discord.jpg?v=3">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="600">
+  <meta property="og:image:height" content="315">
+  <meta name="theme-color" content="#8618ed">
+  <link rel="icon" type="image/svg+xml" href="/astrax-logo.svg">
+  <link rel="stylesheet" href="/site.css?v=6">
+  <link rel="stylesheet" href="/account.css?v=10">
+  <link rel="stylesheet" href="/minecraft-preview.css?v=10">
+  <script src="/skin-viewer.js?v=22" defer></script>
+  <script src="/minecraft-settings.js?v=20" defer></script>
+</head>
+<body class="skin-studio-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <nav class="compact-nav skin-nav" aria-label="Main navigation">
+    <a class="brand" href="/"><img src="/astrax-logo.svg" alt="">AstraX</a>
+    <div class="skin-nav-links">
+      <a href="/features">Features</a>
+      <a href="/docs">Docs</a>
+      <a href="/download">Download</a>
+      <a href="/support">Support</a>
+    </div>
+  </nav>
+  <main id="main-content" class="skin-studio">
+    <header class="skin-intro">
+      <div class="eyebrow">ASTRAX · PLAYER CUSTOMIZATION</div>
+      <h1>Your Minecraft look.</h1>
+      <p>Upload a skin, add a cape and see your character in a real-time 3D preview.</p>
+    </header>
+
+    <div class="skin-workspace">
+      <section class="skin-editor" aria-labelledby="skin-editor-title">
+        <div class="skin-section-heading">
+          <div><span class="skin-step">01</span><h2 id="skin-editor-title">Your profile</h2></div>
+          <span class="skin-section-note">Saved by player name</span>
+        </div>
+        <form id="mc-form" novalidate>
+          <label for="mc-name">Minecraft username</label>
+          <div class="name-field">
+            <input id="mc-name" name="name" autocomplete="off" maxlength="16" minlength="3" pattern="[A-Za-z0-9_]{3,16}" placeholder="YourPlayerName">
+            <button type="button" id="mc-lookup" class="button-secondary">Load</button>
+          </div>
+          <p class="field-hint">Use 3–16 letters, numbers or underscores.</p>
+
+          <div class="upload-field">
+            <div class="upload-heading"><label for="mc-skin">Player skin</label><span>64 × 64 PNG</span></div>
+            <input id="mc-skin" type="file" accept="image/png,.png">
+            <button type="button" id="mc-remove-skin" class="text-button">Remove skin</button>
+          </div>
+          <div class="upload-field">
+            <div class="upload-heading"><label for="mc-cape">Cape</label><span>64 × 32 PNG</span></div>
+            <input id="mc-cape" type="file" accept="image/png,.png">
+            <button type="button" id="mc-remove-cape" class="text-button">Remove cape</button>
+          </div>
+          <div class="editor-actions">
+            <button type="submit" id="mc-save" class="button-primary">Save profile</button>
+            <button type="button" id="mc-download-skin" class="button-secondary">Download skin</button>
+          </div>
+          <p id="mc-save-status" class="feedback" role="status" aria-live="polite"></p>
+          <p id="mc-status" class="feedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section class="skin-preview-card" aria-labelledby="skin-preview-title">
+        <div class="skin-section-heading preview-heading">
+          <div><span class="skin-step">02</span><h2 id="skin-preview-title">3D preview</h2></div>
+          <span class="live-indicator">LIVE PREVIEW</span>
+        </div>
+        <div class="mc-stage">
+          <div class="mc-stage-label">PLAYER VIEWER</div>
+          <canvas id="mc-preview" width="640" height="640" aria-label="Interactive three-dimensional Minecraft player preview"></canvas>
+          <div id="mc-preview-loading" class="preview-loading">Preparing your player…</div>
+          <div class="mc-stage-hint">Drag to rotate · Scroll to zoom</div>
+        </div>
+        <div class="preview-controls">
+          <label>Model
+            <select id="mc-model">
+              <option value="auto">Auto detect</option>
+              <option value="wide">Classic · Steve</option>
+              <option value="slim">Slim · Alex</option>
+            </select>
+          </label>
+          <label>Animation
+            <select id="mc-animation">
+              <option value="idle">Idle</option>
+              <option value="walk">Walk</option>
+              <option value="run">Run</option>
+              <option value="crouch">Crouch</option>
+              <option value="hit">Arm swing</option>
+            </select>
+          </label>
+          <label>View
+            <select id="mc-view">
+              <option value="front">Front</option>
+              <option value="back">Back</option>
+              <option value="side">Side</option>
+            </select>
+          </label>
+          <label class="zoom-control">Zoom <output id="mc-zoom-level" for="mc-zoom">100%</output>
+            <input id="mc-zoom" type="range" min="60" max="150" value="100">
+          </label>
+        </div>
+        <div class="preview-footnote"><span>✦</span> Your skin stays pixel-perfect while you rotate the player.</div>
+      </section>
+    </div>
+    <p class="skin-privacy-note">Profiles are saved in this browser first. Shared-by-name loading is available when AstraX profile storage is enabled.</p>
+  </main>
+  <footer class="site-footer">
+    <a class="footer-brand" href="/">AstraX</a>
+    <div class="footer-links"><a href="/download">Download</a><a href="/docs">Documentation</a><a href="/support">Support</a><a href="https://github.com/OGBONEX/Overdrive">GitHub</a></div>
+    <span>Minecraft Java Edition launcher</span>
+  </footer>
+</body>
+</html>
