@@ -35,7 +35,7 @@ window.OverdriveSkinViewer=class {
    const face=(verts,uv,vertical=false)=>{
     const q=verts.map(v=>{let a=pivot?rot(v,pivot,angle):v;return project(parent?parent(a):a);});
     const cross=(q[1][0]-q[0][0])*(q[3][1]-q[0][1])-(q[1][1]-q[0][1])*(q[3][0]-q[0][0]);
-    if(cross>=0)return;
+    if(cross<=0)return;
     faces.push({q,uv,tex,mirror,z:q.reduce((a,b)=>a+b[2],0)/4});
    };
    face([[X,B,C],[A,B,C],[A,Y,C],[X,Y,C]],[u+d,v+d,w,h],true);
