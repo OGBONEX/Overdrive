@@ -78,7 +78,10 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           java launcher/src/main/java/com/overdrive/launcher/BrandIcon.java dist/astrax.ico
           jpackage --type exe --input $lib --dest dist --name AstraX --app-version "${{ needs.version.outputs.version }}" --icon dist/astrax.ico --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher
-          if ($LASTEXITCODE -ne 0) { throw "jpackage failed" }
+          if ($LASTEXITCODE -ne 0) { throw "jpackage installer failed" }
+          jpackage --type app-image --input $lib --dest dist --name AstraX --app-version "${{ needs.version.outputs.version }}" --icon dist/astrax.ico --main-jar $jar.Name --main-class com.overdrive.launcher.OverdriveLauncher
+          if ($LASTEXITCODE -ne 0) { throw "jpackage update image failed" }
+          Compress-Archive -Path "dist/AstraX" -DestinationPath "AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}-update.zip" -Force
           Get-ChildItem dist/*.exe | ForEach-Object { Move-Item $_.FullName "AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}.exe" }
       - name: Build portable macOS or Linux app
         if: ${{ !startsWith(matrix.platform, 'windows-') }}
@@ -107,6 +110,12 @@ jobs:
           file=$(find dist -maxdepth 1 -name "*.$type" | head -n 1)
           test -n "$file"
           mv "$file" "AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}.$type"
+          jpackage --type app-image --input "$lib" --dest dist --name AstraX --app-version "$package_version" --main-jar "$(basename "$jar")" --main-class com.overdrive.launcher.OverdriveLauncher --icon "$icon"
+          if [[ "$type" == dmg ]]; then
+            ditto -c -k --sequesterRsrc --keepParent dist/AstraX.app "AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}-update.zip"
+          else
+            (cd dist && zip -qr "../AstraX-${{ needs.version.outputs.version }}-${{ matrix.platform }}-update.zip" AstraX)
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: astrax-${{ matrix.platform }}
@@ -115,6 +124,7 @@ jobs:
             AstraX-*.tar.gz
             AstraX-*.exe
             AstraX-*.dmg
+            AstraX-*-update.zip
             AstraX-*.deb
           if-no-files-found: error
   release:
