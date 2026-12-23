@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/publish-windows.yml'
+      - 'settings.gradle'
+      - 'build.gradle'
+      - 'gradle.properties'
+      - 'client/src/**'
+      - 'client-*/build.gradle'
       - 'launcher/src/**'
       - 'launcher/build.gradle'
       - 'launcher/build.gradle.kts'
@@ -13,7 +18,7 @@ permissions:
   contents: write
 concurrency:
   group: desktop-release
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   version:
     runs-on: ubuntu-latest

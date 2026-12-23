@@ -39,6 +39,9 @@ java {
     withSourcesJar()
 }
 tasks.matching { it.name == 'sourcesJar' }.configureEach { dependsOn tasks.named('copySharedClientSources') }
+tasks.named('sourcesJar') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
 tasks.withType(JavaCompile).configureEach {
     options.release = 17
     options.encoding = 'UTF-8'
