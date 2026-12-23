@@ -86,16 +86,30 @@ final class MinecraftLaunch {
         JsonObject meta=json(entry.get("url").getAsString());
         int requiredJava=meta.has("javaVersion")?meta.getAsJsonObject("javaVersion").get("majorVersion").getAsInt():8;
         String javaExe=javaPath==null||javaPath.isBlank()?JavaRuntimeManager.ensure(requiredJava,cache.resolve("runtimes"),progress):JavaRuntimeManager.validate(javaPath,requiredJava);
-        JsonObject fabric=null;
+        JsonObject loaderProfile=null;
+        String loaderType="Vanilla";
+        Path instanceMetadata=game.getParent()==null?null:game.getParent().resolve("instance.json");
+        if(instanceMetadata!=null&&Files.isRegularFile(instanceMetadata))try{
+            loaderType=str(JsonParser.parseString(Files.readString(instanceMetadata)).getAsJsonObject(),"loader","Vanilla");
+        }catch(Exception ignored){}
         Path profiles=game.resolve("versions");
         if(Files.isDirectory(profiles))try(var dirs=Files.list(profiles)){
             for(Path p:dirs.filter(Files::isDirectory).sorted().toList()){
                 String id=p.getFileName().toString();
-                if(!id.startsWith("fabric-loader-"))continue;
                 Path profile=p.resolve(id+".json");
                 if(!Files.isRegularFile(profile))continue;
-                JsonObject candidate=JsonParser.parseString(Files.readString(profile)).getAsJsonObject();
-                if(version.equals(str(candidate,"inheritsFrom","")))fabric=candidate;
+                JsonObject candidate;
+                try{candidate=JsonParser.parseString(Files.readString(profile)).getAsJsonObject();}catch(Exception ignored){continue;}
+                if(!version.equals(str(candidate,"inheritsFrom","")))continue;
+                String normalized=id.toLowerCase(Locale.ROOT);
+                boolean matches=switch(loaderType.toLowerCase(Locale.ROOT)){
+                    case "fabric" -> normalized.startsWith("fabric-loader-");
+                    case "forge" -> normalized.contains("forge")&&!normalized.contains("neoforge");
+                    case "neoforge" -> normalized.contains("neoforge");
+                    case "quilt" -> normalized.startsWith("quilt-loader-");
+                    default -> false;
+                };
+                if(matches)loaderProfile=candidate;
             }
         }
         Files.createDirectories(game);Files.createDirectories(cache);
@@ -129,17 +143,24 @@ final class MinecraftLaunch {
                 }
             }
         }
-        if(fabric!=null){
-            progress.accept("Preparing Fabric libraries");
-            if(fabric.has("libraries"))for(JsonElement e:fabric.getAsJsonArray("libraries")){
+        if(loaderProfile!=null){
+            progress.accept("Preparing "+loaderType+" libraries");
+            if(loaderProfile.has("libraries"))for(JsonElement e:loaderProfile.getAsJsonArray("libraries")){
                 JsonObject lib=e.getAsJsonObject();if(!allowed(lib))continue;
-                String[] parts=str(lib,"name","").split(":");
-                if(parts.length<3)throw new IOException("Invalid Fabric library");
-                String rel=parts[0].replace('.','/')+"/"+parts[1]+"/"+parts[2]+"/"+parts[1]+"-"+parts[2]+(parts.length>3?"-"+parts[3]:"")+".jar";
-                Path file=safe(libraries,rel);
-                String base=str(lib,"url","https://maven.fabricmc.net/");
-                if(!base.endsWith("/"))base+="/";
-                download(file,base+rel,"",progress);cp.add(file.toString());
+                if(lib.has("downloads")&&lib.getAsJsonObject("downloads").has("artifact")){
+                    JsonObject artifact=lib.getAsJsonObject("downloads").getAsJsonObject("artifact");
+                    Path file=safe(libraries,artifact.get("path").getAsString());
+                    download(file,artifact.get("url").getAsString(),str(artifact,"sha1",""),progress);
+                    cp.add(file.toString());
+                }else{
+                    String[] parts=str(lib,"name","").split(":");
+                    if(parts.length<3)continue;
+                    String rel=parts[0].replace('.','/')+"/"+parts[1]+"/"+parts[2]+"/"+parts[1]+"-"+parts[2]+(parts.length>3?"-"+parts[3]:"")+".jar";
+                    Path file=safe(libraries,rel);
+                    String base=str(lib,"url","https://maven.fabricmc.net/");
+                    if(!base.endsWith("/"))base+="/";
+                    download(file,base+rel,"",progress);cp.add(file.toString());
+                }
             }
         }
         cp.add(jar.toString());
@@ -160,7 +181,7 @@ final class MinecraftLaunch {
         Map<String,String> vars=new HashMap<>();
         vars.put("auth_player_name",username);vars.put("auth_uuid",uuid);vars.put("auth_access_token",token);
         vars.put("auth_session",token);vars.put("user_type","msa");vars.put("user_properties","{}");
-        vars.put("version_name",fabric==null?version:str(fabric,"id",version));vars.put("version_type",str(meta,"type","release"));
+        vars.put("version_name",loaderProfile==null?version:str(loaderProfile,"id",version));vars.put("version_type",str(meta,"type","release"));
         vars.put("game_directory",game.toAbsolutePath().toString());vars.put("assets_root",assets.toAbsolutePath().toString());
         vars.put("assets_index_name",indexId);vars.put("natives_directory",natives.toAbsolutePath().toString());
         vars.put("launcher_name","OverDrive");vars.put("launcher_version","0.1.0");
@@ -171,14 +192,14 @@ final class MinecraftLaunch {
         if(!meta.has("arguments"))throw new IOException("This version uses unsupported legacy arguments.");
         JsonObject args=meta.getAsJsonObject("arguments");
         append(cmd,args.getAsJsonArray("jvm"),vars);
-        if(fabric!=null&&fabric.has("arguments")){
-            JsonObject extra=fabric.getAsJsonObject("arguments");
+        if(loaderProfile!=null&&fabric.has("arguments")){
+            JsonObject extra=loaderProfile.getAsJsonObject("arguments");
             if(extra.has("jvm"))append(cmd,extra.getAsJsonArray("jvm"),vars);
         }
-        cmd.add(fabric==null?meta.get("mainClass").getAsString():str(fabric,"mainClass",meta.get("mainClass").getAsString()));
+        cmd.add(loaderProfile==null?meta.get("mainClass").getAsString():str(loaderProfile,"mainClass",meta.get("mainClass").getAsString()));
         append(cmd,args.getAsJsonArray("game"),vars);
-        if(fabric!=null&&fabric.has("arguments")){
-            JsonObject extra=fabric.getAsJsonObject("arguments");
+        if(loaderProfile!=null&&fabric.has("arguments")){
+            JsonObject extra=loaderProfile.getAsJsonObject("arguments");
             if(extra.has("game"))append(cmd,extra.getAsJsonArray("game"),vars);
         }
         if(!startGame){progress.accept("Game files installed successfully");return null;}
