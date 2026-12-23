@@ -88,7 +88,7 @@ final class JavaRuntimeManager {
         }
         if (process.exitValue() != 0) throw new IOException("The selected Java executable could not run: " + output.trim());
         java.util.regex.Matcher matcher = java.util.regex.Pattern
-                .compile("(?:version\\s+\\"|openjdk\\s+)(1\\.)?(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .compile("(?:version\\s+\"|openjdk\\s+)(1\\.)?(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE)
                 .matcher(output);
         if (!matcher.find()) throw new IOException("Could not determine the selected Java version: " + output.trim());
         int actual = Integer.parseInt(matcher.group(2));
@@ -145,10 +145,27 @@ final class JavaRuntimeManager {
                 if (type == 0 || type == '0') {
                     Files.createDirectories(output.getParent());
                     try (OutputStream out = Files.newOutputStream(output)) { copyExactly(in, out, size); }
-                    makeExecutable(output);
+                } else if (type == '5') {
+                    skipExactly(in, size);
+                    Files.createDirectories(output);
+                } else if (type == '2') {
+                    skipExactly(in, size);
+                    String linkName = cString(header, 157, 100);
+                    Path link = Path.of(linkName);
+                    Path resolved = output.getParent().resolve(link).normalize();
+                    if (link.isAbsolute() || !resolved.startsWith(root.normalize()))
+                        throw new IOException("Unsafe symbolic link in Java runtime archive");
+                    Files.createDirectories(output.getParent());
+                    Files.createSymbolicLink(output, link);
+                } else if (type == '1') {
+                    skipExactly(in, size);
+                    String linkName = cString(header, 157, 100);
+                    Path link = safe(root, linkName);
+                    if (!Files.exists(link)) throw new IOException("Invalid hard link in Java runtime archive");
+                    Files.createDirectories(output.getParent());
+                    Files.createLink(output, link);
                 } else {
                     skipExactly(in, size);
-                    if (type == '5') Files.createDirectories(output);
                 }
                 long padding = (512 - (size % 512)) % 512;
                 skipExactly(in, padding);
