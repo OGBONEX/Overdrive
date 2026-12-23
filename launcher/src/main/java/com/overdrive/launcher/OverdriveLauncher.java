@@ -945,7 +945,7 @@ public final class OverdriveLauncher {
                 MinecraftLaunch.install(version,folder.resolve("minecraft").toAbsolutePath(),
                     Path.of(PREFS.get("gameDirectory",ROOT.resolve("game").toString())).toAbsolutePath(),
                     javaExe,memory,PREFS.get("jvmArgs",""),
-                    text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);java.util.regex.Matcher m=Pattern.compile("(\\\\d+)%").matcher(text);if(m.find()){bar.setIndeterminate(false);bar.setValue(Integer.parseInt(m.group(1)));bar.setString(text);}else bar.setString(text);}));
+                    text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);java.util.regex.Matcher m=Pattern.compile("(\\d+)%").matcher(text);if(m.find()){bar.setIndeterminate(false);bar.setValue(Integer.parseInt(m.group(1)));bar.setString(text);}else bar.setString(text);}));
                 SwingUtilities.invokeLater(()->{dialog.dispose();status.setText("  Minecraft files installed for "+instance);feedback.notify("Game files installed");});
             }catch(Exception ex){SwingUtilities.invokeLater(()->{dialog.dispose();error("Could not install Minecraft files: "+ex.getMessage());});}
         });
