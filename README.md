@@ -46,10 +46,6 @@ gradle :client:build
 A version is supported only after its artifact builds and passes an in-game smoke test.
 
 
-## Optional Paper identity bridge
-
-The repository includes an optional `paper-plugin/` companion for servers that want server-scoped AstraX account identity. Build it with `gradle :paper-plugin:build`, install the JAR in the Paper server's `plugins` folder, and configure its backend URL. Players sign in from the Fabric client's **AstraX Account** screen. The server validates short-lived, single-use tickets; account passwords and long-lived account tokens are not sent to the game server. See [paper-plugin/README.md](paper-plugin/README.md).
-
 ## Launcher updates
 
 AstraX updates use a free, public JSON manifest stored in this repository at `updates/latest.json`, with packages hosted as GitHub Release assets. The desktop release workflow creates the manifest automatically after publishing all platform packages and their SHA-256 checksums. The launcher verifies each downloaded ZIP before staging a restart update. No Render service, paid hosting, database, or persistent disk is needed for updates. For testing, the feed URL can be overridden with `ASTRAX_UPDATE_FEED_URL` or `-Dastrax.update.feed.url=...`. Automatic updating requires the packaged distribution and does not replace an IDE run.

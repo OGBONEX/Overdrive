@@ -34,13 +34,13 @@ Separate Fabric Gradle targets are configured for the following releases:
 | 26.3 | 25 | Mojang names | 0.166.2+26.3 | client-26.3 |
 | 26.4.1 | 25 | Mojang names | 0.169.3+26.4.1 | client-26.4.1 |
 
-The 1.20.4+ targets use version-specific screen implementations where the Screen background-render API differs. The identity bridge uses legacy channel buffers through 1.20.4 and registered custom payload codecs from 1.20.5 onward, with matching wire-format fields for the Paper companion. The 1.21.2/1.21.3 targets use the earlier player texture API; 1.21.5 through 1.21.8 use the later `SkinTextures` API; 1.21.9+ use the asset-info player texture API. Each JAR declares a strict Minecraft version dependency and is built as a separate artifact. Never install a JAR into a different game version.
+The 1.20.4+ targets use version-specific screen implementations where the Screen background-render API differs. The 1.21.2/1.21.3 targets use the earlier player texture API; 1.21.5 through 1.21.8 use the later `SkinTextures` API; 1.21.9+ use the asset-info player texture API. Each JAR declares a strict Minecraft version dependency and is built as a separate artifact. Never install a JAR into a different game version.
 
 **Configured build targets are not verified gameplay support.** CI must pass for each target, then the client must be launched in the corresponding Minecraft version and the account/skin/cape flows smoke-tested before the target is promoted to supported. The current GitHub Actions jobs have been failing before a runner starts, so no successful build artifact is available yet.
 
 ## Minecraft 26.x feature parity
 
-The 26.1.2, 26.2, 26.3 and 26.4.1 targets are partial ports. They include the title screen and OverDrive account sign-in, but do not yet include the online skin/cape renderer or Paper server identity bridge. They are not feature-equivalent to the 1.20.x/1.21.x targets.
+The 26.1.2, 26.2, 26.3 and 26.4.1 targets are partial ports. They include the title screen and OverDrive account sign-in, but do not yet include the online skin/cape renderer. They are not feature-equivalent to the 1.20.x/1.21.x targets.
 
 ## Mapping and toolchain split
 

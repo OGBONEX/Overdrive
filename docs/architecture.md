@@ -27,11 +27,6 @@ The launcher uses Microsoft's public-client device-code OAuth flow. It exchanges
 
 A public-client application ID must be registered by the OverDrive application owner and configured in the Accounts page. No client secret belongs in the desktop launcher. Authentication is not the same as launching the game; a native launch pipeline still needs to consume the authenticated Minecraft session and handle token expiry/refresh.
 
-## Optional server identity bridge
-
-The Fabric client signs in directly to the OverDrive account service and requests a 60-second single-use ticket once the server has advertised the `overdrive:identity` plugin channel. Minecraft 1.20.1–1.20.4 use the legacy Identifier/PacketByteBuf networking API; Minecraft 1.20.5–1.21.11 use a registered CustomPayload/PacketCodec implementation. Both implementations retain the same VarInt-length-prefixed UTF-8 message layout expected by the Paper companion. The client retries channel detection after joining, so a late channel announcement does not silently skip the handshake. The optional Paper companion consumes that ticket through the backend and associates the OverDrive account UUID with the sender's actual Minecraft connection UUID.
-
-The Paper companion caches verified mappings for the current server session, sends existing mappings to players who join later, and broadcasts mapping removal when a verified player disconnects. Tickets are hashed in storage, single-use, and never expose the long-lived account token to the server. This is server-scoped identity, not Minecraft account verification. Server operators control plugin messages, so clients must treat received mappings as assertions from that server.
 
 ## Launcher auto-updates
 
