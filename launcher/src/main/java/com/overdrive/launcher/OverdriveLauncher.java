@@ -668,6 +668,18 @@ public final class OverdriveLauncher {
         JsonObject chosen=null;
         for(JsonElement item:files){JsonObject file=item.getAsJsonObject();if(file.has("primary")&&file.get("primary").getAsBoolean()){chosen=file;break;}}
         if(chosen==null)chosen=files.get(0).getAsJsonObject();
+        String targetVersion=instanceVersion(targetInstance);
+        if(version.has("game_versions")&&!version.getAsJsonArray("game_versions").isEmpty()){
+            boolean compatible=false;
+            for(JsonElement supported:version.getAsJsonArray("game_versions"))if(targetVersion.equals(supported.getAsString())){compatible=true;break;}
+            if(!compatible){error("This release does not support Minecraft "+targetVersion+". Open the Versions tab and choose a compatible release.");return;}
+        }
+        if("mod".equals(type)&&version.has("loaders")&&!version.getAsJsonArray("loaders").isEmpty()){
+            String installedLoader=instanceLoader(targetInstance).toLowerCase(Locale.ROOT);
+            boolean loaderCompatible=false;
+            for(JsonElement supported:version.getAsJsonArray("loaders"))if(installedLoader.equals(supported.getAsString().toLowerCase(Locale.ROOT))){loaderCompatible=true;break;}
+            if(!loaderCompatible){error("This mod release does not support the "+instanceLoader(targetInstance)+" loader on this instance.");return;}
+        }
         String download=value(chosen,"url",""),filename=value(chosen,"filename","content.jar");
         if(download.isBlank()){error("Modrinth did not provide a download URL.");return;}
         if(sourceButton!=null){sourceButton.setEnabled(false);sourceButton.setText("Installing…");}
@@ -1257,6 +1269,13 @@ public final class OverdriveLauncher {
         try { if(Files.isRegularFile(metadata)) return value(JsonParser.parseString(Files.readString(metadata)).getAsJsonObject(),"gameVersion","1.20.1"); }
         catch(Exception ignored) {}
         return PREFS.get("defaultVersion","1.20.1");
+    }
+
+    private String instanceLoader(String instance) {
+        Path metadata=ROOT.resolve("instances").resolve(safeName(instance)).resolve("instance.json");
+        try { if(Files.isRegularFile(metadata)) return value(JsonParser.parseString(Files.readString(metadata)).getAsJsonObject(),"loader","Vanilla"); }
+        catch(Exception ignored) {}
+        return "Vanilla";
     }
 
     private List<String> listInstances() {
