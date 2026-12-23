@@ -7,7 +7,7 @@
   try {
     const res = await fetch('https://api.github.com/repos/OGBONEX/Overdrive/releases?per_page=100');
     if (!res.ok) throw new Error('GitHub releases unavailable');
-    const releases = (await res.json()).filter(r => !r.draft && !r.prerelease && /^v\d+\.\d+\.\d+$/.test(r.tag_name) && r.assets.some(a => /\.(exe|dmg|deb)$/i.test(a.name)));
+    const releases = (await res.json()).filter(r => !r.draft && /^v\d+\.\d+\.\d+$/.test(r.tag_name) && r.assets.some(a => /\.(exe|dmg|deb)$/i.test(a.name)));
     const version = t => t.slice(1).split('.').map(Number);
     releases.sort((a,b) => { const x=version(a.tag_name), y=version(b.tag_name); return y[0]-x[0] || y[1]-x[1] || y[2]-x[2]; });
     if (!releases.length) return;
