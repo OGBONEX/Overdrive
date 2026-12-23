@@ -52,3 +52,6 @@ Set `OVERDRIVE_LAUNCHER_VERSION` and optionally `OVERDRIVE_LAUNCHER_NOTES`. For 
 ```
 
 Each URL must be HTTPS and each digest must be the exact SHA-256 of that platform's `*-update.zip` app-image package. The launcher selects the matching platform automatically. For a single-package feed, the legacy `OVERDRIVE_LAUNCHER_URL` and `OVERDRIVE_LAUNCHER_SHA256` variables are still accepted. The backend returns HTTP 503 until a version and at least one valid package are configured.
+
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the Render Blueprint and automatic GitHub Release update feed. Once a complete desktop release with platform update ZIPs and SHA256SUMS.txt is published, the feed discovers its verified packages automatically; environment-variable overrides remain available.

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: astrax-player-service
+    runtime: python
+    plan: starter
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: astrax-player-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: OVERDRIVE_DATA_DIR
+        value: /var/data

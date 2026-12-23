@@ -25,7 +25,7 @@ final class AccountManagerPanel extends JPanel {
         JLabel minecraftTitle=heading("Minecraft account");
         JLabel minecraftDescription=muted("<html>Sign in with your Microsoft account using Microsoft's official device-code page. AstraX never asks for your Microsoft password.</html>");
         minecraftState.setForeground(GREEN);minecraftState.setFont(new Font("Dialog",Font.BOLD,13));
-        microsoftClientId.setText(PREFS.get("microsoftClientId",System.getenv().getOrDefault("OVERDRIVE_MICROSOFT_CLIENT_ID","3f18a7eb-0bdc-41fe-bd01-5518367e9dd9")));
+        microsoftClientId.setText(PREFS.get("microsoftClientId",System.getenv().getOrDefault("OVERDRIVE_MICROSOFT_CLIENT_ID","")));
         LauncherUi.styleField(microsoftClientId,new Color(35, 32, 35),TEXT,BORDER);
         microsoftClientId.setMaximumSize(new Dimension(560,34));
         JButton saveClient=button("Save client ID");
@@ -35,8 +35,8 @@ final class AccountManagerPanel extends JPanel {
         JButton signOutMinecraft=button("Sign out");
         signOutMinecraft.addActionListener(e->{MicrosoftAuth.signOut();minecraftState.setText("Signed out of Minecraft");});
         minecraft.add(minecraftTitle);minecraft.add(Box.createVerticalStrut(8));minecraft.add(minecraftDescription);
-        minecraft.add(Box.createVerticalStrut(12));minecraft.add(muted("Microsoft application client ID"));
-        minecraft.add(microsoftClientId);minecraft.add(Box.createVerticalStrut(8));
+        minecraft.add(Box.createVerticalStrut(12));minecraft.add(muted("Microsoft application client ID (configure once for this launcher)"));
+        minecraft.add(microsoftClientId);minecraft.add(Box.createVerticalStrut(6));minecraft.add(muted("<html>Use a Microsoft Entra app registration with personal Microsoft accounts enabled and public client flows allowed. No client secret is needed. See docs/MICROSOFT_AUTH_SETUP.md.</html>"));minecraft.add(Box.createVerticalStrut(8));
         JPanel microsoftActions=new JPanel(new FlowLayout(FlowLayout.LEFT,8,0));microsoftActions.setOpaque(false);microsoftActions.add(saveClient);microsoftActions.add(signInMinecraft);microsoftActions.add(signOutMinecraft);
         minecraft.add(microsoftActions);minecraft.add(Box.createVerticalStrut(10));minecraft.add(minecraftState);
         signInProgress.setIndeterminate(true);signInProgress.setForeground(GREEN);signInProgress.setBackground(BORDER);signInProgress.setVisible(false);minecraft.add(signInProgress);

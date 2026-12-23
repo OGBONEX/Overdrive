@@ -17,7 +17,7 @@ final class FirstRunWizard {
             "Your Minecraft Java companion. This quick tour introduces the main parts of the launcher.",
             "Discover mods, modpacks, resource packs and shaders from Modrinth. Search, filter, sort and save projects to your library.",
             "Create separate instances to keep Minecraft versions, mods, resource packs and configurations organised.",
-            "Create a Local account for a launcher profile. Microsoft accounts will be supported through Microsoft's official sign-in flow in a future update.",
+            "Sign in to Minecraft Java Edition with Microsoft's official device-code flow. You can also create a separate AstraX account for shared skins and capes.",
             "You're all set. Explore Discover, create an instance, or configure your launcher settings whenever you're ready."
         );
         JDialog dialog = new JDialog(owner, "Welcome to AstraX", true);

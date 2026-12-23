@@ -66,3 +66,8 @@ You can still override the application ID using `OVERDRIVE_DISCORD_APP_ID` or `-
 ## Discovery icon smoke test
 
 After building the launcher, open Discover and search for Sodium. Verify that the official green-and-white project icon appears. Repeat in Mods, Modpacks, Resource Packs, Data Packs, and Shaders. Check that missing icons show a fallback and that search remains responsive while icons load.
+
+
+## Microsoft sign-in and service deployment
+
+Configure the Microsoft public-client application using [the setup guide](docs/MICROSOFT_AUTH_SETUP.md). AstraX uses device-code sign-in and requires an application client ID that you control; it does not use a client secret. The optional account/player service and automatic update feed can be deployed using the [Render Blueprint](render.yaml). See [backend deployment instructions](backend/DEPLOYMENT.md). Review hosting plan and persistent-disk costs before deploying.
