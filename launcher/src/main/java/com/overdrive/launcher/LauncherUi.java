@@ -9,6 +9,51 @@ import java.awt.geom.RoundRectangle2D;
 final class LauncherUi {
     private LauncherUi() {}
 
+
+    /** Apply the selected appearance to both standard Swing widgets and the launcher's custom panels. */
+    static void applyTheme(Component root, String selected) {
+        boolean light = "Light".equalsIgnoreCase(selected);
+        UIManager.put("Panel.background", light ? new Color(246, 247, 249) : new Color(13, 13, 15));
+        UIManager.put("OptionPane.background", light ? new Color(246, 247, 249) : new Color(24, 24, 28));
+        UIManager.put("OptionPane.messageForeground", light ? new Color(35, 35, 40) : new Color(245, 242, 243));
+        UIManager.put("TabbedPane.background", light ? new Color(246, 247, 249) : new Color(13, 13, 15));
+        UIManager.put("TabbedPane.foreground", light ? new Color(35, 35, 40) : new Color(245, 242, 243));
+        applyThemeTree(root, light);
+        SwingUtilities.updateComponentTreeUI(SwingUtilities.getWindowAncestor(root) == null ? root : SwingUtilities.getWindowAncestor(root));
+        applyThemeTree(root, light);
+    }
+
+    private static void applyThemeTree(Component component, boolean light) {
+        if (component instanceof JComponent jc) {
+            Color bg = jc.getBackground();
+            if (bg != null && !isAccent(bg)) {
+                if (bg.getRed() < 90 && bg.getGreen() < 90 && bg.getBlue() < 100) {
+                    int lift = bg.getRed() < 20 ? 0 : bg.getRed() < 32 ? 8 : 16;
+                    jc.setBackground(light ? new Color(255-lift, 255-lift, 255-lift) : bg);
+                } else if (light && luminance(bg) < 150 && saturation(bg) < .30f) {
+                    jc.setBackground(new Color(238, 240, 243));
+                }
+            }
+            Color fg = jc.getForeground();
+            if (fg != null && !isAccent(fg)) {
+                if (light && luminance(fg) > 155 && saturation(fg) < .28f)
+                    jc.setForeground(luminance(fg) > 210 ? new Color(32, 34, 39) : new Color(105, 108, 115));
+                else if (!light && luminance(fg) < 115 && saturation(fg) < .28f)
+                    jc.setForeground(new Color(235, 235, 238));
+            }
+        }
+        if (component instanceof Container container)
+            for (Component child : container.getComponents()) applyThemeTree(child, light);
+    }
+
+    private static int luminance(Color c) { return (int)(.2126*c.getRed()+.7152*c.getGreen()+.0722*c.getBlue()); }
+    private static float saturation(Color c) {
+        float max=Math.max(c.getRed(),Math.max(c.getGreen(),c.getBlue()))/255f;
+        float min=Math.min(c.getRed(),Math.min(c.getGreen(),c.getBlue()))/255f;
+        return max==0?0:(max-min)/max;
+    }
+    private static boolean isAccent(Color c) { return saturation(c)>.38f; }
+
     static Border roundedBorder(Color color, int radius) {
         return new AbstractBorder() {
             @Override public Insets getBorderInsets(Component c) { return new Insets(1, 1, 1, 1); }

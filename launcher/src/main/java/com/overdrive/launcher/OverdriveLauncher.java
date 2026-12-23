@@ -87,6 +87,7 @@ public final class OverdriveLauncher {
         JLabel footerRight = label("AstraX", 11, MUTED);
         footer.add(footerRight, BorderLayout.EAST);
         frame.add(footer, BorderLayout.SOUTH);
+        LauncherUi.applyTheme(frame, PREFS.get("theme", "Dark"));
         openPage("Home");
         frame.setVisible(true);
         if (PREFS.getBoolean("checkUpdates", true)) SwingUtilities.invokeLater(() -> LauncherUpdater.check(frame, true));
@@ -1528,7 +1529,7 @@ public final class OverdriveLauncher {
     }
 
     private void buildSettings(JPanel body) {
-        body.add(new LauncherSettingsPanel(() -> {}), BorderLayout.CENTER);
+        body.add(new LauncherSettingsPanel(() -> { LauncherUi.applyTheme(frame, PREFS.get("theme", "Dark")); openPage("Settings"); }), BorderLayout.CENTER);
     }
 
     private JPanel simpleCard(String title, String description) {
