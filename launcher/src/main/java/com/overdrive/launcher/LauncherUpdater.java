@@ -184,7 +184,7 @@ final class LauncherUpdater {
                 java.util.zip.ZipEntry entry=all.nextElement();
                 if(++entries>30000)throw new IOException("Update archive contains too many entries.");
                 String name=entry.getName();
-                if(name.isBlank()||name.startsWith("/")||name.startsWith("\\\\")||name.contains("\\\\")||name.matches("^[A-Za-z]:.*"))
+                if(name.isBlank()||name.startsWith("/")||name.startsWith("\\")||name.contains("\\")||name.matches("^[A-Za-z]:.*"))
                     throw new IOException("Unsafe path in macOS update archive.");
                 Path relative=Path.of(name).normalize(),output=target.resolve(relative).normalize();
                 if(relative.isAbsolute()||relative.startsWith("..")||!output.startsWith(target.normalize()))
