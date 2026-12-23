@@ -25,7 +25,7 @@ final class AccountManagerPanel extends JPanel {
         JLabel minecraftTitle=heading("Minecraft account");
         JLabel minecraftDescription=muted("<html>Sign in with your Microsoft account using Microsoft's official device-code page. AstraX never asks for your Microsoft password.</html>");
         minecraftState.setForeground(GREEN);minecraftState.setFont(new Font("Dialog",Font.BOLD,13));
-        microsoftClientId.setText(PREFS.get("microsoftClientId",System.getenv().getOrDefault("OVERDRIVE_MICROSOFT_CLIENT_ID","")));
+        microsoftClientId.setText(PREFS.get("microsoftClientId",System.getenv().getOrDefault("OVERDRIVE_MICROSOFT_CLIENT_ID","3f18a7eb-0bdc-41fe-bd01-5518367e9dd9")));
         LauncherUi.styleField(microsoftClientId,new Color(35, 32, 35),TEXT,BORDER);
         microsoftClientId.setMaximumSize(new Dimension(560,34));
         JButton saveClient=button("Save client ID");
