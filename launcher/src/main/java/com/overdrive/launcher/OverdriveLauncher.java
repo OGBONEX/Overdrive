@@ -87,7 +87,7 @@ public final class OverdriveLauncher {
         JLabel footerRight = label("AstraX", 11, MUTED);
         footer.add(footerRight, BorderLayout.EAST);
         frame.add(footer, BorderLayout.SOUTH);
-        openPage("Discover");
+        openPage("Home");
         frame.setVisible(true);
         if (PREFS.getBoolean("checkUpdates", true)) SwingUtilities.invokeLater(() -> LauncherUpdater.check(frame, true));
         if (!PREFS.getBoolean("onboardingComplete", false)) FirstRunWizard.show(frame, () -> { PREFS.putBoolean("onboardingComplete", true); });
@@ -248,6 +248,7 @@ public final class OverdriveLauncher {
         body.setOpaque(false);
         body.setBorder(new EmptyBorder(0, 30, 24, 30));
         switch (name) {
+            case "Home" -> buildHome(body);
             case "Discover", "Mods", "Modpacks", "Resource Packs", "Shaders", "Data Packs" -> buildDiscover(body, name);
             case "Instances" -> buildInstances(body);
             case "Create" -> buildCreatePage(body);
@@ -265,6 +266,7 @@ public final class OverdriveLauncher {
 
     private String pageDescription(String name) {
         return switch (name) {
+            case "Home" -> "Your Minecraft setup, instances, and shortcuts in one place.";
             case "Discover" -> "Explore community-made content for Minecraft.";
             case "Instances" -> "Separate game installations, versions, and mod collections.";
             case "Create" -> "Create a Minecraft instance with the version and loader you want.";
@@ -1234,6 +1236,87 @@ public final class OverdriveLauncher {
 
     private void openPath(Path path){try{Files.createDirectories(path);if(Desktop.isDesktopSupported())Desktop.getDesktop().open(path.toFile());}catch(Exception ex){error("Could not open folder: "+ex.getMessage());}}
     private void deleteTree(Path root)throws IOException{if(!Files.exists(root))return;try(var walk=Files.walk(root)){for(Path p:walk.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
+
+    private void buildHome(JPanel body) {
+        List<String> instances = listInstances();
+        if (!instances.contains(selectedInstance)) selectedInstance = instances.get(0);
+
+        JPanel dashboard = new JPanel();
+        dashboard.setOpaque(false);
+        dashboard.setLayout(new BoxLayout(dashboard, BoxLayout.Y_AXIS));
+
+        JPanel hero = new JPanel(new BorderLayout(18, 8));
+        hero.setBackground(PANEL);
+        hero.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 18), new EmptyBorder(22, 22, 22, 22)));
+        JPanel intro = new JPanel();
+        intro.setOpaque(false);
+        intro.setLayout(new BoxLayout(intro, BoxLayout.Y_AXIS));
+        intro.add(label("Ready to play?", 22, TEXT));
+        intro.add(Box.createVerticalStrut(7));
+        intro.add(label("Your selected Minecraft instance", 12, MUTED));
+        intro.add(Box.createVerticalStrut(10));
+        intro.add(label(selectedInstance, 17, TEXT));
+        intro.add(Box.createVerticalStrut(5));
+        intro.add(label("Minecraft " + instanceVersion(selectedInstance) + "  ·  " + instanceLoader(selectedInstance), 12, MUTED));
+        hero.add(intro, BorderLayout.CENTER);
+
+        JPanel actions = new JPanel();
+        actions.setOpaque(false);
+        actions.setLayout(new BoxLayout(actions, BoxLayout.Y_AXIS));
+        JButton play = LauncherUi.button("▶  Play", GREEN, Color.WHITE);
+        play.setPreferredSize(new Dimension(150, 42));
+        play.setMaximumSize(new Dimension(150, 42));
+        play.addActionListener(e -> launchInstance(selectedInstance));
+        JButton choose = actionButton("Manage instances");
+        choose.setMaximumSize(new Dimension(150, 38));
+        choose.addActionListener(e -> openPage("Instances"));
+        actions.add(play);
+        actions.add(Box.createVerticalStrut(8));
+        actions.add(choose);
+        hero.add(actions, BorderLayout.EAST);
+        hero.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
+        dashboard.add(hero);
+        dashboard.add(Box.createVerticalStrut(14));
+
+        JPanel shortcuts = new JPanel(new GridLayout(1, 3, 12, 0));
+        shortcuts.setOpaque(false);
+        shortcuts.add(homeShortcut("Create instance", "Set up a fresh Vanilla or Fabric installation.", "Create"));
+        shortcuts.add(homeShortcut("Explore content", "Find mods, modpacks, shaders and more.", "Discover"));
+        shortcuts.add(homeShortcut("My library", "Open projects you have saved.", "My Library"));
+        shortcuts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 145));
+        dashboard.add(shortcuts);
+        dashboard.add(Box.createVerticalStrut(14));
+
+        MicrosoftAuth.MinecraftAccount account = MicrosoftAuth.currentAccount();
+        String accountText = account == null
+                ? "Minecraft account: Not signed in. Sign in to play online and launch your owned game."
+                : "Minecraft account: Signed in as " + account.username() + ".";
+        dashboard.add(simpleCard("Account status", accountText));
+        dashboard.add(Box.createVerticalStrut(10));
+        dashboard.add(simpleCard("AstraX", "Manage instances, install community content, and keep each Minecraft setup separate."));
+        JScrollPane scroll = new JScrollPane(dashboard);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(BG);
+        scroll.setBackground(BG);
+        body.add(scroll, BorderLayout.CENTER);
+    }
+
+    private JPanel homeShortcut(String title, String description, String destination) {
+        JPanel card = new JPanel();
+        card.setBackground(PANEL);
+        card.setBorder(new CompoundBorder(LauncherUi.roundedBorder(BORDER, 14), new EmptyBorder(14, 14, 14, 14)));
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.add(label(title, 14, TEXT));
+        card.add(Box.createVerticalStrut(7));
+        card.add(label("<html><div style='width:180px'>" + description + "</div></html>", 11, MUTED));
+        card.add(Box.createVerticalGlue());
+        JButton open = actionButton("Open");
+        open.setAlignmentX(Component.LEFT_ALIGNMENT);
+        open.addActionListener(e -> openPage(destination));
+        card.add(Box.createVerticalStrut(8));
+        card.add(open);
+        return card;
+    }
 
     private void buildInstances(JPanel body) {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); bar.setOpaque(false);
