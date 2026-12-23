@@ -544,78 +544,173 @@ public final class OverdriveLauncher {
         JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT,6,0)); actions.setOpaque(false);
         JButton save=actionButton(isSaved(projectId)?"★ Saved":"☆ Save");
         save.addActionListener(e->{toggleSaved(projectId,title,slug,type);save.setText(isSaved(projectId)?"★ Saved":"☆ Save");});
-        JButton open=actionButton("Details"); open.addActionListener(e->showProjectDetails(title,description,author,downloads,slug,type,projectId));
-        actions.add(save); actions.add(open);
+        JButton install=actionButton("Install latest");
+        install.addActionListener(e->installLatestProject(title,type,projectId));
+        JButton details=actionButton("Details");
+        details.addActionListener(e->showProjectDetails(title,description,author,downloads,slug,type,projectId));
+        actions.add(save); actions.add(install); actions.add(details);
         card.add(heading,BorderLayout.NORTH); card.add(desc,BorderLayout.CENTER); card.add(actions,BorderLayout.SOUTH);
+        java.awt.event.MouseAdapter openDetails = new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (SwingUtilities.isLeftMouseButton(e)) showProjectDetails(title,description,author,downloads,slug,type,projectId);
+            }
+        };
+        card.addMouseListener(openDetails); heading.addMouseListener(openDetails);
+        titleText.addMouseListener(openDetails); name.addMouseListener(openDetails);
+        meta.addMouseListener(openDetails); desc.addMouseListener(openDetails);
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         LauncherUi.animateCard(card, BORDER, new Color(150, 49, 61));
         return card;
     }
 
-
     private void showProjectDetails(String title,String description,String author,String downloads,String slug,String type,String projectId) {
-        JTextArea info=new JTextArea(title+"\\nBy "+author+"  •  "+downloads+" downloads\\n\\n"+description);
-        info.setWrapStyleWord(true);info.setLineWrap(true);info.setEditable(false);info.setBackground(PANEL);info.setForeground(TEXT);
-        DefaultListModel<String> model=new DefaultListModel<>();
-        JList<String> versions=new JList<>(model);versions.setBackground(PANEL2);versions.setForeground(TEXT);
-        JButton load=actionButton("Load versions");
-        JButton install=actionButton("Install selected version");
-        JPanel panel=new JPanel(new BorderLayout(8,8));panel.setBackground(BG);
-        panel.add(new JScrollPane(info),BorderLayout.NORTH);panel.add(new JScrollPane(versions),BorderLayout.CENTER);
-        JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT));actions.setOpaque(false);actions.add(load);actions.add(install);panel.add(actions,BorderLayout.SOUTH);
-        panel.setPreferredSize(new Dimension(540,390));
-        final java.util.List<JsonObject> versionData=new java.util.ArrayList<>();
-        load.addActionListener(e->{
-            load.setEnabled(false);load.setText("Loading…");
-            CompletableFuture.runAsync(()->{
+        JDialog dialog = new JDialog(frame, "Project details — " + title, true);
+        JPanel panel = new JPanel(new BorderLayout(10,10));
+        panel.setBackground(BG);
+        panel.setBorder(new EmptyBorder(16,16,16,16));
+
+        JTextArea info = new JTextArea(title + "\nBy " + author + "  •  " + downloads + " downloads\n\n" + description);
+        info.setWrapStyleWord(true); info.setLineWrap(true); info.setEditable(false);
+        info.setBackground(PANEL); info.setForeground(TEXT); info.setFont(new Font("Dialog",Font.PLAIN,13));
+        info.setBorder(new EmptyBorder(14,14,14,14));
+
+        DefaultListModel<String> model = new DefaultListModel<>();
+        JList<String> versions = new JList<>(model);
+        versions.setBackground(PANEL2); versions.setForeground(TEXT);
+        versions.setSelectionBackground(new Color(65,35,78));
+        versions.setSelectionForeground(TEXT);
+        versions.setFont(new Font("Dialog",Font.PLAIN,12));
+        List<JsonObject> versionData = new ArrayList<>();
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.addTab("Description", new JScrollPane(info));
+        JPanel versionPanel = new JPanel(new BorderLayout(8,8));
+        versionPanel.setOpaque(false);
+        versionPanel.add(new JScrollPane(versions),BorderLayout.CENTER);
+        JLabel hint = label("Choose a release to install it into one of your instances.",11,MUTED);
+        versionPanel.add(hint,BorderLayout.NORTH);
+        tabs.addTab("Versions",versionPanel);
+
+        JButton installSelected = actionButton("Install selected version");
+        JButton close = actionButton("Close");
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT,8,0));
+        actions.setOpaque(false); actions.add(close); actions.add(installSelected);
+        panel.add(tabs,BorderLayout.CENTER); panel.add(actions,BorderLayout.SOUTH);
+        dialog.setContentPane(panel); dialog.setSize(650,470); dialog.setLocationRelativeTo(frame);
+
+        Runnable loadVersions = () -> {
+            hint.setText("Loading published versions…");
+            CompletableFuture.runAsync(() -> {
                 try {
                     String api="https://api.modrinth.com/v2/project/"+projectId+"/version";
-                    HttpRequest req=HttpRequest.newBuilder(URI.create(api)).timeout(Duration.ofSeconds(20)).header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
+                    HttpRequest req=HttpRequest.newBuilder(URI.create(api)).timeout(Duration.ofSeconds(25))
+                            .header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
                     HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
                     if(res.statusCode()!=200)throw new IOException("Modrinth HTTP "+res.statusCode());
-                    var arr=JsonParser.parseString(res.body()).getAsJsonArray();
+                    JsonArray arr=JsonParser.parseString(res.body()).getAsJsonArray();
+                    List<JsonObject> sorted=new ArrayList<>();
+                    for(JsonElement item:arr) sorted.add(item.getAsJsonObject());
+                    sorted.sort((a,b)->value(b,"date_published","").compareTo(value(a,"date_published","")));
                     SwingUtilities.invokeLater(()->{
                         model.clear();versionData.clear();
-                        for(var item:arr){JsonObject v=item.getAsJsonObject();String ver=value(v,"version_number","unknown");
-                            String mc=v.has("game_versions")?v.get("game_versions").toString():"";
-                            String loaders=v.has("loaders")?v.get("loaders").toString():"";
-                            versionData.add(v);model.addElement(ver+"   •   "+mc+"   •   "+loaders);}
-                        load.setText("Reload versions");load.setEnabled(true);
-                        if(arr.isEmpty())model.addElement("No published versions found.");
+                        for(JsonObject v:sorted){
+                            String mc=v.has("game_versions")?v.get("game_versions").toString():"[]";
+                            String loaders=v.has("loaders")?v.get("loaders").toString():"[]";
+                            versionData.add(v);
+                            model.addElement(value(v,"version_number","unknown")+"   •   MC "+mc+"   •   "+loaders);
+                        }
+                        hint.setText(sorted.isEmpty()?"No published versions found.":"Showing "+sorted.size()+" releases, newest first.");
+                        if(!sorted.isEmpty())versions.setSelectedIndex(0);
                     });
-                }catch(Exception ex){SwingUtilities.invokeLater(()->{load.setText("Retry versions");load.setEnabled(true);error("Could not load versions: "+ex.getMessage());});}
+                } catch(Exception ex) {
+                    SwingUtilities.invokeLater(()->hint.setText("Could not load versions: "+ex.getMessage()));
+                }
             });
+        };
+        installSelected.addActionListener(e->{
+            int idx=versions.getSelectedIndex();
+            if(idx<0||idx>=versionData.size()){error("Select a version first in the Versions tab.");return;}
+            installProjectVersion(title,type,versionData.get(idx),installSelected);
         });
-        install.addActionListener(e->{
-            int idx=versions.getSelectedIndex();if(idx<0||idx>=versionData.size()){error("Select a version first.");return;}
-            JsonObject v=versionData.get(idx);JsonArray files=v.getAsJsonArray("files");
-            if(files==null||files.isEmpty()){error("This version has no downloadable file.");return;}
-            JsonObject chosen=null;for(var item:files){JsonObject file=item.getAsJsonObject();if(file.has("primary")&&file.get("primary").getAsBoolean()){chosen=file;break;}}
-            if(chosen==null)chosen=files.get(0).getAsJsonObject();
-            String download=value(chosen,"url",""),filename=value(chosen,"filename","content.jar");
-            if(download.isBlank()){error("Modrinth did not provide a download URL.");return;}
-            install.setEnabled(false);install.setText("Installing…");
-            String targetInstance = selectedInstance;
-            CompletableFuture.runAsync(()->{
-                try{
-                    URI downloadUri = URI.create(download);
-                    if (!"https".equalsIgnoreCase(downloadUri.getScheme()) || downloadUri.getHost() == null)
-                        throw new IOException("Mod downloads must use a valid HTTPS URL.");
-                    if (!Path.of(filename).getFileName().toString().equals(filename)
-                            || filename.contains("/") || filename.contains("\\") || filename.equals(".") || filename.equals(".."))
-                        throw new IOException("Unsafe file name from project metadata.");
-                    String folder=switch(type){case "resourcepack"->"resourcepacks";case "shader"->"shaderpacks";case "datapack"->"datapacks";default->"mods";};
-                    Path destination=ROOT.resolve("instances").resolve(safeName(targetInstance)).resolve(folder).normalize();
-                    Files.createDirectories(destination);
-                    Path output = destination.resolve(filename).normalize();
-                    if (!output.startsWith(destination)) throw new IOException("Unsafe download destination.");
-                    HttpRequest req=HttpRequest.newBuilder(downloadUri).timeout(Duration.ofMinutes(2)).header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
-                    downloadProject(req, output, filename);
-                    SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");status.setText("  Installed "+filename+" into "+targetInstance);feedback.notify("Installed "+filename);});
-                }catch(Exception ex){SwingUtilities.invokeLater(()->{install.setEnabled(true);install.setText("Install selected version");error("Install failed: "+ex.getMessage());});}
-            });
+        close.addActionListener(e->dialog.dispose());
+        tabs.addChangeListener(e->{if(tabs.getSelectedIndex()==1&&versionData.isEmpty()&&model.isEmpty())loadVersions.run();});
+        dialog.setVisible(true);
+    }
+
+    private void installLatestProject(String title,String type,String projectId) {
+        status.setText("  Finding latest release for "+title+"…");
+        CompletableFuture.runAsync(()->{
+            try {
+                String api="https://api.modrinth.com/v2/project/"+projectId+"/version";
+                HttpRequest req=HttpRequest.newBuilder(URI.create(api)).timeout(Duration.ofSeconds(25))
+                        .header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
+                HttpResponse<String> res=HTTP.send(req,HttpResponse.BodyHandlers.ofString());
+                if(res.statusCode()!=200)throw new IOException("Modrinth HTTP "+res.statusCode());
+                JsonArray arr=JsonParser.parseString(res.body()).getAsJsonArray();
+                if(arr.isEmpty())throw new IOException("This project has no published releases.");
+                List<JsonObject> sorted=new ArrayList<>();
+                for(JsonElement item:arr)sorted.add(item.getAsJsonObject());
+                sorted.sort((a,b)->value(b,"date_published","").compareTo(value(a,"date_published","")));
+                SwingUtilities.invokeLater(()->installProjectVersion(title,type,sorted.get(0),null));
+            }catch(Exception ex){SwingUtilities.invokeLater(()->error("Could not find latest release: "+ex.getMessage()));}
         });
-        load.doClick();
-        JOptionPane.showMessageDialog(frame,panel,"Project details — "+title,JOptionPane.PLAIN_MESSAGE);
+    }
+
+    private void installProjectVersion(String title,String type,JsonObject version,JButton sourceButton) {
+        if("modpack".equals(type)){
+            error("Modpack installation needs its own instance-import flow. This release has not been downloaded.");
+            return;
+        }
+        String targetInstance=chooseProjectInstance(title,type);
+        if(targetInstance==null)return;
+        JsonArray files=version.getAsJsonArray("files");
+        if(files==null||files.isEmpty()){error("This release has no downloadable file.");return;}
+        JsonObject chosen=null;
+        for(JsonElement item:files){JsonObject file=item.getAsJsonObject();if(file.has("primary")&&file.get("primary").getAsBoolean()){chosen=file;break;}}
+        if(chosen==null)chosen=files.get(0).getAsJsonObject();
+        String download=value(chosen,"url",""),filename=value(chosen,"filename","content.jar");
+        if(download.isBlank()){error("Modrinth did not provide a download URL.");return;}
+        if(sourceButton!=null){sourceButton.setEnabled(false);sourceButton.setText("Installing…");}
+        final String releaseName=value(version,"version_number","latest");
+        CompletableFuture.runAsync(()->{
+            try{
+                URI downloadUri=URI.create(download);
+                if(!"https".equalsIgnoreCase(downloadUri.getScheme())||downloadUri.getHost()==null)
+                    throw new IOException("Project downloads must use a valid HTTPS URL.");
+                if(!Path.of(filename).getFileName().toString().equals(filename)||filename.contains("/")||filename.contains("\\")||filename.equals(".")||filename.equals(".."))
+                    throw new IOException("Unsafe file name from project metadata.");
+                String folder=switch(type){case "resourcepack"->"resourcepacks";case "shader"->"shaderpacks";case "datapack"->"datapacks";default->"mods";};
+                Path instanceRoot=ROOT.resolve("instances").resolve(safeName(targetInstance)).toAbsolutePath().normalize();
+                Path destination=instanceRoot.resolve(folder).normalize();
+                if(!destination.startsWith(instanceRoot))throw new IOException("Unsafe installation destination.");
+                Files.createDirectories(destination);
+                Path output=destination.resolve(filename).normalize();
+                if(!output.startsWith(destination))throw new IOException("Unsafe download destination.");
+                HttpRequest request=HttpRequest.newBuilder(downloadUri).timeout(Duration.ofMinutes(3))
+                        .header("User-Agent","OGBONEX/AstraX/0.1.0").GET().build();
+                downloadProject(request,output,filename);
+                SwingUtilities.invokeLater(()->{
+                    if(sourceButton!=null){sourceButton.setEnabled(true);sourceButton.setText("Install selected version");}
+                    status.setText("  Installed "+title+" "+releaseName+" into "+targetInstance);
+                    feedback.notify("Installed "+title+" into "+targetInstance);
+                });
+            }catch(Exception ex){SwingUtilities.invokeLater(()->{
+                if(sourceButton!=null){sourceButton.setEnabled(true);sourceButton.setText("Install selected version");}
+                error("Install failed: "+ex.getMessage());
+            });}
+        });
+    }
+
+    private String chooseProjectInstance(String title,String type) {
+        List<String> instances=listInstances();
+        if(instances.isEmpty()){error("Create a Minecraft instance first.");return null;}
+        JComboBox<String> choices=new JComboBox<>(instances.toArray(String[]::new));
+        choices.setSelectedItem(selectedInstance);
+        JPanel prompt=new JPanel(new GridLayout(0,1,7,7));
+        prompt.add(new JLabel("Add "+title+" to which Minecraft instance?"));
+        prompt.add(choices);
+        if(JOptionPane.showConfirmDialog(frame,prompt,"Choose instance",JOptionPane.OK_CANCEL_OPTION)!=JOptionPane.OK_OPTION)return null;
+        return String.valueOf(choices.getSelectedItem());
     }
 
     /** Stream downloads to a temporary file; publish progress on the Swing EDT. */
