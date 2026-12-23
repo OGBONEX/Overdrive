@@ -68,7 +68,7 @@ final class MinecraftLaunch {
             if(match)result="allow".equals(str(rule,"action",""));
         }return result;
     }
-    static Process launch(String version,Path game,Path cache,String javaPath,int memory,String username,String uuid,String token,Consumer<String> progress) throws Exception {
+    static Process launch(String version,Path game,Path cache,String javaPath,int memory,String customJvmArgs,String username,String uuid,String token,Consumer<String> progress) throws Exception {
         if(token==null||token.isBlank())throw new IOException("Sign in to Minecraft first.");
         if(!version.matches("[A-Za-z0-9._+-]+"))throw new IOException("Invalid version");
         progress.accept("Loading version manifest");
@@ -159,6 +159,7 @@ final class MinecraftLaunch {
         vars.put("classpath",String.join(File.pathSeparator,cp));vars.put("classpath_separator",File.pathSeparator);
         vars.put("library_directory",libraries.toAbsolutePath().toString());vars.put("clientid","");vars.put("auth_xuid","");
         List<String> cmd=new ArrayList<>();cmd.add(javaExe);cmd.add("-Xmx"+Math.max(2,memory)+"G");
+        cmd.addAll(splitArguments(customJvmArgs));
         if(!meta.has("arguments"))throw new IOException("This version uses unsupported legacy arguments.");
         JsonObject args=meta.getAsJsonObject("arguments");
         append(cmd,args.getAsJsonArray("jvm"),vars);
@@ -178,6 +179,47 @@ final class MinecraftLaunch {
         pb.redirectOutput(ProcessBuilder.Redirect.appendTo(game.resolve("logs/overdrive-launch.log").toFile()));
         return pb.start();
     }
+    /** Split user JVM arguments without invoking a shell. Quotes group whitespace; backslash escapes a quote or backslash. */
+    private static List<String> splitArguments(String input) throws IOException {
+        List<String> result = new ArrayList<>();
+        if (input == null || input.isBlank()) return result;
+        StringBuilder token = new StringBuilder();
+        char quote = 0;
+        boolean escaping = false;
+        boolean started = false;
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (escaping) {
+                if (c != '\\\\' && c != '"' && c != '\\'') token.append('\\\\');
+                token.append(c);
+                escaping = false;
+                started = true;
+            } else if (c == '\\\\') {
+                escaping = true;
+            } else if (quote != 0) {
+                if (c == quote) quote = 0;
+                else token.append(c);
+                started = true;
+            } else if (c == '"' || c == '\\'') {
+                quote = c;
+                started = true;
+            } else if (Character.isWhitespace(c)) {
+                if (started) {
+                    result.add(token.toString());
+                    token.setLength(0);
+                    started = false;
+                }
+            } else {
+                token.append(c);
+                started = true;
+            }
+        }
+        if (escaping) token.append('\\\\');
+        if (quote != 0) throw new IOException("Unclosed quote in Additional JVM arguments.");
+        if (started) result.add(token.toString());
+        return result;
+    }
+
     private static void append(List<String> out,JsonArray args,Map<String,String> vars) throws IOException {
         if(args==null)return;
         for(JsonElement e:args){

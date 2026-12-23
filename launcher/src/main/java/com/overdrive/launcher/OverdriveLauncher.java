@@ -943,7 +943,7 @@ public final class OverdriveLauncher {
                 String token=MicrosoftAuth.accessTokenForLaunch();
                 if(account==null||token==null)throw new IllegalStateException("Sign in under Accounts before launching Minecraft.");
                 Process game=MinecraftLaunch.launch(version,folder.resolve("minecraft").toAbsolutePath(),
-                    ROOT.resolve("game").toAbsolutePath(),executable,memory,account.username(),account.uuid(),token,
+                    ROOT.resolve("game").toAbsolutePath(),executable,memory,PREFS.get("jvmArgs",""),account.username(),account.uuid(),token,
                     text->SwingUtilities.invokeLater(()->{message.setText(text);status.setText("  "+text);java.util.regex.Matcher m=Pattern.compile("(\\d+)%").matcher(text);if(m.find()){bar.setIndeterminate(false);bar.setValue(Integer.parseInt(m.group(1)));bar.setString(text);}else{bar.setString(text);}}));
                 SwingUtilities.invokeLater(()->{
                     dialog.dispose();status.setText("  Minecraft started");feedback.notify("Minecraft started");
