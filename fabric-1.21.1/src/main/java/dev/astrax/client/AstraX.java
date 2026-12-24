@@ -69,7 +69,7 @@ public class AstraX implements ClientModInitializer {
         var matrices = ctx.getMatrices();
         matrices.push(); matrices.translate(x, y, 0); matrices.scale(s, s, 1);
         ctx.fill(0, 0, hudWidth(label), 19, 0xD9161C29);
-        ctx.fill(0, 0, 2, 19, 0xFF368BFF);
+        ctx.fill(0, 0, 2, 19, 0xFF000000 | MODULES.accent());
         ctx.drawTextWithShadow(c.textRenderer, label, 6, 5, 0xFFFFFFFF);
         matrices.pop();
     }
