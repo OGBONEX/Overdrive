@@ -23,6 +23,15 @@ public class AstraX implements ClientModInitializer {
     @Override public void onInitializeClient() {
         try { Config.load(CONFIG, MODULES); }
         catch (IOException e) { System.err.println("AstraX config load: " + e); }
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
+            if (!MODULES.all().stream().anyMatch(m -> m.id.equals("shulker") && m.enabled())) return;
+            if (!(stack.getItem() instanceof net.minecraft.block.BlockItem block) ||
+                !(block.getBlock() instanceof net.minecraft.block.ShulkerBoxBlock)) return;
+            var contents = stack.get(net.minecraft.component.DataComponentTypes.CONTAINER);
+            if (contents == null) return;
+            contents.stream().filter(item -> !item.isEmpty()).limit(9).forEach(item ->
+                lines.add(net.minecraft.text.Text.literal(item.getCount() + " x ").append(item.getName())));
+        });
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.astrax.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.astrax"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
