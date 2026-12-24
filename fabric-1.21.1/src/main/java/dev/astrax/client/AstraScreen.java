@@ -9,7 +9,7 @@ import org.lwjgl.glfw.GLFW;
 public class AstraScreen extends Screen {
     private final int page; // 0 home, 1 browser, 2 editor
     private Module selected, dragging;
-    private int left, top, width, height;
+    private int left, top, panelWidth, panelHeight;
     private float offsetX, offsetY;
     private boolean resizing;
     public AstraScreen(int page) { super(Text.literal("AstraX")); this.page = page; }
@@ -29,8 +29,8 @@ public class AstraScreen extends Screen {
         return mx>=x && mx<x+w && my>=y && my<y+h;
     }
     @Override public void render(DrawContext c,int mx,int my,float delta) {
-        width=Math.min(360,this.width-20); height=page==1?250:page==2?48:132;
-        left=(this.width-width)/2; top=page==2?8:(this.height-height)/2;
+        panelWidth=Math.min(360,this.width-20); panelHeight=page==1?250:page==2?48:132;
+        left=(this.width-panelWidth)/2; top=page==2?8:(this.height-panelHeight)/2;
         if(page==2) {
             for(Module m:AstraX.MODULES.all()) if(m.hud && m.enabled()) {
                 String s=AstraX.label(m); if(s==null) continue;
@@ -40,46 +40,46 @@ public class AstraScreen extends Screen {
                 box(c,x,y,w,1,0xFF368BFF); box(c,x+w-4,y+h-4,4,4,0xFF368BFF);
             }
         } else box(c,0,0,this.width,this.height,0x990A0E17);
-        box(c,left,top,width,height,0xF0161C29);
-        box(c,left,top,width,2,0xFF368BFF);
+        box(c,left,top,panelWidth,panelHeight,0xF0161C29);
+        box(c,left,top,panelWidth,2,0xFF368BFF);
         label(c,page==0?"AstraX":page==1?"Browse Modules":"HUD Editor",left+12,top+10,0xFF72ACFF);
         if(page==0) {
-            button(c,"Browse Modules",left+12,top+36,width-24,36,mx,my);
-            button(c,"HUD Editor",left+12,top+80,width-24,36,mx,my);
+            button(c,"Browse Modules",left+12,top+36,panelWidth-24,36,mx,my);
+            button(c,"HUD Editor",left+12,top+80,panelWidth-24,36,mx,my);
         } else if(page==1) {
             int y=top+32;
             for(Module m:AstraX.MODULES.all()) {
-                if(y+22>top+height-28) break;
-                button(c,m.name+"  ["+m.category+"]",left+10,y,width-20,21,mx,my);
-                label(c,m.enabled()?"ON":"OFF",left+width-42,y+6,m.enabled()?0xFF65D99B:0xFFB3B8C3);
+                if(y+22>top+panelHeight-28) break;
+                button(c,m.name+"  ["+m.category+"]",left+10,y,panelWidth-20,21,mx,my);
+                label(c,m.enabled()?"ON":"OFF",left+panelWidth-42,y+6,m.enabled()?0xFF65D99B:0xFFB3B8C3);
                 y+=25;
             }
-            if(selected!=null) label(c,selected.description,left+12,top+height-20,0xFFB3C5DD);
+            if(selected!=null) label(c,selected.description,left+12,top+panelHeight-20,0xFFB3C5DD);
         } else {
-            button(c,"Reset HUD",left+width-88,top+8,80,28,mx,my);
+            button(c,"Reset HUD",left+panelWidth-88,top+8,80,28,mx,my);
             label(c,"Drag to move, right-drag to resize",left+8,top+26,0xFFB3C5DD);
         }
     }
     @Override public boolean mouseClicked(double mx,double my,int button) {
         if(page==0 && button==0) {
-            if(hit(mx,my,left+12,top+36,width-24,36)) { client.setScreen(new AstraScreen(1)); return true; }
-            if(hit(mx,my,left+12,top+80,width-24,36)) { client.setScreen(new AstraScreen(2)); return true; }
+            if(hit(mx,my,left+12,top+36,panelWidth-24,36)) { client.setScreen(new AstraScreen(1)); return true; }
+            if(hit(mx,my,left+12,top+80,panelWidth-24,36)) { client.setScreen(new AstraScreen(2)); return true; }
         } else if(page==1 && button==0) {
             int y=top+32;
             for(Module m:AstraX.MODULES.all()) {
-                if(y+22>top+height-28) break;
-                if(hit(mx,my,left+10,y,width-20,21)) {
+                if(y+22>top+panelHeight-28) break;
+                if(hit(mx,my,left+10,y,panelWidth-20,21)) {
                     selected=m; m.setEnabled(!m.enabled()); AstraX.save(); return true;
                 }
                 y+=25;
             }
         } else if(page==2) {
-            if(button==0 && hit(mx,my,left+width-88,top+8,80,28)) {
+            if(button==0 && hit(mx,my,left+panelWidth-88,top+8,80,28)) {
                 AstraX.MODULES.resetHud(); AstraX.save(); return true;
             }
             for(Module m:AstraX.MODULES.all()) if(m.hud && m.enabled()) {
                 String s=AstraX.label(m); if(s==null) continue;
-                float x=m.layout().x()*width, y=m.layout().y()*height;
+                float x=m.layout().x()*this.width, y=m.layout().y()*this.height;
                 if(hit(mx,my,(int)x,(int)y,(int)(AstraX.hudWidth(s)*m.layout().scale()),(int)(19*m.layout().scale()))) {
                     if(button!=0 && button!=1) return false;
                     dragging=m; resizing=button==1; offsetX=(float)mx-x; offsetY=(float)my-y; return true;
@@ -93,7 +93,7 @@ public class AstraScreen extends Screen {
         var l=dragging.layout();
         if(resizing) l.set(l.x(),l.y(),l.scale()+(float)dx/100f);
         else {
-            float x=(float)(mx-offsetX)/width, y=(float)(my-offsetY)/height;
+            float x=(float)(mx-offsetX)/this.width, y=(float)(my-offsetY)/this.height;
             x=dev.astrax.core.Layout.snap(x,0,0.015f); y=dev.astrax.core.Layout.snap(y,0,0.015f);
             x=dev.astrax.core.Layout.snap(x,0.5f,0.015f); y=dev.astrax.core.Layout.snap(y,0.5f,0.015f);
             l.set(x,y,l.scale());
