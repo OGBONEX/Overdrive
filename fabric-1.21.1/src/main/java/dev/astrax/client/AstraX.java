@@ -26,6 +26,7 @@ public class AstraX implements ClientModInitializer {
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
             "key.astrax.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.astrax"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            InputHud.tick(client);
             while (menu.wasPressed()) if (client.currentScreen == null) client.setScreen(new AstraScreen(0));
         });
         HudRenderCallback.EVENT.register((context, tick) -> {
@@ -41,6 +42,8 @@ public class AstraX implements ClientModInitializer {
         var c = net.minecraft.client.MinecraftClient.getInstance();
         if (c.player == null) return null;
         return switch (m.id) {
+            case "cps" -> InputHud.cps();
+            case "keystrokes" -> InputHud.keys(c);
             case "fps" -> c.getCurrentFps() + " FPS";
             case "coordinates" -> String.format(java.util.Locale.ROOT, "XYZ %.0f %.0f %.0f", c.player.getX(), c.player.getY(), c.player.getZ());
             default -> null;
