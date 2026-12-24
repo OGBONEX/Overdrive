@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "astrax",
+  "version": "0.1.0-alpha",
+  "name": "AstraX",
+  "description": "A customizable client-side HUD and quality-of-life mod. Made by OGBONEX.",
+  "environment": "client",
+  "authors": ["OGBONEX"],
+  "contact": {"homepage": "https://astraxclient.pages.dev/", "sources": "https://github.com/OGBONEX/Overdrive"},
+  "entrypoints": {"client": ["dev.astrax.client.AstraX"]},
+  "depends": {"fabricloader": ">=0.16.10", "minecraft": "1.21.1", "java": ">=21", "fabric-api": "*"}
+}
