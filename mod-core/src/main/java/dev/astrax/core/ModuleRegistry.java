@@ -1,6 +1,9 @@
 package dev.astrax.core;
 import java.util.*;
 public final class ModuleRegistry {
+ private int accent=0x368BFF;
+ public int accent(){return accent;}
+ public void setAccent(int rgb){accent=rgb & 0xFFFFFF;}
  private final List<Module> modules=new ArrayList<>();
  public static ModuleRegistry defaults(){
   ModuleRegistry r=new ModuleRegistry();
