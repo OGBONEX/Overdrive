@@ -6,6 +6,8 @@ public final class ModuleRegistry {
   ModuleRegistry r=new ModuleRegistry();
   r.modules.add(new Module("fps","FPS","HUD","Shows your current frame rate.",true,true,.02f,.04f));
   r.modules.add(new Module("coordinates","Coordinates","HUD","Shows your position.",true,true,.02f,.09f));
+  r.modules.add(new Module("cps","CPS","HUD","Shows left and right clicks per second.",true,false,.02f,.14f));
+  r.modules.add(new Module("keystrokes","Keystrokes","HUD","Shows movement key states.",true,false,.02f,.19f));
   return r;
  }
  public List<Module> all(){return Collections.unmodifiableList(modules);}
